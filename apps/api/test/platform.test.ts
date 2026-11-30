@@ -167,6 +167,63 @@ describe("error answers", () => {
     assert.deepEqual([tooLong.status, tooLong.body.error, tooLong.body.issues[0].path, tooLong.body.issues[0].maximum], [400, "validation", "body", 20000]);
   });
 
+  test("a NUL character in a text field or an id is a 400 validation naming the field, not a server error", async () => {
+    const nul = "a\u0000b";
+    const ticket = (await owner.ok("POST", `${o}/tickets`, { title: "Clean ticket" })).id;
+    const item = (await owner.ok("POST", `${o}/tickets/${ticket}/checklist`, { text: "Clean item" })).id;
+    const machine = (await owner.ok("POST", `${o}/assets`, { kind: "machine", name: "Clean machine", type: "tractor" })).id;
+    const contact = (await owner.ok("POST", `${o}/contacts`, { name: "Clean contact" })).id;
+    const note = (await owner.ok("POST", `${o}/notes`, { body: "Clean note" })).id;
+    const category = (await owner.ok("POST", `${o}/categories`, { name: "Clean category", color: "#112233" })).id;
+    const settings = { employeesSeeAllTickets: true, employeesCreateTickets: true };
+    const lists = async () => Promise.all(["tickets", "assets", "contacts", "notes"].map(async (list) => (await owner.ok("GET", `${o}/${list}`)).length));
+    const before = await lists();
+
+    const cases: [Method, string, object, string[]][] = [
+      ["POST", `${o}/contacts`, { name: nul }, ["name"]],
+      ["POST", `${o}/contacts`, { name: "Named", company: nul, phone: nul, phone2: nul, address: nul, website: nul, notes: nul }, ["company", "phone", "phone2", "address", "website", "notes"]],
+      ["PATCH", `${o}/contacts/${contact}`, { name: nul }, ["name"]],
+      ["POST", `${o}/notes`, { title: nul, body: nul }, ["title", "body"]],
+      ["POST", `${o}/notes`, { body: "Linked", ticketId: nul, assetId: nul, contactId: nul }, ["ticketId", "assetId", "contactId"]],
+      ["PATCH", `${o}/notes/${note}`, { body: nul }, ["body"]],
+      ["POST", `${o}/tickets`, { title: nul, description: nul, labels: [nul], checklist: [nul] }, ["title", "description", "labels.0", "checklist.0"]],
+      ["POST", `${o}/tickets`, { title: "Linked", categoryId: nul, assigneeIds: [nul], assetIds: [nul], contactIds: [nul] }, ["categoryId", "assigneeIds.0", "assetIds.0", "contactIds.0"]],
+      ["PATCH", `${o}/tickets/${ticket}`, { title: nul, assigneeIds: [ownerId, nul] }, ["title", "assigneeIds.1"]],
+      ["POST", `${o}/tickets/${ticket}/comments`, { body: nul }, ["body"]],
+      ["POST", `${o}/tickets/${ticket}/checklist`, { text: nul }, ["text"]],
+      ["PATCH", `${o}/tickets/${ticket}/checklist/${item}`, { text: nul, done: true }, ["text"]],
+      ["POST", `${o}/tickets/${ticket}/time`, { minutes: 30, date: day(0), note: nul }, ["note"]],
+      ["POST", `${o}/assets`, { kind: "machine", name: nul, type: "tractor", notes: nul, parentId: nul, details: { make: nul, model: nul, plate: nul, vin: nul, address: nul } }, ["name", "parentId", "notes", "details.make", "details.model", "details.plate", "details.vin", "details.address"]],
+      ["PATCH", `${o}/assets/${machine}`, { name: nul }, ["name"]],
+      ["POST", `${o}/assets/${machine}/readings`, { kind: "hours", value: 1, recordedAt: day(0), note: nul }, ["note"]],
+      ["PUT", `${o}/assets/${machine}/contacts/${contact}`, { role: nul }, ["role"]],
+      ["POST", `${o}/categories`, { name: nul, color: "#112233" }, ["name"]],
+      ["PATCH", `${o}/categories/${category}`, { name: nul, color: "#112233" }, ["name"]],
+      ["PATCH", o, { name: nul, ticketPrefix: "PLA", address: nul, phone: nul, settings }, ["name", "address", "phone"]],
+      ["POST", "/api/orgs", { name: nul }, ["name"]],
+      ["POST", `${o}/members`, { email: "nul-member@example.com", name: nul, password: PASSWORD, role: "employee", phone: nul }, ["name", "phone"]],
+      ["PATCH", "/api/me", { name: nul, phone: nul, locale: "en" }, ["name", "phone"]],
+      ["PUT", `${o}/worktime/${ownerId}/${day(0)}`, { minutes: 60, note: nul }, ["note"]],
+      ["POST", `${o}/absences`, { userId: nul, kind: "vacation", from: day(1), to: day(1), weekdaysOnly: false, note: nul }, ["userId", "note"]],
+      ["POST", "/api/auth/register", { email: "nul-owner@example.com", password: PASSWORD, name: nul, orgName: nul }, ["name", "orgName"]],
+    ];
+    for (const [method, url, body, paths] of cases) {
+      const res = await owner.call(method, url, body);
+      assert.deepEqual([res.status, res.body.error, res.body.issues?.map((i: { path: string }) => i.path)], [400, "validation", paths], `${method} ${url.replace(o, "")} ${JSON.stringify(body)}`);
+    }
+
+    assert.deepEqual(await lists(), before, "nothing was stored");
+    const me = await owner.ok("GET", "/api/me");
+    assert.deepEqual([me.user.name, me.memberships.length], ["Petra Platform", 1]);
+    assert.equal((await owner.ok("GET", `${o}/bootstrap`)).org.name, "Platform Farm");
+    assert.equal((await injectClient(app).call("POST", "/api/auth/login", { email: "nul-owner@example.com", password: PASSWORD })).status, 401, "nobody was registered");
+
+    // every other character is kept as typed
+    const body = "Row 1\tok\nRow 2 \u{1F69C} zażółć";
+    const kept = (await owner.ok("POST", `${o}/notes`, { body })).id;
+    assert.equal((await owner.ok("GET", `${o}/notes`)).find((n: { id: string }) => n.id === kept).body, body);
+  });
+
   test("an unknown API route is a JSON 404 not_found for a signed-in user", async () => {
     for (const [method, url] of [
       ["GET", "/api/no-such-route"],

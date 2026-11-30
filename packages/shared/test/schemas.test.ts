@@ -504,3 +504,56 @@ describe("calendar days", () => {
     }
   });
 });
+
+describe("the NUL character", () => {
+  // PostgreSQL cannot store NUL in text, so it is invalid input wherever a string ends up in the database.
+  const nul = "a\u0000b";
+  const asset = { kind: "machine", name: "Tractor", type: "tractor" };
+  const org = { name: "Farm", ticketPrefix: "FRM", settings: { employeesSeeAllTickets: true, employeesCreateTickets: true } };
+
+  test("is refused in every text field, naming the field", () => {
+    const cases: [z.ZodType, object, string[]][] = [
+      [registerInput, { email: "a@b.example", password: "password1", name: nul, orgName: nul }, ["name", "orgName"]],
+      [profileInput, { name: nul, phone: nul, locale: "pl" }, ["name", "phone"]],
+      [orgInput, { ...org, name: nul, address: nul, phone: nul }, ["name", "address", "phone"]],
+      [orgCreateInput, { name: nul }, ["name"]],
+      [memberCreateInput, { email: "a@b.example", name: nul, password: "password1", role: "employee", phone: nul }, ["name", "phone"]],
+      [acceptInviteInput, { email: "a@b.example", name: nul, password: "password1" }, ["name"]],
+      [categoryInput, { name: nul, color: "#112233" }, ["name"]],
+      [assetInput, { ...asset, name: nul, type: nul, notes: nul, details: { make: nul, model: nul, plate: nul, vin: nul, address: nul } }, ["name", "type", "notes", "details.make", "details.model", "details.plate", "details.vin", "details.address"]],
+      [meterReadingInput, { kind: "hours", value: 1, recordedAt: "2027-01-05", note: nul }, ["note"]],
+      [assetContactInput, { contactId: "c1", role: nul }, ["role"]],
+      [ticketCreateInput, { title: nul, description: nul, labels: ["ok", nul], checklist: [nul] }, ["title", "description", "labels.1", "checklist.0"]],
+      [commentInput, { body: nul }, ["body"]],
+      [checklistItemInput, { text: nul }, ["text"]],
+      [checklistItemUpdate, { text: nul, done: true }, ["text"]],
+      [timeLogInput, { minutes: 60, date: "2027-01-05", note: nul }, ["note"]],
+      [workDayInput, { minutes: 60, note: nul }, ["note"]],
+      [absenceInput, { userId: "u1", kind: "vacation", from: "2027-01-04", to: "2027-01-08", note: nul }, ["note"]],
+      [noteInput, { title: nul, body: nul }, ["title", "body"]],
+      [contactInput, { name: nul, company: nul, phone: nul, phone2: nul, address: nul, website: nul, notes: nul }, ["name", "company", "phone", "phone2", "address", "website", "notes"]],
+      [fileUpdateInput, { tag: "other", caption: nul }, ["caption"]],
+    ];
+    for (const [schema, input, paths] of cases) assert.deepEqual(issues(schema, input), paths.map((path) => `${path}:invalid_format`), JSON.stringify(input));
+  });
+
+  test("is refused in every id, which would otherwise reach a database query", () => {
+    assert.deepEqual(issues(ticketInput, { title: "Fix", categoryId: nul, assigneeIds: [nul], assetIds: ["a1", nul], contactIds: [nul] }), ["categoryId:invalid_format", "assigneeIds.0:invalid_format", "assetIds.1:invalid_format", "contactIds.0:invalid_format"]);
+    assert.deepEqual(issues(assetInput, { ...asset, parentId: nul }), ["parentId:invalid_format"]);
+    assert.deepEqual(issues(assetContactInput, { contactId: nul }), ["contactId:invalid_format"]);
+    assert.deepEqual(issues(absenceInput, { userId: nul, kind: "vacation", from: "2027-01-04", to: "2027-01-08" }), ["userId:invalid_format"]);
+    assert.deepEqual(issues(noteInput, { ticketId: nul, assetId: nul, contactId: nul }), ["ticketId:invalid_format", "assetId:invalid_format", "contactId:invalid_format"]);
+  });
+
+  test("is the only character refused: tabs, line breaks and emoji stay as typed", () => {
+    const body = "Row 1\tok\r\nRow 2 \u{1F69C} zażółć";
+    assert.equal(parsed(noteInput, { body }).body, body);
+    assert.equal(parsed(commentInput, { body }).body, body);
+    assert.equal(parsed(contactInput, { name: "Zoë\u00a0Müller", notes: body }).notes, body);
+  });
+
+  test("is allowed in a password, which is hashed and never stored as text", () => {
+    assert.deepEqual(issues(registerInput, { email: "a@b.example", password: "pass\u0000word", name: "Ann", orgName: "Farm" }), []);
+    assert.deepEqual(issues(passwordInput, { current: "old\u0000pass", next: "new\u0000password" }), []);
+  });
+});

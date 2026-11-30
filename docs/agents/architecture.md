@@ -59,6 +59,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 - Farm-owned tables declare the tenant column with the `orgId()` helper (cascade on farm deletion).
 - Tickets, assets and contacts are soft-deleted (`deletedAt`); queries add `isNull(table.deletedAt)`. Members are deactivated (`memberships.active`), never removed. Other rows are deleted for real.
 - Enum-like columns (`status`, `role`, `kind`) are plain text; the allowed values are enforced by the zod schemas, not the database.
+- PostgreSQL cannot store the NUL character in text. The string helpers in `schemas.ts` (`text()`, and `req`, `opt` and `id` built on it) refuse it as `invalid_format`, so it answers 400 `validation` naming the field instead of failing in the query. Build a new string field from them, not from a bare `z.string()`. Passwords are hashed and exempt. A string that reaches a query without passing a schema (an id in the URL or query string, the fields of an upload) is not covered and still answers 500 with a NUL in it.
 
 ### Tests
 

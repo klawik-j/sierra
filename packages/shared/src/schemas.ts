@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { absenceKinds, assetKinds, assetStatuses, contactCategories, dayKinds, fileTags, locales, meterKinds, priorities, roles, ticketStatuses } from "./enums";
 
-const req = (max: number) => z.string().trim().min(1).max(max);
+/**
+ * A string that ends up in the database. PostgreSQL cannot store the NUL character in text, so it is refused here
+ * as invalid input instead of failing in the query. Passwords are hashed, not stored, and do not need it.
+ */
+const text = () => z.string().regex(/^[^\0]*$/);
+const req = (max: number) => text().trim().min(1).max(max);
 /** Optional text: empty string / undefined / null all normalise to null. */
 const opt = (max: number) =>
-  z
-    .string()
+  text()
     .trim()
     .max(max)
     .nullish()
@@ -15,7 +19,7 @@ const day = z.iso.date();
 /** Whether `value` is a day that `day` accepts; for days that arrive outside a request body (URL, query string). */
 export const isCalendarDay = (value: unknown): value is string => day.safeParse(value).success;
 const isoDate = day.nullish().transform((v) => v || null);
-const id = z.string().min(1).max(64);
+const id = text().min(1).max(64);
 const idList = z.array(id).max(50).default([]);
 const email = z
   .string()
@@ -124,7 +128,7 @@ export const absenceInput = z.object({
 
 export const noteInput = z.object({
   title: opt(200),
-  body: z.string().trim().max(20000).default(""),
+  body: text().trim().max(20000).default(""),
   shared: z.boolean().default(false),
   ticketId: id.nullish().transform((v) => v || null),
   assetId: id.nullish().transform((v) => v || null),
