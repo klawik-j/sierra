@@ -224,4 +224,62 @@ describe("notes", () => {
     assert.equal((await note(secret))?.ticketId, made.id);
     assert.equal((await owner.ok("GET", `${a}/tickets/${made.id}`)).title, "Private idea");
   });
+
+  test("converting a note that already has a ticket returns that ticket instead of making another", async () => {
+    const count = async () => (await owner.ok("GET", `${a}/tickets`)).length;
+    const before = await count();
+
+    const twice = (await worker.ok("POST", `${a}/notes`, { title: "Gate hinge loose", body: "North paddock" })).id;
+    const first = await worker.ok("POST", `${a}/notes/${twice}/convert`);
+    const second = await worker.call("POST", `${a}/notes/${twice}/convert`);
+    assert.deepEqual([second.status, second.body], [200, first], "the second answer is the first ticket");
+    assert.equal(await count(), before + 1);
+    assert.equal((await note(twice))?.ticketId, first.id);
+    assert.equal((await owner.ok("GET", `${a}/tickets/${first.id}`)).activity.length, 1, "the ticket is not touched by the second call");
+
+    // a double tap: both requests are on their way before either has answered
+    const tapped = (await worker.ok("POST", `${a}/notes`, { body: "Trough leaks" })).id;
+    const [one, other] = await Promise.all([worker.ok("POST", `${a}/notes/${tapped}/convert`), worker.ok("POST", `${a}/notes/${tapped}/convert`)]);
+    assert.deepEqual(one, other);
+    assert.equal(await count(), before + 2);
+    assert.equal((await note(tapped))?.ticketId, one.id);
+
+    // a note that was linked to a ticket by hand is not converted either
+    const existing = await owner.ok("POST", `${a}/tickets`, { title: "Service the mower" });
+    const linked = (await worker.ok("POST", `${a}/notes`, { body: "Mower blades are blunt", ticketId: existing.id })).id;
+    assert.deepEqual(await worker.ok("POST", `${a}/notes/${linked}/convert`), { id: existing.id, key: existing.key });
+    assert.equal(await count(), before + 3);
+    assert.equal((await note(linked))?.ticketId, existing.id);
+
+    // the ticket is only handed back to someone who may see it
+    await owner.ok("PATCH", a, { settings: { employeesSeeAllTickets: false, employeesCreateTickets: true } });
+    try {
+      const res = await worker.call("POST", `${a}/notes/${linked}/convert`);
+      assert.deepEqual([res.status, res.body.error], [404, "not_found"]);
+      assert.deepEqual(await worker.ok("POST", `${a}/notes/${twice}/convert`), first, "their own ticket they still see");
+    } finally {
+      await owner.ok("PATCH", a, { settings: { employeesSeeAllTickets: true, employeesCreateTickets: true } });
+    }
+    assert.equal(await count(), before + 3);
+    assert.equal((await note(linked))?.ticketId, existing.id);
+  });
+
+  test("a note whose ticket was deleted is converted into a new ticket", async () => {
+    const machine = (await owner.ok("POST", `${a}/assets`, { kind: "machine", name: "Harrow", type: "other" })).id;
+    const id = (await worker.ok("POST", `${a}/notes`, { title: "Harrow tine bent", body: "Third from the left", assetId: machine })).id;
+    const first = await worker.ok("POST", `${a}/notes/${id}/convert`);
+    await owner.ok("DELETE", `${a}/tickets/${first.id}`);
+
+    const second = await worker.ok("POST", `${a}/notes/${id}/convert`);
+    assert.notEqual(second.id, first.id);
+    assert.notEqual(second.key, first.key);
+    assert.equal((await note(id))?.ticketId, second.id, "the note points at the new ticket");
+    const ticket = await owner.ok("GET", `${a}/tickets/${second.id}`);
+    assert.deepEqual(
+      { key: ticket.key, title: ticket.title, description: ticket.description, reporterId: ticket.reporterId, assetIds: ticket.assetIds, activity: ticket.activity.map((x: { action: string; data: object }) => [x.action, x.data]) },
+      { key: second.key, title: "Harrow tine bent", description: "Third from the left", reporterId: workerId, assetIds: [machine], activity: [["created", { fromNote: true }]] },
+    );
+    assert.equal((await owner.call("GET", `${a}/tickets/${first.id}`)).status, 404, "the deleted ticket stays deleted");
+    assert.deepEqual(await worker.ok("POST", `${a}/notes/${id}/convert`), second, "and from here on the new ticket is returned");
+  });
 });

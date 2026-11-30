@@ -28,7 +28,7 @@ All under `/api/o/:orgId`.
 | `POST /notes` | `noteInput`. Any member |
 | `PATCH /notes/:id` | Partial `noteInput`. Author only |
 | `DELETE /notes/:id` | Author only. Deletes the row and its files from storage |
-| `POST /notes/:id/convert` | Author only, needs `tickets.create`. Returns `{ id, key }` of the new ticket |
+| `POST /notes/:id/convert` | Author only, needs `tickets.create`. Returns `{ id, key }` of the new ticket, or of the ticket the note already has |
 
 ## Rules
 
@@ -36,6 +36,7 @@ All under `/api/o/:orgId`.
 - **Only the author changes a note.** Owners and admins cannot edit or delete someone else's note, shared or not; that answers 403.
 - **Links are checked.** `assetId` and `contactId` must be live rows of the farm; `ticketId` must be a ticket the caller may see.
 - **Convert.** The ticket title is the note title, else the first non-empty line of the body, else "Note" (cut to 200 characters). The body becomes the description, the linked asset is linked to the ticket, the note's photos are moved to the ticket (their `ownerType` and `ownerId` are rewritten), and the note keeps existing with `ticketId` set. The ticket gets a number the same way as `POST /tickets` and a history entry `created` with `fromNote: true`. The contact link is not carried over and nobody is notified.
+- **Convert happens once.** A note with a `ticketId` (converted before, or linked to a ticket through the API) is not converted again: the call answers 200 with that ticket's `{ id, key }` and creates nothing, or 404 when the author may no longer see that ticket. The note row is locked for the check, so a double tap gives one ticket. A deleted ticket does not count: the note is converted into a new ticket and points at that one from then on (photos that went to the deleted ticket stay with it). The web app does not offer this last case: it hides the button for any note with a `ticketId`.
 - Photo access follows the note: only the author may add or remove photos; readers of a shared note may view them.
 
 ## Web
