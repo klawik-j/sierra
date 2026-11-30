@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { priorities, ticketStatuses, type Priority, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
-import { MultiPick, useAssetItems, useMemberItems } from "../core/Pickers";
+import { MultiPick, useMemberItems } from "../core/Pickers";
+import { useAssetItems } from "./assets";
 import { useContactItems } from "./contacts";
 import { appendText, Button, Chip, DictateButton, Field, Group, Input, Modal, Segmented, Select, Textarea, Toggle } from "../core/ui";
 import { minutesToHours, parseHours, todayStr } from "../core/format";

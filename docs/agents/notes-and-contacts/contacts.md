@@ -10,7 +10,7 @@ The farm's directory of outside people and companies: mechanics, dealers, suppli
 | Shared | `packages/shared/src/schemas.ts` | `contactInput`, `assetContactInput` |
 | Shared | `packages/shared/src/types.ts` | `ContactDto` |
 | API | `apps/api/src/features/contacts/routes.ts` | Contact endpoints; `assertContactIds()` |
-| API | `apps/api/src/routes/assets.ts` | Linking a contact to a machine or building |
+| API | `apps/api/src/features/assets/routes.ts` | Linking a contact to a machine or building |
 | Web | `apps/web/src/features/contacts/ContactsPage.tsx` | `/contacts`: search, category filter, cards |
 | Web | `apps/web/src/features/contacts/ContactForm.tsx` | Create and edit dialog |
 | Web | `apps/web/src/core/ContactActions.tsx` | `ContactButtons`, `ContactIcons`, `PhoneLink`, `MailLink`, `MapLink` and the `telHref`, `smsHref`, `mailHref`, `mapsHref`, `webHref` builders |

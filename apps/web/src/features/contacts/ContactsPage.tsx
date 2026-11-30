@@ -6,7 +6,7 @@ import { Avatar, Badge, Button, Chip, EmptyState, IconButton, Input, PageHeader,
 import { useForms } from "../../core/forms";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
-import { useAssets } from "../../core/queries";
+import { useAssets } from "../assets";
 import { useContacts } from "./queries";
 
 export function ContactsPage() {

@@ -3,8 +3,8 @@ import { describe, test } from "node:test";
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { assetKinds, assetTypes } from "@sierra/shared";
-import { buildingIconNodes, buildingIcons, BuildingsIcon, machineIconNodes, machineIcons, MachinesIcon } from "../src/components/assetIcons";
-import { assetIcon } from "../src/core/domain";
+import { buildingIconNodes, buildingIcons, BuildingsIcon, machineIconNodes, machineIcons, MachinesIcon } from "../src/features/assets/assetIcons";
+import { assetIcon } from "../src/features/assets/badges";
 
 type IconNode = (typeof machineIconNodes)["tractor"][number];
 type Point = [x: number, y: number];

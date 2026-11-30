@@ -13,7 +13,7 @@ import { userFromRequest } from "./core/session.js";
 import { loadOrgContext } from "./core/context.js";
 import { HttpError } from "./core/errors.js";
 import { storageDriver } from "./core/storage.js";
-import { assetRoutes } from "./routes/assets.js";
+import { assetRoutes } from "./features/assets/index.js";
 import { authRoutes } from "./routes/auth.js";
 import { contactRoutes } from "./features/contacts/index.js";
 import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";

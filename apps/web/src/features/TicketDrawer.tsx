@@ -3,14 +3,15 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { canEditTicket, canWorkOnTicket, isOpenStatus, ticketStatuses, type MemberDto, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
 import { ContactButtons, ContactIcons } from "../core/ContactActions";
-import { activityText, assetIcon, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
+import { activityText, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
+import { assetIcon, useAssets } from "./assets";
 import { AddFileButton, BeforeAfter, DocumentList } from "../components/Photos";
 import { PickerModal, useMemberItems } from "../core/Pickers";
 import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../core/ui";
 import { parseHours, todayStr, useFmt } from "../core/format";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useAct, useAssets, useOrgApi, useTicket } from "../core/queries";
+import { useAct, useOrgApi, useTicket } from "../core/queries";
 import { useContacts } from "./contacts";
 import { useForms } from "../core/forms";
 

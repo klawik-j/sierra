@@ -2,14 +2,15 @@ import { ClipboardList, Gauge, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { assetStatuses, isOpenStatus, type AssetDto, type AssetKind, type AssetStatus } from "@sierra/shared";
-import { BuildingsIcon, MachinesIcon } from "../components/assetIcons";
-import { assetDeadlines, assetIcon, AssetStatusBadge } from "../core/domain";
-import { Badge, Button, Chip, EmptyState, Input, PageHeader, PageLoader, Segmented } from "../core/ui";
-import { useForms } from "../core/forms";
-import { useFmt } from "../core/format";
-import { label, useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAssets, useOrgApi, useTickets } from "../core/queries";
+import { BuildingsIcon, MachinesIcon } from "./assetIcons";
+import { assetDeadlines, assetIcon, AssetStatusBadge } from "./badges";
+import { Badge, Button, Chip, EmptyState, Input, PageHeader, PageLoader, Segmented } from "../../core/ui";
+import { useForms } from "../../core/forms";
+import { useFmt } from "../../core/format";
+import { label, useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useOrgApi, useTickets } from "../../core/queries";
+import { useAssets } from "./queries";
 
 export function AssetsPage({ kind }: { kind: AssetKind }) {
   const t = useT();

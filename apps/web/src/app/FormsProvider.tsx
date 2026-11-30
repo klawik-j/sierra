@@ -1,10 +1,9 @@
 import { ClipboardList, Clock, Contact, StickyNote, TreePalm } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { BuildingsIcon, MachinesIcon } from "../components/assetIcons";
+import { AssetForm, BuildingsIcon, MachinesIcon } from "../features/assets";
 import { Modal } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { AssetForm } from "../features/AssetForm";
 import { ContactForm } from "../features/contacts";
 import { NoteForm } from "../features/notes";
 import { TicketForm } from "../features/TicketForm";

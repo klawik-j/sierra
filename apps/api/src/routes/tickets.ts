@@ -37,7 +37,7 @@ import { logActivity, notify } from "../core/activity.js";
 import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../core/context.js";
 import { badRequest, forbidden, notFound } from "../core/errors.js";
 import { loadTicket, touchTicket, type TicketRow } from "../lib/tickets.js";
-import { assertAssetIds } from "./assets.js";
+import { assertAssetIds } from "../features/assets/index.js";
 import { assertContactIds } from "../features/contacts/index.js";
 import { fileDto } from "./files.js";
 import { activeMemberIds } from "./orgs.js";

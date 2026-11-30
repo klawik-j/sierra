@@ -1,6 +1,6 @@
 import { Bell, ChevronRight, Clock, Contact, Settings, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
-import { BuildingsIcon } from "../components/assetIcons";
+import { BuildingsIcon } from "../features/assets";
 import { RoleBadge } from "../core/domain";
 import { Avatar, PageHeader } from "../core/ui";
 import { useT } from "../core/i18n";

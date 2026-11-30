@@ -11,7 +11,8 @@ import { smartSort, TicketCounters, TicketList } from "../features/TicketRow";
 import { dueState } from "../core/format";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useAct, useAssets, useOrgApi, useTickets } from "../core/queries";
+import { useAct, useOrgApi, useTickets } from "../core/queries";
+import { useAssets } from "../features/assets";
 
 type Scope = "open" | "mine" | "all";
 type View = "list" | "board";

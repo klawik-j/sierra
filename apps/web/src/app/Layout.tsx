@@ -8,7 +8,7 @@ import { TicketDrawer } from "../features/TicketDrawer";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { useNotifications } from "../core/queries";
-import { BuildingsIcon, MachinesIcon } from "../components/assetIcons";
+import { BuildingsIcon, MachinesIcon } from "../features/assets";
 import { Avatar, buttonClass, cx, iconButtonClass, optionClass } from "../core/ui";
 import { Brand } from "../core/Brand";
 

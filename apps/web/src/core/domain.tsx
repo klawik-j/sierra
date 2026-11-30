@@ -1,9 +1,8 @@
 import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Crown, Equal, HardHat, Shield, type LucideIcon } from "lucide-react";
-import { isOpenStatus, type ActivityDto, type AssetDto, type AssetStatus, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
+import { isOpenStatus, type ActivityDto, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
 import { dueState, useFmt } from "./format";
 import { label, useT, type TFn } from "./i18n";
 import { useOrg } from "./org";
-import { buildingIcons, machineIcons } from "../components/assetIcons";
 import { Avatar, Badge, cx } from "./ui";
 
 // ---- Tickets ---------------------------------------------------------------
@@ -99,37 +98,6 @@ export function CategoryTag({ categoryId }: { categoryId: string | null }) {
 }
 
 // ---- Assets ----------------------------------------------------------------
-
-export const assetIcon = (asset: Pick<AssetDto, "kind" | "type">): LucideIcon =>
-  asset.kind === "machine" ? (machineIcons[asset.type as keyof typeof machineIcons] ?? machineIcons.other) : (buildingIcons[asset.type as keyof typeof buildingIcons] ?? buildingIcons.other);
-
-const assetStatusTone: Record<AssetStatus, "primary" | "warn" | "danger" | "muted"> = {
-  operational: "primary",
-  attention: "warn",
-  out_of_service: "danger",
-  retired: "muted",
-};
-
-export function AssetStatusBadge({ status }: { status: AssetStatus }) {
-  const t = useT();
-  return <Badge tone={assetStatusTone[status]}>{t(`assetStatus.${status}`)}</Badge>;
-}
-
-/** Machine deadlines (inspection, insurance, service) that are overdue or due within `days`. */
-export function assetDeadlines(asset: AssetDto, days = 30) {
-  const d = asset.details;
-  return (
-    [
-      ["inspection", d.inspectionDue],
-      ["insurance", d.insuranceDue],
-      ["service", d.serviceDue],
-    ] as const
-  )
-    .filter((x): x is [(typeof x)[0], string] => !!x[1])
-    .map(([kind, day]) => ({ kind, day, ...dueState(day, 14) }))
-    .filter((x) => x.days <= days)
-    .sort((a, b) => a.days - b.days);
-}
 
 // ---- People ----------------------------------------------------------------
 

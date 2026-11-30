@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import {
   assetContactInput,
@@ -13,13 +13,14 @@ import {
   type MeterKind,
   type MeterReadingDto,
 } from "@sierra/shared";
-import { db } from "../db/client.js";
-import { assetContacts, assets, contacts, files, meterReadings } from "../db/schema.js";
-import { logActivity } from "../core/activity.js";
-import { allowed, pickPresent, requireCap } from "../core/context.js";
-import { badRequest, forbidden, notFound } from "../core/errors.js";
-import { fileDto } from "./files.js";
-import { orgRoute } from "../core/route.js";
+import { db } from "../../db/client.js";
+import { assetContacts, assets, contacts, files, meterReadings } from "../../db/schema.js";
+import { logActivity } from "../../core/activity.js";
+import { allowed, pickPresent, requireCap } from "../../core/context.js";
+import { badRequest, forbidden, notFound } from "../../core/errors.js";
+import { fileDto } from "../../routes/files.js";
+import { orgRoute } from "../../core/route.js";
+import { findAsset } from "./access.js";
 
 type AssetRow = typeof assets.$inferSelect;
 
@@ -47,25 +48,6 @@ async function latestReadings(orgId: string, assetId?: string) {
     .where(and(eq(meterReadings.orgId, orgId), assetId ? eq(meterReadings.assetId, assetId) : undefined))
     .orderBy(meterReadings.assetId, meterReadings.kind, desc(meterReadings.recordedAt), desc(meterReadings.createdAt));
   return new Map(rows.map((r) => [`${r.assetId}:${r.kind}`, r.value]));
-}
-
-export async function findAsset(orgId: string, id: string) {
-  const [row] = await db
-    .select()
-    .from(assets)
-    .where(and(eq(assets.id, id), eq(assets.orgId, orgId), isNull(assets.deletedAt)));
-  if (!row) throw notFound("Asset");
-  return row;
-}
-
-/** Throws unless every id is a live asset of the organization. */
-export async function assertAssetIds(orgId: string, ids: string[]) {
-  if (!ids.length) return;
-  const rows = await db
-    .select({ id: assets.id })
-    .from(assets)
-    .where(and(eq(assets.orgId, orgId), inArray(assets.id, ids), isNull(assets.deletedAt)));
-  if (rows.length !== new Set(ids).size) throw badRequest("invalid_reference", "Unknown machine or building");
 }
 
 function assertType(kind: AssetKind, type: string) {

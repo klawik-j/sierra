@@ -9,11 +9,11 @@ The farm's registry of things tickets relate to. Both are **assets** of one tabl
 | Shared | `packages/shared/src/enums.ts` | `assetKinds`, `assetTypes` (allowed types per kind), `assetStatuses`, `meterKinds` |
 | Shared | `packages/shared/src/schemas.ts` | `assetInput`, `assetDetailsInput`, `meterReadingInput`, `assetContactInput` |
 | Shared | `packages/shared/src/types.ts` | `AssetDto` (list), `AssetDetailDto` (one asset) |
-| API | `apps/api/src/routes/assets.ts` | All endpoints; `findAsset()`, `assertAssetIds()` |
-| Web | `apps/web/src/pages/AssetsPage.tsx` | `/machines` and `/buildings` (one component, `kind` prop) |
-| Web | `apps/web/src/pages/AssetPage.tsx` | `/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, readings, contacts |
-| Web | `apps/web/src/features/AssetForm.tsx` | Create and edit dialog |
-| Web | `apps/web/src/components/assetIcons.ts` | Custom icon per asset type, `MachinesIcon`, `BuildingsIcon` |
+| API | `apps/api/src/features/assets/routes.ts` | All endpoints; `findAsset()`, `assertAssetIds()` |
+| Web | `apps/web/src/features/assets/AssetsPage.tsx` | `/machines` and `/buildings` (one component, `kind` prop) |
+| Web | `apps/web/src/features/assets/AssetPage.tsx` | `/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, readings, contacts |
+| Web | `apps/web/src/features/assets/AssetForm.tsx` | Create and edit dialog |
+| Web | `apps/web/src/features/assets/assetIcons.ts` | Custom icon per asset type, `MachinesIcon`, `BuildingsIcon` |
 | Web | `apps/web/src/core/domain.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
 | Docs | `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
 
@@ -65,11 +65,11 @@ All under `/api/o/:orgId`. Reading is open to every member; writing needs `asset
 
 ## Adding an asset type
 
-Add it to `assetTypes` in `packages/shared/src/enums.ts`, add `assetType.<type>` to both i18n files, and add its icon nodes in `apps/web/src/components/assetIcons.ts` (TypeScript fails until every type has an icon). `docs/ICONS.md` has the drawing rules.
+Add it to `assetTypes` in `packages/shared/src/enums.ts`, add `assetType.<type>` to both i18n files, and add its icon nodes in `apps/web/src/features/assets/assetIcons.ts` (TypeScript fails until every type has an icon). `docs/ICONS.md` has the drawing rules.
 
 ## Tests
 
-Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/asset-icons.test.ts` and `apps/web/test/domain.test.ts`. In the browser: `e2e/assets.spec.ts`.
+Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/assets-icons.test.ts` and `apps/web/test/domain.test.ts`. In the browser: `e2e/assets.spec.ts`.
 
 ## Not built
 

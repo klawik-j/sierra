@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowRight, CircleCheck, ClipboardList, Clock, Flame, Pl
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { isOpenStatus, type AssetDto } from "@sierra/shared";
-import { activityText, assetDeadlines, assetIcon, AssetStatusBadge } from "../core/domain";
+import { activityText } from "../core/domain";
+import { assetDeadlines, assetIcon, AssetStatusBadge, useAssets } from "../features/assets";
 import { Avatar, Badge, Button, Card, cx, EmptyState, PageLoader, Section } from "../core/ui";
 import { AwayList, useAway, useWorkTime } from "../features/worktime";
 import { TicketLink } from "../features/forms";
@@ -12,7 +13,7 @@ import { smartSort, TicketList } from "../features/TicketRow";
 import { dayStr, dueState, todayStr, useFmt } from "../core/format";
 import { useLocale, useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useActivity, useAssets, useTickets } from "../core/queries";
+import { useActivity, useTickets } from "../core/queries";
 
 function Stat({ to, icon: Icon, label, value, tone }: { to: string; icon: LucideIcon; label: string; value: number; tone: "primary" | "danger" | "warn" | "neutral" }) {
   const tones = { primary: "bg-primary-soft text-primary-ink", danger: "bg-danger-soft text-danger", warn: "bg-warn-soft text-warn", neutral: "bg-surface-3 text-fg" };

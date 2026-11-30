@@ -10,7 +10,7 @@ import { actorOf, allowed, pickPresent } from "../core/context.js";
 import { badRequest, forbidden, HttpError, notFound } from "../core/errors.js";
 import { storage } from "../core/storage.js";
 import { loadTicket, touchTicket } from "../lib/tickets.js";
-import { findAsset } from "./assets.js";
+import { findAsset } from "../features/assets/index.js";
 import { orgRoute } from "../core/route.js";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;

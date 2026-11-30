@@ -49,7 +49,7 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 - Use the semantic tokens from `index.css`, never raw colours: `bg`, `surface`, `surface-2`, `surface-3`, `line`, `fg`, `muted`, `accent`, and `primary`, `danger`, `warn`, `info` (each with a `-soft` variant); radii `tag`, `control`, `card`, `sheet`; spacing `tap` (44 px touch target), `nav`, `sidebar`. Category colours are user data and are the only inline colours.
 - Dark colours are defined twice in `index.css`: under `:root[data-theme="dark"]` and under the `prefers-color-scheme: dark` media query. Change both.
 - A new spacing, radius, shadow, container or animation token must also be listed in `extendTailwindMerge` at the top of `ui.tsx`, or `cx()` will not resolve conflicts with it.
-- Icons come from `lucide-react`; machine and building types use the custom set in `components/assetIcons.ts` (rules in `docs/ICONS.md`). Icons that carry no meaning of their own get `aria-hidden`; an icon-only button uses `IconButton` with a `label`.
+- Icons come from `lucide-react`; machine and building types use the custom set in `features/assets/assetIcons.ts` (rules in `docs/ICONS.md`). Icons that carry no meaning of their own get `aria-hidden`; an icon-only button uses `IconButton` with a `label`.
 - Loading and empty states: `PageLoader` or `Skeleton` while a query is pending, `EmptyState` when a list is empty.
 
 ## Languages
