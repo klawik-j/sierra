@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 import type { ActivityDto, AssetDto } from "@sierra/shared";
-import { activityText } from "../src/core/domain";
+import { activityText } from "../src/features/notifications/activity";
 import { assetDeadlines } from "../src/features/assets/badges";
 import { en as enDict } from "../src/core/i18n/en";
 import { pl as plDict } from "../src/core/i18n/pl";

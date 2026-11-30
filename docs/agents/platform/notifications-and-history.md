@@ -11,7 +11,7 @@ Two cross-cutting records written by other features: **notifications** tell a pe
 | API | `apps/api/src/routes/tickets.ts` | `GET /activity`; most callers of both helpers |
 | Shared | `packages/shared/src/enums.ts` | `notificationTypes` |
 | Shared | `packages/shared/src/types.ts` | `NotificationDto`, `ActivityDto` |
-| Web | `apps/web/src/pages/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
+| Web | `apps/web/src/features/notifications/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
 | Web | `apps/web/src/app/Layout.tsx`, `apps/web/src/app/MorePage.tsx` | Unread badge |
 | Web | `apps/web/src/core/domain.tsx` | `activityText()`: one sentence per history entry |
 | Web | `apps/web/src/features/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |

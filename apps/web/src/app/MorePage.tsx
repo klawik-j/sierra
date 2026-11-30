@@ -5,7 +5,7 @@ import { RoleBadge } from "../core/domain";
 import { Avatar, PageHeader } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useNotifications } from "../core/queries";
+import { useNotifications } from "../features/notifications";
 
 /** Phone-only hub for the sections that do not fit in the bottom bar. */
 export function MorePage() {

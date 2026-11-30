@@ -4,6 +4,7 @@ import { en as contacts } from "../../features/contacts/en";
 import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
 import { en as files } from "../../features/files/en";
+import { en as notifications } from "../../features/notifications/en";
 
 /** English. Plurals: "one|other" chosen from the `n` variable. */
 export const en: Record<keyof typeof pl, string> = {
@@ -126,13 +127,6 @@ export const en: Record<keyof typeof pl, string> = {
   "quick.absenceHint": "Report time off – also in advance",
   "err.no_days": "There is no day to record in this range (only Saturdays and Sundays).",
   "err.too_far_ahead": "Leave can be planned at most a year ahead.",
-
-  "notif.absence.forYou.sick": "{who} recorded sick leave for you: {range}",
-  "notif.absence.forYou.vacation": "{who} recorded a vacation for you: {range}",
-  "notif.absence.other.sick": "{who} recorded sick leave for {name}: {range}",
-  "notif.absence.other.vacation": "{who} recorded a vacation for {name}: {range}",
-  "notif.absence.own.sick": "{who} reported sick leave: {range}",
-  "notif.absence.own.vacation": "{who} reported a vacation: {range}",
 
   "status.todo": "To do",
   "status.in_progress": "In progress",
@@ -273,36 +267,6 @@ export const en: Record<keyof typeof pl, string> = {
   "tickets.view.board": "Board",
   "tickets.view.list": "List",
 
-  "activity.assetCreated": "added it to the farm",
-  "activity.assetEdited": "updated the details",
-  "activity.assetStatus": "set the condition to {to}",
-  "activity.assignedAdded": "assigned {names}",
-  "activity.assignedRemoved": "unassigned {names}",
-  "activity.commented": "commented",
-  "activity.created": "created the ticket",
-  "activity.createdFromNote": "created the ticket from a note",
-  "activity.deleted": "deleted the ticket",
-  "activity.due": "set the due date to {to}",
-  "activity.dueCleared": "removed the due date",
-  "activity.edited": "edited the details",
-  "activity.file": "added a file",
-  "activity.join": " and ",
-  "activity.photo": "added a photo",
-  "activity.photoAfter": "added an \"after\" photo",
-  "activity.photoBefore": "added a \"before\" photo",
-  "activity.priority": "set the priority to {to}",
-  "activity.status": "changed the status: {from} → {to}",
-  "activity.time": "logged {time}",
-
-  "notif.assigned": "{who} assigned you a ticket",
-  "notif.comment": "{who} commented",
-  "notif.empty": "No notifications",
-  "notif.emptyText": "We will let you know when someone assigns you a ticket, comments on it or changes its status.",
-  "notif.markAll": "Mark all as read",
-  "notif.mention": "{who} mentioned you in a comment",
-  "notif.status": "{who} changed the status to \"{to}\"",
-  "notif.unread": "Unread",
-
   "contact.call": "Call",
   "contact.email": "E-mail",
   "contact.navigate": "Navigate",
@@ -387,5 +351,6 @@ export const en: Record<keyof typeof pl, string> = {
   ...contacts,
   ...files,
   ...notes,
+  ...notifications,
   ...worktime,
 };

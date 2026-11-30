@@ -11,12 +11,10 @@ import {
   memberPasswordInput,
   memberUpdateInput,
   orgInput,
-  type MemberDto,
-  type NotificationType,
-  type Role,
+  type MemberDto, type Role
 } from "@sierra/shared";
 import { db } from "../db/client.js";
-import { categories, invitations, memberships, notifications, organizations, sessions, tickets, users } from "../db/schema.js";
+import { categories, invitations, memberships, organizations, sessions, users } from "../db/schema.js";
 import { createSession, hashPassword, token, userFromRequest } from "../core/session.js";
 import { pickPresent, requireCap } from "../core/context.js";
 import { badRequest, forbidden, HttpError, notFound } from "../core/errors.js";
@@ -238,38 +236,5 @@ export async function orgRoutes(app: FastifyInstance) {
     });
     if (!current) await createSession(reply, userId);
     return { orgId: inv.orgId };
-  });
-
-  // ---- Notifications ----------------------------------------------------
-
-  orgRoute(app, "GET /notifications", async (req) => {
-    const rows = await db
-      .select({ n: notifications, number: tickets.number, title: tickets.title })
-      .from(notifications)
-      .leftJoin(tickets, eq(tickets.id, notifications.ticketId))
-      .where(and(eq(notifications.orgId, req.org.id), eq(notifications.userId, req.user.id)))
-      .orderBy(desc(notifications.createdAt))
-      .limit(50);
-    return rows.map(({ n, number, title }) => ({
-      id: n.id,
-      type: n.type as NotificationType,
-      ticketId: n.ticketId,
-      ticketKey: number === null ? null : `${req.org.ticketPrefix}-${number}`,
-      ticketTitle: title,
-      actorId: n.actorId,
-      data: n.data,
-      readAt: n.readAt?.toISOString() ?? null,
-      createdAt: n.createdAt.toISOString(),
-    }));
-  });
-
-  orgRoute(app, "POST /notifications/read", async (req) => {
-    const sent = (req.body as { id?: unknown } | null)?.id;
-    const id = typeof sent === "string" ? sent : null;
-    await db
-      .update(notifications)
-      .set({ readAt: new Date() })
-      .where(and(eq(notifications.orgId, req.org.id), eq(notifications.userId, req.user.id), isNull(notifications.readAt), id ? eq(notifications.id, id) : undefined));
-    return { ok: true };
   });
 }

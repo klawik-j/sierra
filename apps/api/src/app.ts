@@ -22,6 +22,7 @@ import { orgRoutes } from "./routes/orgs.js";
 import { ticketRoutes } from "./routes/tickets.js";
 import { workTimeRoutes } from "./features/worktime/index.js";
 import { rootRoute } from "./core/route.js";
+import { activityRoutes, notificationRoutes } from "./features/notifications/index.js";
 
 const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/config", "/api/invitations/", "/api/health"];
 const ORG_PATH = /^\/api\/o\/([^/]+)(\/|$)/;
@@ -79,6 +80,8 @@ export async function buildApp() {
   rootRoute(app, "GET /api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
   await app.register(authRoutes);
   await app.register(orgRoutes);
+  await app.register(notificationRoutes);
+  await app.register(activityRoutes);
   await app.register(assetRoutes);
   await app.register(contactRoutes);
   await app.register(ticketRoutes);

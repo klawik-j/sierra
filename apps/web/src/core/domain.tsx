@@ -1,7 +1,7 @@
 import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Crown, Equal, HardHat, Shield, type LucideIcon } from "lucide-react";
-import { isOpenStatus, type ActivityDto, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
+import { isOpenStatus, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
 import { dueState, useFmt } from "./format";
-import { label, useT, type TFn } from "./i18n";
+import { useT } from "./i18n";
 import { useOrg } from "./org";
 import { Avatar, Badge, cx } from "./ui";
 
@@ -118,45 +118,5 @@ export function RoleBadge({ role }: { role: Role }) {
 }
 
 // ---- Activity --------------------------------------------------------------
-
-/** Human sentence for a history entry, without the actor ("changed status: To do → Done"). */
-export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) => string, day: (d: string) => string, minutes: (m: number) => string): string {
-  const d = a.data as Record<string, any>;
-  if (a.entityType === "asset") {
-    if (a.action === "created") return t("activity.assetCreated");
-    if (a.action === "status") return t("activity.assetStatus", { to: label(t, "assetStatus", String(d.to)) });
-    return t("activity.assetEdited");
-  }
-  switch (a.action) {
-    case "created":
-      return d.fromNote ? t("activity.createdFromNote") : t("activity.created");
-    case "status":
-      return t("activity.status", { from: label(t, "status", String(d.from)), to: label(t, "status", String(d.to)) });
-    case "assigned": {
-      const parts: string[] = [];
-      if (d.added?.length) parts.push(t("activity.assignedAdded", { names: (d.added as string[]).map(memberName).join(", ") }));
-      if (d.removed?.length) parts.push(t("activity.assignedRemoved", { names: (d.removed as string[]).map(memberName).join(", ") }));
-      return parts.join(t("activity.join"));
-    }
-    case "priority":
-      return t("activity.priority", { to: label(t, "priority", String(d.to)) });
-    case "due":
-      return d.to ? t("activity.due", { to: day(String(d.to)) }) : t("activity.dueCleared");
-    case "edited":
-      return t("activity.edited");
-    case "commented":
-      return t("activity.commented");
-    case "photo":
-      return d.tag === "before" ? t("activity.photoBefore") : d.tag === "after" ? t("activity.photoAfter") : t("activity.photo");
-    case "file":
-      return t("activity.file");
-    case "time":
-      return t("activity.time", { time: minutes(Number(d.minutes) || 0) });
-    case "deleted":
-      return t("activity.deleted");
-    default:
-      return a.action;
-  }
-}
 
 // ---- Leave ------------------------------------------------------------------

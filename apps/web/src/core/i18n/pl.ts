@@ -3,6 +3,7 @@ import { pl as contacts } from "../../features/contacts/pl";
 import { pl as notes } from "../../features/notes/pl";
 import { pl as assets } from "../../features/assets/pl";
 import { pl as files } from "../../features/files/pl";
+import { pl as notifications } from "../../features/notifications/pl";
 
 /**
  * Polish (source of truth for the key set).
@@ -128,13 +129,6 @@ export const pl = {
   "quick.absenceHint": "Zgłoś nieobecność – także z wyprzedzeniem",
   "err.no_days": "W tym zakresie nie ma żadnego dnia do zapisania (same soboty i niedziele).",
   "err.too_far_ahead": "Nieobecność można zaplanować najwyżej rok naprzód.",
-
-  "notif.absence.forYou.sick": "{who} – wpisano Ci chorobowe: {range}",
-  "notif.absence.forYou.vacation": "{who} – wpisano Ci urlop: {range}",
-  "notif.absence.other.sick": "{who} – chorobowe dla: {name}, {range}",
-  "notif.absence.other.vacation": "{who} – urlop dla: {name}, {range}",
-  "notif.absence.own.sick": "{who} zgłasza chorobowe: {range}",
-  "notif.absence.own.vacation": "{who} zgłasza urlop: {range}",
 
   "status.todo": "Do zrobienia",
   "status.in_progress": "W trakcie",
@@ -275,36 +269,6 @@ export const pl = {
   "tickets.view.board": "Tablica",
   "tickets.view.list": "Lista",
 
-  "activity.assetCreated": "· dodano do gospodarstwa",
-  "activity.assetEdited": "· zmieniono dane",
-  "activity.assetStatus": "· stan: {to}",
-  "activity.assignedAdded": "· przypisano: {names}",
-  "activity.assignedRemoved": "· odpięto: {names}",
-  "activity.commented": "· nowy komentarz",
-  "activity.created": "· nowe zadanie",
-  "activity.createdFromNote": "· nowe zadanie z notatki",
-  "activity.deleted": "· usunięto zadanie",
-  "activity.due": "· termin: {to}",
-  "activity.dueCleared": "· usunięto termin",
-  "activity.edited": "· zmieniono szczegóły",
-  "activity.file": "· dodano plik",
-  "activity.join": " ",
-  "activity.photo": "· dodano zdjęcie",
-  "activity.photoAfter": "· dodano zdjęcie „po”",
-  "activity.photoBefore": "· dodano zdjęcie „przed”",
-  "activity.priority": "· priorytet: {to}",
-  "activity.status": "· status: {from} → {to}",
-  "activity.time": "· zapisano czas pracy: {time}",
-
-  "notif.assigned": "{who} przypisuje Ci zadanie",
-  "notif.comment": "{who} – nowy komentarz",
-  "notif.empty": "Brak powiadomień",
-  "notif.emptyText": "Damy znać, gdy ktoś przypisze Ci zadanie, skomentuje je albo zmieni status.",
-  "notif.markAll": "Oznacz wszystkie jako przeczytane",
-  "notif.mention": "{who} wspomina o Tobie w komentarzu",
-  "notif.status": "{who} – status zmieniony na „{to}”",
-  "notif.unread": "Nieprzeczytane",
-
   "contact.call": "Zadzwoń",
   "contact.email": "E-mail",
   "contact.navigate": "Nawiguj",
@@ -389,5 +353,6 @@ export const pl = {
   ...contacts,
   ...files,
   ...notes,
+  ...notifications,
   ...worktime,
 } as const;

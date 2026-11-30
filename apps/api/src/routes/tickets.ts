@@ -10,11 +10,9 @@ import {
   commentInput,
   ticketCreateInput,
   ticketInput,
-  timeLogInput,
-  type ActivityDto,
-  type Priority,
+  timeLogInput, type Priority,
   type TicketDto,
-  type TicketStatus,
+  type TicketStatus
 } from "@sierra/shared";
 import { db } from "../db/client.js";
 import {
@@ -33,7 +31,7 @@ import {
   timeLogs,
   users,
 } from "../db/schema.js";
-import { logActivity, notify } from "../core/activity.js";
+import { activityDto, logActivity, notify } from "../core/activity.js";
 import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../core/context.js";
 import { badRequest, forbidden, notFound } from "../core/errors.js";
 import { loadTicket, touchTicket, type LoadedTicket, type TicketRow } from "../lib/tickets.js";
@@ -129,17 +127,6 @@ async function toDtos(org: OrgContext, rows: TicketRow[], all = false): Promise<
   }));
 }
 
-const activityDto = (a: typeof activity.$inferSelect): ActivityDto => ({
-  id: a.id,
-  entityType: a.entityType as ActivityDto["entityType"],
-  entityId: a.entityId,
-  entityLabel: a.entityLabel,
-  actorId: a.actorId,
-  action: a.action,
-  data: a.data,
-  createdAt: a.createdAt.toISOString(),
-});
-
 async function assertMembers(orgId: string, userIds: string[]) {
   if (!userIds.length) return;
   const active = await activeMemberIds(orgId);
@@ -156,7 +143,7 @@ async function assertCategory(orgId: string, categoryId: string | null | undefin
 }
 
 /** Ticket ids a restricted employee may see; null means "everything". */
-async function visibleTicketIds(req: FastifyRequest): Promise<Set<string> | null> {
+export async function visibleTicketIds(req: FastifyRequest): Promise<Set<string> | null> {
   if (allowed(req, "tickets.viewAll")) return null;
   const mine = db.select({ id: ticketAssignees.ticketId }).from(ticketAssignees).where(and(eq(ticketAssignees.orgId, req.org.id), eq(ticketAssignees.userId, req.user.id)));
   const rows = await db
@@ -447,22 +434,5 @@ export async function ticketRoutes(app: FastifyInstance) {
     if (entry.userId !== req.user.id && !allowed(req, "tickets.editAny")) throw forbidden();
     await db.delete(timeLogs).where(and(eq(timeLogs.orgId, orgId), eq(timeLogs.id, entry.id)));
     return { ok: true };
-  });
-
-  // ---- Activity feed ----------------------------------------------------
-
-  orgRoute(app, "GET /activity", async (req) => {
-    const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
-    const visible = await visibleTicketIds(req);
-    const rows = await db
-      .select()
-      .from(activity)
-      .where(and(eq(activity.orgId, req.org.id), req.query.assetId ? and(eq(activity.entityType, "asset"), eq(activity.entityId, req.query.assetId)) : undefined))
-      .orderBy(desc(activity.createdAt))
-      .limit(visible ? 500 : limit);
-    return rows
-      .filter((a) => a.entityType !== "ticket" || !visible || visible.has(a.entityId))
-      .slice(0, limit)
-      .map(activityDto);
   });
 }

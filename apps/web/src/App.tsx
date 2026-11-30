@@ -16,7 +16,7 @@ import { ContactsPage } from "./features/contacts";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MorePage } from "./app/MorePage";
 import { NotesPage } from "./features/notes";
-import { NotificationsPage } from "./pages/NotificationsPage";
+import { NotificationsPage } from "./features/notifications";
 import { logout, SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";
 import { TicketsPage } from "./pages/TicketsPage";

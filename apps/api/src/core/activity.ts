@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { NotificationType } from "@sierra/shared";
+import type { ActivityDto, NotificationType } from "@sierra/shared";
 import type { DB, Tx } from "../db/client.js";
 import { activity, notifications } from "../db/schema.js";
 
@@ -23,3 +23,14 @@ export async function notify(
     targets.map((userId) => ({ id: randomUUID(), orgId: entry.orgId, userId, type: entry.type, ticketId: entry.ticketId ?? null, actorId: entry.actorId, data: entry.data ?? {} })),
   );
 }
+
+export const activityDto = (a: typeof activity.$inferSelect): ActivityDto => ({
+  id: a.id,
+  entityType: a.entityType as ActivityDto["entityType"],
+  entityId: a.entityId,
+  entityLabel: a.entityLabel,
+  actorId: a.actorId,
+  action: a.action,
+  data: a.data,
+  createdAt: a.createdAt.toISOString(),
+});
