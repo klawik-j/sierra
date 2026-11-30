@@ -1,14 +1,13 @@
-import { Briefcase, ClipboardList, Eye, EyeOff, Lock, Minus, Plus, Thermometer, Trash2, TreePalm } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { ABSENCE_MAX_DAYS_AHEAD, canEditWorkDay, canWorkOnTicket, isOpenStatus, workDayWindowStart, type AbsenceKind, type AbsenceResultDto, type DayKind } from "@sierra/shared";
-import { PickerModal, type PickItem } from "../../core/Pickers";
-import { appendText, Avatar, Button, Chip, cx, DictateButton, Field, Group, IconButton, Input, Modal, Segmented, Spinner, Textarea, Toggle, useConfirm } from "../../core/ui";
+import { Briefcase, Eye, EyeOff, Lock, Minus, Plus, Thermometer, Trash2, TreePalm } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ABSENCE_MAX_DAYS_AHEAD, canEditWorkDay, workDayWindowStart, type AbsenceKind, type AbsenceResultDto, type DayKind } from "@sierra/shared";
+import { appendText, Avatar, Button, Chip, cx, DictateButton, Field, IconButton, Input, Modal, Segmented, Spinner, Textarea, Toggle, useConfirm } from "../../core/ui";
 import { countDays, shiftDay, toPeriods } from "./absences";
 import { parseHours, todayStr, useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
-import { useTicketDrawer, useTickets } from "../tickets";
+import { WorkDayTickets } from "./WorkDayTickets";
 import { useWorkTime } from "./queries";
 import { useToast } from "../../core/toast";
 import { useFormErrors } from "../../core/validation";
@@ -36,8 +35,6 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
   const act = useAct();
   const toast = useToast();
   const confirm = useConfirm();
-  const drawer = useTicketDrawer();
-  const allTickets = useTickets();
 
   const userId = forUser ?? user.id;
   const self = userId === user.id;
@@ -62,7 +59,6 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
   const dayQuery = useWorkTime(date, date, userId);
   const existing = dayQuery.data?.days.find((d) => d.userId === userId && d.date === date);
   const onTickets = (dayQuery.data?.ticketTime ?? []).filter((x) => x.userId === userId && x.date === date);
-  const ticketMinutes = onTickets.reduce((sum, x) => sum + x.minutes, 0);
 
   // Once, on opening an existing leave day: load the days around it and show the whole period it belongs to.
   const around = useWorkTime(shiftDay(opened, -45), shiftDay(opened, 45), userId);
@@ -158,31 +154,6 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
     }
     if (!(await confirm({ title: t("worktime.deleteTitle"), message: t("worktime.deleteText", { date: fmt.day(date) }), confirmLabel: t("common.delete"), danger: true }))) return;
     if (await act(() => orgApi.del("/worktime/:userId/:date", { userId, date }))) onClose();
-  };
-
-  // ---- time on a ticket (own day only: ticket time is always logged as the person doing the work)
-  const [picking, setPicking] = useState(false);
-  const [ticketId, setTicketId] = useState<string | null>(null);
-  const [ticketHours, setTicketHours] = useState("");
-  const candidates = useMemo<PickItem[]>(() => {
-    const list = (allTickets.data ?? []).filter((x) => canWorkOnTicket(actor, x) && (isOpenStatus(x.status) || x.updatedAt.slice(0, 10) >= date));
-    const rank = (x: (typeof list)[number]) => (x.assigneeIds.includes(user.id) ? 0 : 1);
-    return list
-      .sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt))
-      .map((x) => ({ id: x.id, label: x.title, sub: x.key, group: t(rank(x) === 0 ? "worktime.ticketsMine" : "worktime.ticketsOther"), icon: <ClipboardList size={18} className="shrink-0 text-muted" aria-hidden /> }));
-  }, [allTickets.data, actor, user.id, date, t]);
-  const picked = allTickets.data?.find((x) => x.id === ticketId);
-  const ticketMin = parseHours(ticketHours);
-  const addTicketTime = async () => {
-    if (!picked || !ticketMin) return;
-    if (await act(() => orgApi.post("/tickets/:id/time", { id: picked.id }, { minutes: ticketMin, date }))) {
-      setTicketId(null);
-      setTicketHours("");
-    }
-  };
-  const openTicket = (id: string) => {
-    onClose();
-    drawer.open(id);
   };
 
   const canDelete = editable && (orig ? leave : !leave && existing?.kind === "work");
@@ -336,67 +307,7 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
           <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={300} placeholder={t(leave ? "absence.notePlaceholder" : "worktime.notePlaceholder")} disabled={!editable} className="min-h-16" />
         </Field>
 
-        {!leave && (
-          <Group label={t("worktime.tickets")} action={ticketMinutes > 0 ? <span className="text-sm font-semibold text-muted">{fmt.minutes(ticketMinutes)}</span> : undefined}>
-            {dayQuery.isPending ? (
-              <Spinner className="size-5" />
-            ) : (
-              <>
-                {onTickets.length > 0 && (
-                  <ul className="mb-2 divide-y divide-line overflow-hidden rounded-control border border-line">
-                    {onTickets.map((x) => (
-                      <li key={x.ticketId}>
-                        <button type="button" onClick={() => openTicket(x.ticketId)} className="flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-surface-2">
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">{x.ticketTitle}</span>
-                            <span className="block text-xs tabular-nums text-muted">{x.ticketKey}</span>
-                          </span>
-                          <span className="shrink-0 text-sm font-bold tabular-nums">{fmt.minutes(x.minutes)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {!onTickets.length && <p className="mb-2 text-sm text-muted">{t(self ? "worktime.ticketsNone" : "worktime.ticketsNoneOther")}</p>}
-                {self && editable && !picked && (
-                  <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => setPicking(true)}>
-                    {t("worktime.addTicketTime")}
-                  </Button>
-                )}
-                {picked && (
-                  <div className="grid grid-cols-1 gap-2 rounded-control border border-line bg-surface-2 p-2.5">
-                    <p className="truncate text-sm font-semibold">
-                      <span className="tabular-nums text-muted">{picked.key}</span> {picked.title}
-                    </p>
-                    <div className="flex gap-2">
-                      <Input
-                        value={ticketHours}
-                        onChange={(e) => setTicketHours(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void addTicketTime();
-                          }
-                        }}
-                        inputMode="decimal"
-                        placeholder={t("ticket.hoursPlaceholder")}
-                        aria-label={t("ticket.hours")}
-                        autoFocus
-                      />
-                      <Button variant="soft" disabled={!ticketMin} onClick={addTicketTime}>
-                        {t("common.add")}
-                      </Button>
-                      <Button variant="ghost" onClick={() => setTicketId(null)}>
-                        {t("common.cancel")}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                {self && <p className="mt-2 text-xs text-muted">{t("worktime.ticketsHint")}</p>}
-              </>
-            )}
-          </Group>
-        )}
+        <WorkDayTickets show={!leave} date={date} self={self} editable={editable} pending={dayQuery.isPending} onTickets={onTickets} onClose={onClose} />
 
         {existing?.updatedBy && existing.updatedBy !== userId && (
           <p className="text-xs text-muted">{t("worktime.correctedBy", { name: member(existing.updatedBy)?.name ?? "—", when: fmt.dateTime(existing.updatedAt) })}</p>
@@ -407,7 +318,6 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
           <Spinner />
         </div>
       )}
-      <PickerModal open={picking} onClose={() => setPicking(false)} title={t("worktime.addTicketTime")} items={candidates} selected={[]} multiple={false} onChange={([id]) => setTicketId(id ?? null)} emptyText={t("worktime.noTicketsToPick")} />
     </Modal>
   );
 }
