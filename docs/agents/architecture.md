@@ -21,6 +21,8 @@ The rules are enforced by `npm run lint` (rule `sierra/boundaries`, in `scripts/
 - **One exception:** the web's dictionaries `core/i18n/pl.ts` and `en.ts` are assembled from each feature's `pl.ts` and `en.ts`.
 - `@sierra/shared` is imported by its name only, never by a path inside it.
 
+Keep a source file under about 20 KB: beyond that, the tools agents read files with cut it off. When a screen or a route file grows past it, give a part of it a file of its own in the same folder (as `TicketDrawer.tsx` has `TicketChecklist.tsx`, `TicketComments.tsx` and `TicketTimeLogs.tsx`).
+
 Features do depend on each other (tickets link assets and contacts, a note becomes a ticket). That is fine through an index. Two features importing each other is allowed but costs care: code that runs when a module loads (a top-level constant built from an import) must not use the other feature.
 
 ## Shared package (`packages/shared/src`)
