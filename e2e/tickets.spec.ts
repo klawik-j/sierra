@@ -56,6 +56,34 @@ test.describe("tickets", () => {
     expect(await farm.api.get("/tickets")).toHaveLength(0);
   });
 
+  test.describe("on the night the clocks change", () => {
+    test.use({ timezoneId: "Europe/Warsaw" });
+
+    // In Poland Sunday 28 March 2027 has 23 hours and Sunday 31 October 2027 has 25.
+    for (const [night, now, tomorrow, inAWeek] of [
+      ["go forward", "2027-03-27T23:30:00+01:00", "2027-03-28", "2027-04-03"],
+      ["go back", "2027-10-31T00:30:00+02:00", "2027-11-01", "2027-11-07"],
+    ]) {
+      test(`the due-date shortcuts still mean the next day and the same day next week when the clocks ${night}`, async ({ page, farm }) => {
+        await page.clock.setFixedTime(new Date(now));
+        await page.goto("/");
+        await quickAdd(page, "Ticket");
+        const form = dialog(page, "New ticket");
+        const dueDate = form.getByRole("group", { name: "Due date" }).locator("input");
+
+        await form.getByRole("button", { name: "In a week" }).click();
+        await expect(dueDate).toHaveValue(inAWeek);
+        await form.getByRole("button", { name: "Tomorrow" }).click();
+        await expect(dueDate).toHaveValue(tomorrow);
+
+        await form.getByRole("textbox", { name: /^Title/ }).fill("Order seed");
+        await form.getByRole("button", { name: "Create ticket" }).click();
+        await expect(dialog(page, /^TES-1 Order seed/)).toBeVisible();
+        expect((await farm.api.get("/tickets"))[0]).toMatchObject({ title: "Order seed", dueDate: tomorrow });
+      });
+    }
+  });
+
   test("work on a ticket: status, checklist, comment and time are saved and visible to the rest of the farm", async ({ page, farm }) => {
     const { id } = await farm.api.post("/tickets", { title: "Fix the gate", checklist: ["Buy hinges"] });
     await page.goto(`/tickets?t=${id}`);

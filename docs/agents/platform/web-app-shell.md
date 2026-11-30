@@ -60,7 +60,7 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 
 ## Formatting
 
-`useFmt()` gives locale-aware `day`, `dateTime`, `ago`, `due`, `range`, `minutes` ("2 h 30 min"), `hours` (decimal), `number` and `pattern`. `todayStr()` and `dayStr(date)` produce `YYYY-MM-DD` in the browser's time zone. `parseHours()` reads `8`, `7,5`, `7:30`, `8h` into minutes. `dueState(day)` classifies a day as overdue, today, soon or later.
+`useFmt()` gives locale-aware `day`, `dateTime`, `ago`, `due`, `range`, `minutes` ("2 h 30 min"), `hours` (decimal), `number` and `pattern`. `todayStr()` and `dayStr(date)` produce `YYYY-MM-DD` in the browser's time zone; `todayStr(n)` is the day `n` calendar days from today (the "Tomorrow" and "In a week" shortcuts of the ticket form), also across a clock change. Move a date with date-fns `addDays`, never by adding 24-hour blocks. `parseHours()` reads `8`, `7,5`, `7:30`, `8h` into minutes. `dueState(day)` classifies a day as overdue, today, soon or later.
 
 ## Dictation
 
