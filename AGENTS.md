@@ -20,7 +20,8 @@ This file is the entry point. Read it, then open the context file for the featur
 ```bash
 npm ci                 # a fresh git worktree has no node_modules
 npm run dev            # web on :5174 (proxies /api), API on :3002
-npm run typecheck      # tsc in all workspaces; there is no linter or formatter
+npm run typecheck      # tsc in all workspaces
+npm run lint           # ESLint, including which folder may import which; there is no formatter
 npm test               # unit tests: API on an in-memory database, shared rules, web logic; about 10 s
 npm run test:e2e       # builds, then browser tests at phone and desktop size; about 30 s, needs Chromium
 npm run coverage       # both of the above with line coverage; fails below the minimum in scripts/coverage.mjs

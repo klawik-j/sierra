@@ -7,7 +7,6 @@ import {
   assetInput,
   assetTypes,
   meterReadingInput,
-  type AssetDetailDto,
   type AssetDto,
   type AssetKind,
   type AssetStatus,
@@ -22,7 +21,6 @@ import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { fileDto } from "./files.js";
 import { orgRoute } from "../lib/route.js";
 
-type Params = { orgId: string; id: string };
 type AssetRow = typeof assets.$inferSelect;
 
 const toDto = (row: AssetRow, latest: Map<string, number>): AssetDto => ({

@@ -8,10 +8,8 @@ import {
   isCalendarDay,
   workDayInput,
   type AbsenceKind,
-  type AbsenceResultDto,
   type DayKind,
   type Role,
-  type WorkTimeDto,
 } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { memberships, tickets, timeLogs, workDays } from "../db/schema.js";
@@ -20,7 +18,6 @@ import { actorOf, allowed } from "../lib/context.js";
 import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { orgRoute } from "../lib/route.js";
 
-type DayParams = { orgId: string; userId: string; date: string };
 const MAX_RANGE_DAYS = 400;
 
 /** Calendar day on the server's clock, shifted by `offset` days. */

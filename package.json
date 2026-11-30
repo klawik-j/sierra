@@ -21,6 +21,7 @@
     "build": "npm run build -w @sierra/web && npm run build -w @sierra/api",
     "start": "npm run start -w @sierra/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . && node --test scripts/eslint/boundaries.test.js",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run build && playwright test",
     "coverage": "node scripts/coverage.mjs",
@@ -28,13 +29,17 @@
     "deploy": "scripts/deploy.sh"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
     "c8": "^12.0.0",
     "concurrently": "^10.0.7",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "monocart-coverage-reports": "^2.13.2",
     "tsx": "^4.23.15",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
   },
   "allowScripts": {
     "esbuild@0.18.20": true,

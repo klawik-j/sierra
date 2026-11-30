@@ -99,7 +99,7 @@ Logs: `journalctl -u sierra`. Settings: `/etc/sierra.env`.
 
 | Workflow | Trigger | Role |
 |---|---|---|
-| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL and the S3 driver | none (no AWS access, no secrets) |
+| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, lint, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL and the S3 driver | none (no AWS access, no secrets) |
 | `.github/workflows/plan.yaml` | pull request: typecheck, test, build, `terraform plan` posted as a comment | `sierra-gha-plan`: `ReadOnlyAccess` + state |
 | `.github/workflows/deploy.yaml` | push to `master`, manual: typecheck, test, `terraform apply`, deploy, CloudFront invalidation | `sierra-gha-deploy`: scoped to `sierra-*` resources |
 
@@ -114,6 +114,7 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 | `dev` | API (tsx watch) + web (Vite) |
 | `build` / `start` | production build / run |
 | `typecheck` | `tsc` in all workspaces |
+| `lint` | ESLint (`eslint.config.js`), including the import rules between folders |
 | `test` | unit tests: API (in-memory database), shared rules, web logic |
 | `test:e2e` | build, then browser tests against the build |
 | `coverage` | unit and browser tests with line coverage and its minimum |

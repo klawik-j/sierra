@@ -19,7 +19,6 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "imag
 const ALLOWED_TYPES = [...IMAGE_TYPES, "application/pdf"];
 
 type FileRow = typeof files.$inferSelect;
-type Params = { orgId: string; id: string };
 
 // Keep image processing lean: the production instance is small.
 sharp.concurrency(1);
@@ -160,7 +159,9 @@ export async function fileRoutes(app: FastifyInstance) {
     return fileDto(row);
   });
 
-  app.get<{ Params: Params & { variant: string } }>("/api/o/:orgId/files/:id/:variant", async (req, reply) => {
+  // The one endpoint that is not JSON, so it is not in the contract: the web app builds its address with `fileUrl()`.
+  // eslint-disable-next-line no-restricted-syntax
+  app.get<{ Params: { orgId: string; id: string; variant: string } }>("/api/o/:orgId/files/:id/:variant", async (req, reply) => {
     const row = await findFile(req, req.params.id);
     await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, false);
     const variant = req.params.variant;

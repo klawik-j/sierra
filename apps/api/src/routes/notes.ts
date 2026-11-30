@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { noteInput, type NoteDto } from "@sierra/shared";
+import { noteInput } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { files, notes, organizations, ticketAssets, tickets } from "../db/schema.js";
 import { logActivity } from "../lib/activity.js";
@@ -13,7 +13,6 @@ import { assertContactIds } from "./contacts.js";
 import { fileDto, removeOwnerFiles } from "./files.js";
 import { orgRoute } from "../lib/route.js";
 
-type Params = { orgId: string; id: string };
 
 /** A member sees their own notes plus notes shared with the farm. */
 const visibleTo = (req: FastifyRequest) =>

@@ -11,11 +11,7 @@ import {
   memberPasswordInput,
   memberUpdateInput,
   orgInput,
-  type BootstrapDto,
-  type InvitationDto,
-  type InvitationInfoDto,
   type MemberDto,
-  type NotificationDto,
   type NotificationType,
   type Role,
 } from "@sierra/shared";
@@ -28,7 +24,6 @@ import { createUser } from "../lib/orgs.js";
 import { orgRoute, rootRoute } from "../lib/route.js";
 
 const INVITE_DAYS = 14;
-type Params = { orgId: string; id: string };
 
 export async function listMembers(orgId: string): Promise<MemberDto[]> {
   const rows = await db

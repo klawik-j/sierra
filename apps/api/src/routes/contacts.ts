@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { contactInput, type ContactCategory, type ContactDto } from "@sierra/shared";
+import { contactInput, type ContactCategory } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { assetContacts, assets, contacts } from "../db/schema.js";
 import { pickPresent, requireCap } from "../lib/context.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { orgRoute } from "../lib/route.js";
 
-type Params = { orgId: string; id: string };
 
 /** Throws unless every id is a live contact of the organization. */
 export async function assertContactIds(orgId: string, ids: string[]) {

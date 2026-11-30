@@ -13,7 +13,6 @@ import {
   timeLogInput,
   type ActivityDto,
   type Priority,
-  type TicketDetailDto,
   type TicketDto,
   type TicketStatus,
 } from "@sierra/shared";
@@ -44,8 +43,6 @@ import { fileDto } from "./files.js";
 import { activeMemberIds } from "./orgs.js";
 import { orgRoute } from "../lib/route.js";
 
-type Params = { orgId: string; id: string };
-type SubParams = Params & { subId: string };
 
 function groupBy<T extends { ticketId: string }>(items: T[]) {
   const map = new Map<string, T[]>();

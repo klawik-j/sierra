@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { can as canRole, type Actor, type BootstrapDto, type Capability, type CategoryDto, type MeDto, type MemberDto, type MembershipDto, type OrgDto, type Role, type UserDto } from "@sierra/shared";
+import { can as canRole, type Actor, type Capability, type CategoryDto, type MeDto, type MemberDto, type MembershipDto, type OrgDto, type Role, type UserDto } from "@sierra/shared";
 import { orgClient, rootApi } from "./api";
 
 const ORG_KEY = "sierra.org";

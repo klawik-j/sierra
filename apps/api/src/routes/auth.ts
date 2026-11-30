@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { locales, loginInput, orgCreateInput, passwordInput, profileInput, registerInput, type MeDto, type Role } from "@sierra/shared";
+import { locales, loginInput, orgCreateInput, passwordInput, profileInput, registerInput, type Role } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { memberships, organizations, sessions, users } from "../db/schema.js";
 import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../lib/auth.js";
