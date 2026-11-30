@@ -17,7 +17,20 @@ const PEOPLE = [
   { email: "marek@example.com", name: "Marek Wiśniewski", role: "employee", phone: "+48 603 400 500" },
 ] as const;
 
-const day = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+/**
+ * Today moved by `offset` days on the server's local calendar. The API checks days against that calendar
+ * ("no hours in the future", "employees change the current and previous month only"), so every date and weekday
+ * of the demo data comes from here.
+ */
+function dateAt(offset: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+const day = (offset: number) => {
+  const d = dateAt(offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 await migrate();
 process.env.LOG_LEVEL ??= "warn";
@@ -158,7 +171,7 @@ const dayNotes = ["Obora i karmienie", "Prace w warsztacie", "Pole za lasem", ""
 const own: Record<string, ReturnType<typeof injectClient>> = { piotr: piotrApi, marek: marekApi, anna: await as("anna@example.com") };
 for (const [who, pattern] of Object.entries(hours)) {
   for (let offset = -28, i = 0; offset <= (who === "piotr" ? 0 : -1); offset++) {
-    const weekday = new Date(Date.now() + offset * 864e5).getDay();
+    const weekday = dateAt(offset).getDay();
     if (weekday === 0 || (weekday === 6 && (who === "anna" || offset % 14 !== 0))) continue;
     const minutes = weekday === 6 ? 300 : pattern[i % pattern.length];
     await own[who].ok("PUT", `${o}/worktime/${member[who]}/${day(offset)}`, { minutes, note: who === "anna" ? "" : dayNotes[i % dayNotes.length] });
@@ -169,7 +182,7 @@ for (const [who, pattern] of Object.entries(hours)) {
 // Leave: a vacation booked a few weeks ahead (the whole team sees it) and two sick days last week (managers only).
 await own.piotr.ok("POST", `${o}/absences`, { userId: member.piotr, kind: "vacation", from: day(26), to: day(37), note: "Wyjazd w góry" });
 for (const offset of [-9, -8, -7, -6]) {
-  const weekday = new Date(Date.now() + offset * 864e5).getDay();
+  const weekday = dateAt(offset).getDay();
   if (weekday !== 0 && weekday !== 6) await own.marek.ok("PUT", `${o}/worktime/${member.marek}/${day(offset)}`, { kind: "sick", note: "Zwolnienie lekarskie" });
 }
 

@@ -66,7 +66,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 `apps/api/test/*.test.ts` use `node:test`. Each file runs in its own process on its own in-memory database: it boots the real app with `startApp()` from `test/helpers.ts` and drives it over HTTP with `injectClient`. `c.ok(...)` throws on a non-2xx answer, `c.call(...)` returns `{ status, body }` for asserting failures. `helpers.ts` also has `signUp`, `signIn`, `addMember`, `upload`, `png`, `day(offset)` and `daysLater(days, fn)`, which moves the clock (expired sessions and invitations).
 
 - `api.test.ts` holds the original suites. Its `before` hook creates farm A (`ownerA`, `adminA`, `workerA`) and farm B (`ownerB`); suites share that state, so do not depend on a clean database. The other files cover one area each.
-- Tests must pass on any date and in any time zone: take dates from `day(offset)`, never a literal "today".
+- Tests must pass on any date and in any time zone: take dates from `day(offset)`, never a literal "today". A rule that depends on the date is tested with the clock set: `daysLater()` or `mock.timers` inside the test process, and `test/clock.ts` for a command that runs as a child process (`cli.test.ts` runs the seed on 1 March in two time zones with it).
 - Tests go through the HTTP API only, never the database or the storage folder, because CI runs the same files a second time on PostgreSQL and the S3 storage driver (`TEST_DATABASE_URL`, `TEST_STORAGE=s3`).
 - `packages/shared/test` and `apps/web/test` are unit tests of pure logic; `e2e/` are browser tests of the built app. See [platform/web-app-shell.md](platform/web-app-shell.md).
 

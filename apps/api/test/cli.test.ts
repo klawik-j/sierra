@@ -27,9 +27,12 @@ after(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-function run(script: string, args: string[] = [], env: Record<string, string> = {}) {
+/** Runs a command. With `clock`, the command runs in that time zone with its clock set to that local time (test/clock.ts). */
+function run(script: string, args: string[] = [], clock?: { timeZone: string; now: string }) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, ["--import", "tsx", script, ...args], { cwd: apiDir, env: { ...process.env, ...env } });
+    const preload = clock ? ["--import", "./test/clock.ts"] : [];
+    const env = clock ? { ...process.env, TZ: clock.timeZone, CLOCK_STARTS_AT: clock.now } : process.env;
+    const child = spawn(process.execPath, ["--import", "tsx", ...preload, script, ...args], { cwd: apiDir, env });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
@@ -42,10 +45,7 @@ function run(script: string, args: string[] = [], env: Record<string, string> = 
 /** On PostgreSQL the driver also prints the server's notices ("already exists, skipping") as objects; drop them. */
 const withoutNotices = (output: string) => output.replace(/^\{\n(?: {2}.*\n)*\}\n/gm, "");
 
-// The seed takes its dates from the UTC calendar while the API checks them against the local one. East of UTC the
-// two disagree about the month just after midnight on 1 March (not in leap years) and the seed stops half-way.
-// That is a defect of the seed, not something to assert, so the seed runs in UTC here, where the case cannot occur.
-const seed = (...args: string[]) => run("src/db/seed.ts", args, { TZ: "UTC" });
+const seed = (...args: string[]) => run("src/db/seed.ts", args);
 const database = () => (process.env.TEST_DATABASE_URL?.trim() ? "postgres" : `pglite (${dataDir})`);
 
 describe("command line", () => {
@@ -70,6 +70,20 @@ describe("command line", () => {
     const res = await seed();
     assert.equal(res.code, 0, res.stderr);
     assert.equal(res.stdout.trim(), 'Demo data already present (demo@example.com). Use "npm run db:reset" to recreate it.');
+  });
+
+  // Employees may only record hours in the current and the previous month, and the seed records four weeks of them.
+  // On 1 March, four weeks back is 1 February only on the calendar the API itself uses: the server's local one.
+  // This runs before the last reset on purpose, so the farm inspected below is seeded with today's dates.
+  test("the seed works on 1 March in a time zone ahead of UTC, when UTC is still in February", async () => {
+    for (const clock of [
+      { timeZone: "Europe/Warsaw", now: "2027-03-01T00:30:00" },
+      { timeZone: "Pacific/Kiritimati", now: "2027-03-01T13:00:00" },
+    ]) {
+      const res = await run("src/db/seed.ts", ["--reset"], clock);
+      assert.equal(res.code, 0, `${clock.timeZone} at ${clock.now}: ${res.stderr}`);
+      assert.match(res.stdout, /^Seeded demo farm \(.+\)\. Sign in: demo@example\.com \/ seed-password-1\n/, clock.timeZone);
+    }
   });
 
   test("seeding with --reset replaces the demo farm instead of adding a second one", async () => {
