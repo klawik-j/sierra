@@ -1,17 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import sharp from "sharp";
-import { canWorkOnTicket, fileOwnerTypes, fileTags, fileUpdateInput, type FileDto, type FileOwnerType, type FileTag } from "@sierra/shared";
-import { db } from "../db/client.js";
-import { assets, files, notes } from "../db/schema.js";
-import { logActivity } from "../core/activity.js";
-import { actorOf, allowed, pickPresent } from "../core/context.js";
-import { badRequest, forbidden, HttpError, notFound } from "../core/errors.js";
-import { storage } from "../core/storage.js";
-import { loadTicket, touchTicket } from "../lib/tickets.js";
-import { findAsset } from "../features/assets/index.js";
-import { orgRoute } from "../core/route.js";
+import { fileOwnerTypes, fileTags, fileUpdateInput, type FileDto, type FileOwnerType, type FileTag } from "@sierra/shared";
+import { db } from "../../db/client.js";
+import { files } from "../../db/schema.js";
+import { pickPresent } from "../../core/context.js";
+import { badRequest, HttpError, notFound } from "../../core/errors.js";
+import { storage } from "../../core/storage.js";
+import { orgRoute } from "../../core/route.js";
+import { fileOwner } from "./owners.js";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 // No SVG/HTML: uploads are served from the app's origin.
@@ -54,31 +52,6 @@ export async function removeOwnerFiles(orgId: string, ownerType: FileOwnerType, 
   for (const row of rows) await removeStored(row);
 }
 
-/**
- * A file inherits the access rules of the thing it is attached to.
- * Throws 404 when the owner is not visible to the caller, 403 when `write` is not permitted.
- */
-async function checkOwnerAccess(req: FastifyRequest, ownerType: FileOwnerType, ownerId: string, write: boolean) {
-  if (ownerType === "ticket") {
-    const ticket = await loadTicket(req, ownerId);
-    if (write && !canWorkOnTicket(actorOf(req), ticket.info)) throw forbidden();
-    return { label: ticket.label };
-  }
-  if (ownerType === "asset") {
-    const asset = await findAsset(req.org.id, ownerId);
-    if (write && !allowed(req, "assets.manage")) throw forbidden();
-    return { label: asset.name };
-  }
-  const [note] = await db
-    .select({ authorId: notes.authorId, shared: notes.shared })
-    .from(notes)
-    .where(and(eq(notes.id, ownerId), eq(notes.orgId, req.org.id)));
-  const mine = note?.authorId === req.user.id;
-  if (!note || (!mine && !(note.shared && allowed(req, "notes.viewShared")))) throw notFound("Note");
-  if (write && !mine) throw forbidden();
-  return { label: "" };
-}
-
 async function findFile(req: FastifyRequest, id: string) {
   const [row] = await db
     .select()
@@ -103,7 +76,8 @@ export async function fileRoutes(app: FastifyInstance) {
     const ownerId = field("ownerId");
     if (!fileOwnerTypes.includes(ownerType) || !ownerId) throw badRequest("validation", "ownerType/ownerId: invalid");
     const tag = (fileTags as readonly string[]).includes(field("tag")) ? (field("tag") as FileTag) : "other";
-    const { label } = await checkOwnerAccess(req, ownerType, ownerId, true);
+    const owner = fileOwner(ownerType);
+    const found = await owner.access(req, ownerId, true);
 
     const name = (part.filename || "file").slice(0, 200);
     let mime = part.mimetype || "application/octet-stream";
@@ -143,19 +117,7 @@ export async function fileRoutes(app: FastifyInstance) {
       .values({ id, orgId, ownerType, ownerId, tag, name, mime, size: buffer.length, width, height, caption: field("caption") || null, storageKey, previewKey, thumbKey, uploadedBy: req.user.id })
       .returning();
 
-    if (ownerType === "ticket") {
-      await touchTicket(db, orgId, ownerId);
-      await logActivity(db, { orgId, entityType: "ticket", entityId: ownerId, entityLabel: label, actorId: req.user.id, action: previewKey ? "photo" : "file", data: { tag } });
-    } else if (ownerType === "asset" && previewKey) {
-      // First photo becomes the cover.
-      const asset = await findAsset(orgId, ownerId);
-      if (!asset.coverFileId) {
-        await db
-          .update(assets)
-          .set({ coverFileId: id })
-          .where(and(eq(assets.id, ownerId), eq(assets.orgId, orgId)));
-      }
-    }
+    await owner.uploaded?.(req, ownerId, { id, isImage: previewKey !== null, tag }, found);
     return fileDto(row);
   });
 
@@ -163,7 +125,7 @@ export async function fileRoutes(app: FastifyInstance) {
   // eslint-disable-next-line no-restricted-syntax
   app.get<{ Params: { orgId: string; id: string; variant: string } }>("/api/o/:orgId/files/:id/:variant", async (req, reply) => {
     const row = await findFile(req, req.params.id);
-    await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, false);
+    await fileOwner(row.ownerType as FileOwnerType).access(req, row.ownerId, false);
     const variant = req.params.variant;
     const key = variant === "thumb" ? row.thumbKey : variant === "preview" ? row.previewKey : null;
     const body = await storage.get(key ?? row.storageKey);
@@ -176,7 +138,7 @@ export async function fileRoutes(app: FastifyInstance) {
 
   orgRoute(app, "PATCH /files/:id", async (req) => {
     const row = await findFile(req, req.params.id);
-    await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, true);
+    await fileOwner(row.ownerType as FileOwnerType).access(req, row.ownerId, true);
     const patch = pickPresent(fileUpdateInput.partial().parse(req.body), req.body);
     if (Object.keys(patch).length) {
       await db
@@ -190,21 +152,11 @@ export async function fileRoutes(app: FastifyInstance) {
   orgRoute(app, "DELETE /files/:id", async (req) => {
     const orgId = req.org.id;
     const row = await findFile(req, req.params.id);
-    await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, true);
+    const owner = fileOwner(row.ownerType as FileOwnerType);
+    await owner.access(req, row.ownerId, true);
     await db.delete(files).where(and(eq(files.id, row.id), eq(files.orgId, orgId)));
     await removeStored(row);
-    if (row.ownerType === "asset") {
-      const [next] = await db
-        .select({ id: files.id })
-        .from(files)
-        .where(and(eq(files.orgId, orgId), eq(files.ownerType, "asset"), eq(files.ownerId, row.ownerId), isNotNull(files.previewKey)))
-        .orderBy(asc(files.createdAt))
-        .limit(1);
-      await db
-        .update(assets)
-        .set({ coverFileId: next?.id ?? null })
-        .where(and(eq(assets.id, row.ownerId), eq(assets.orgId, orgId), eq(assets.coverFileId, row.id)));
-    }
+    await owner.removed?.(req, row.ownerId, { id: row.id });
     return { ok: true };
   });
 }

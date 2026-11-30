@@ -36,10 +36,10 @@ import {
 import { logActivity, notify } from "../core/activity.js";
 import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../core/context.js";
 import { badRequest, forbidden, notFound } from "../core/errors.js";
-import { loadTicket, touchTicket, type TicketRow } from "../lib/tickets.js";
+import { loadTicket, touchTicket, type LoadedTicket, type TicketRow } from "../lib/tickets.js";
 import { assertAssetIds } from "../features/assets/index.js";
 import { assertContactIds } from "../features/contacts/index.js";
-import { fileDto } from "./files.js";
+import { fileDto, type FileOwner, registerFileOwner } from "../features/files/index.js";
 import { activeMemberIds } from "./orgs.js";
 import { orgRoute } from "../core/route.js";
 
@@ -166,7 +166,22 @@ async function visibleTicketIds(req: FastifyRequest): Promise<Set<string> | null
   return new Set(rows.map((r) => r.id));
 }
 
+/** Photos and documents on a ticket: whoever may work on the ticket may add and remove them, and each upload goes into its history. */
+const ticketFiles: FileOwner<LoadedTicket> = {
+  async access(req, ticketId, write) {
+    const ticket = await loadTicket(req, ticketId);
+    if (write && !canWorkOnTicket(actorOf(req), ticket.info)) throw forbidden();
+    return ticket;
+  },
+  async uploaded(req, ticketId, file, ticket) {
+    await touchTicket(db, req.org.id, ticketId);
+    await logActivity(db, { orgId: req.org.id, entityType: "ticket", entityId: ticketId, entityLabel: ticket.label, actorId: req.user.id, action: file.isImage ? "photo" : "file", data: { tag: file.tag } });
+  },
+};
+
 export async function ticketRoutes(app: FastifyInstance) {
+  registerFileOwner("ticket", ticketFiles);
+
   orgRoute(app, "GET /tickets", async (req) => {
     const rows = await db
       .select()

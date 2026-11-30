@@ -50,7 +50,7 @@ All under `/api/o/:orgId`. Reading is open to every member; writing needs `asset
 
 - `kind` cannot change after creation. `type` is validated against the kind on create and on update.
 - The current meter value is the reading with the latest `recordedAt` per kind, not the highest value. Nothing checks that readings increase.
-- The first photo uploaded to an asset becomes its cover. Deleting the cover photo moves the cover to the oldest remaining photo (both handled in `apps/api/src/routes/files.ts`).
+- The first photo uploaded to an asset becomes its cover. Deleting the cover photo moves the cover to the oldest remaining photo (both handled in `apps/api/src/features/files/routes.ts`).
 - A deleted asset disappears from ticket and contact links because those queries join on `assets.deletedAt`; the link rows stay.
 - Creating, editing and a status change write a history entry (`entityType: "asset"`), which shows in the dashboard feed. Deleting, readings and contact links are not logged.
 - `parentId` (nesting, such as building, room, equipment) is validated and stored by the API, but no screen sets or shows it.

@@ -2,6 +2,7 @@ import { pl as worktime } from "../../features/worktime/pl";
 import { pl as contacts } from "../../features/contacts/pl";
 import { pl as notes } from "../../features/notes/pl";
 import { pl as assets } from "../../features/assets/pl";
+import { pl as files } from "../../features/files/pl";
 
 /**
  * Polish (source of truth for the key set).
@@ -274,27 +275,6 @@ export const pl = {
   "tickets.view.board": "Tablica",
   "tickets.view.list": "Lista",
 
-  "photos.add": "Dodaj zdjęcie",
-  "photos.add.after": "Zdjęcie po",
-  "photos.add.before": "Zdjęcie przed",
-  "photos.add.other": "Inne",
-  "photos.addDocument": "Dodaj PDF",
-  "photos.cover": "Zdjęcie główne",
-  "photos.deleteFileTitle": "Usunąć plik?",
-  "photos.deleteText": "Tej operacji nie można cofnąć.",
-  "photos.deleteTitle": "Usunąć zdjęcie?",
-  "photos.download": "Pobierz",
-  "photos.next": "Następne",
-  "photos.none": "Brak zdjęć",
-  "photos.prev": "Poprzednie",
-  "photos.setCover": "Ustaw jako główne",
-  "photos.tag": "Rodzaj zdjęcia",
-  "photos.tag.after": "Po",
-  "photos.tag.before": "Przed",
-  "photos.tag.other": "Inne",
-  "photos.title": "Zdjęcia",
-  "photos.viewer": "Podgląd zdjęcia",
-
   "activity.assetCreated": "· dodano do gospodarstwa",
   "activity.assetEdited": "· zmieniono dane",
   "activity.assetStatus": "· stan: {to}",
@@ -407,6 +387,7 @@ export const pl = {
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
   ...contacts,
+  ...files,
   ...notes,
   ...worktime,
 } as const;

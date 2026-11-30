@@ -9,10 +9,10 @@ Uploads attached to a ticket, a machine or building, or a note. Images get a pre
 | Shared | `packages/shared/src/enums.ts` | `fileOwnerTypes` (`ticket`, `asset`, `note`), `fileTags` (`before`, `after`, `other`, `document`) |
 | Shared | `packages/shared/src/schemas.ts` | `fileUpdateInput` |
 | Shared | `packages/shared/src/types.ts` | `FileDto` |
-| API | `apps/api/src/routes/files.ts` | Upload, serve, update, delete; `checkOwnerAccess()`, `fileDto()`, `removeOwnerFiles()` |
+| API | `apps/api/src/features/files/routes.ts` | Upload, serve, update, delete; `checkOwnerAccess()`, `fileDto()`, `removeOwnerFiles()` |
 | API | `apps/api/src/core/storage.ts` | `storage`: local disk or S3 behind one interface |
 | API | `apps/api/src/app.ts` | Multipart limits |
-| Web | `apps/web/src/components/Photos.tsx` | `AddFileButton`, `Gallery`, `BeforeAfter`, `Lightbox`, `DocumentList` |
+| Web | `apps/web/src/features/files/Photos.tsx` | `AddFileButton`, `Gallery`, `BeforeAfter`, `Lightbox`, `DocumentList` |
 | Web | `apps/web/src/core/queries.ts` | `useOrgApi().upload()` and `.fileUrl()` |
 
 ## Data

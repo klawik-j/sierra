@@ -31,7 +31,7 @@ const fileCount = async (id = ticket) => (await owner.ok("GET", `${o}/tickets/${
 
 describe("upload limit", () => {
   test("a file of exactly the maximum size is accepted, one byte more is refused with 413 too_large", async () => {
-    const { MAX_UPLOAD_BYTES } = await import("../src/routes/files.js");
+    const { MAX_UPLOAD_BYTES } = await import("../src/features/files/routes.js");
     assert.equal(MAX_UPLOAD_BYTES, 25 * 1024 * 1024);
     const before = await fileCount();
     const full = Buffer.alloc(MAX_UPLOAD_BYTES, 0x20);

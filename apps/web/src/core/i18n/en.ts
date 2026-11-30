@@ -3,6 +3,7 @@ import { en as worktime } from "../../features/worktime/en";
 import { en as contacts } from "../../features/contacts/en";
 import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
+import { en as files } from "../../features/files/en";
 
 /** English. Plurals: "one|other" chosen from the `n` variable. */
 export const en: Record<keyof typeof pl, string> = {
@@ -272,27 +273,6 @@ export const en: Record<keyof typeof pl, string> = {
   "tickets.view.board": "Board",
   "tickets.view.list": "List",
 
-  "photos.add": "Add photo",
-  "photos.add.after": "After photo",
-  "photos.add.before": "Before photo",
-  "photos.add.other": "Other",
-  "photos.addDocument": "Add PDF",
-  "photos.cover": "Cover photo",
-  "photos.deleteFileTitle": "Delete this file?",
-  "photos.deleteText": "This cannot be undone.",
-  "photos.deleteTitle": "Delete this photo?",
-  "photos.download": "Download",
-  "photos.next": "Next",
-  "photos.none": "No photos",
-  "photos.prev": "Previous",
-  "photos.setCover": "Set as cover",
-  "photos.tag": "Photo type",
-  "photos.tag.after": "After",
-  "photos.tag.before": "Before",
-  "photos.tag.other": "Other",
-  "photos.title": "Photos",
-  "photos.viewer": "Photo viewer",
-
   "activity.assetCreated": "added it to the farm",
   "activity.assetEdited": "updated the details",
   "activity.assetStatus": "set the condition to {to}",
@@ -405,6 +385,7 @@ export const en: Record<keyof typeof pl, string> = {
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
   ...contacts,
+  ...files,
   ...notes,
   ...worktime,
 };

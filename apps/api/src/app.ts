@@ -16,7 +16,7 @@ import { storageDriver } from "./core/storage.js";
 import { assetRoutes } from "./features/assets/index.js";
 import { authRoutes } from "./routes/auth.js";
 import { contactRoutes } from "./features/contacts/index.js";
-import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";
+import { fileRoutes, MAX_UPLOAD_BYTES } from "./features/files/index.js";
 import { noteRoutes } from "./features/notes/index.js";
 import { orgRoutes } from "./routes/orgs.js";
 import { ticketRoutes } from "./routes/tickets.js";

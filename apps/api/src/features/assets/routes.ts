@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import {
   assetContactInput,
@@ -18,7 +18,7 @@ import { assetContacts, assets, contacts, files, meterReadings } from "../../db/
 import { logActivity } from "../../core/activity.js";
 import { allowed, pickPresent, requireCap } from "../../core/context.js";
 import { badRequest, forbidden, notFound } from "../../core/errors.js";
-import { fileDto } from "../../routes/files.js";
+import { fileDto, type FileOwner, registerFileOwner } from "../files/index.js";
 import { orgRoute } from "../../core/route.js";
 import { findAsset } from "./access.js";
 
@@ -54,7 +54,42 @@ function assertType(kind: AssetKind, type: string) {
   if (!(assetTypes[kind] as readonly string[]).includes(type)) throw badRequest("validation", `type: not valid for ${kind}`);
 }
 
+/** Photos and documents of a machine or building: everyone sees them, managers change them. The cover follows the photos. */
+const assetFiles: FileOwner = {
+  async access(req, assetId, write) {
+    await findAsset(req.org.id, assetId);
+    if (write && !allowed(req, "assets.manage")) throw forbidden();
+  },
+  async uploaded(req, assetId, file) {
+    if (!file.isImage) return;
+    // First photo becomes the cover.
+    const asset = await findAsset(req.org.id, assetId);
+    if (!asset.coverFileId) {
+      await db
+        .update(assets)
+        .set({ coverFileId: file.id })
+        .where(and(eq(assets.id, assetId), eq(assets.orgId, req.org.id)));
+    }
+  },
+  async removed(req, assetId, file) {
+    // When the cover is deleted, the oldest photo left takes its place.
+    const orgId = req.org.id;
+    const [next] = await db
+      .select({ id: files.id })
+      .from(files)
+      .where(and(eq(files.orgId, orgId), eq(files.ownerType, "asset"), eq(files.ownerId, assetId), isNotNull(files.previewKey)))
+      .orderBy(asc(files.createdAt))
+      .limit(1);
+    await db
+      .update(assets)
+      .set({ coverFileId: next?.id ?? null })
+      .where(and(eq(assets.id, assetId), eq(assets.orgId, orgId), eq(assets.coverFileId, file.id)));
+  },
+};
+
 export async function assetRoutes(app: FastifyInstance) {
+  registerFileOwner("asset", assetFiles);
+
   orgRoute(app, "GET /assets", async (req) => {
     const [rows, latest] = await Promise.all([
       db

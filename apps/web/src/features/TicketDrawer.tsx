@@ -5,7 +5,7 @@ import { canEditTicket, canWorkOnTicket, isOpenStatus, ticketStatuses, type Memb
 import { ContactButtons, ContactIcons } from "../core/ContactActions";
 import { activityText, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
 import { assetIcon, useAssets } from "./assets";
-import { AddFileButton, BeforeAfter, DocumentList } from "../components/Photos";
+import { AddFileButton, BeforeAfter, DocumentList } from "./files";
 import { PickerModal, useMemberItems } from "../core/Pickers";
 import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../core/ui";
 import { parseHours, todayStr, useFmt } from "../core/format";

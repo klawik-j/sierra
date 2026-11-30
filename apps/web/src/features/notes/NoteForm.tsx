@@ -1,7 +1,7 @@
 import { ClipboardList, ImagePlus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NoteDto } from "@sierra/shared";
-import { Gallery } from "../../components/Photos";
+import { Gallery } from "../files";
 import { MultiPick } from "../../core/Pickers";
 import { useAssetItems } from "../assets";
 import { appendText, Button, DictateButton, Field, Group, Input, Modal, Textarea, Toggle, useConfirm } from "../../core/ui";

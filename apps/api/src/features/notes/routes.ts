@@ -10,7 +10,7 @@ import { forbidden, notFound } from "../../core/errors.js";
 import { loadTicket } from "../../lib/tickets.js";
 import { assertAssetIds } from "../assets/index.js";
 import { assertContactIds } from "../contacts/index.js";
-import { fileDto, removeOwnerFiles } from "../../routes/files.js";
+import { fileDto, type FileOwner, registerFileOwner, removeOwnerFiles } from "../files/index.js";
 import { orgRoute } from "../../core/route.js";
 
 /** A member sees their own notes plus notes shared with the farm. */
@@ -33,7 +33,22 @@ async function assertLinks(req: FastifyRequest, links: { ticketId?: string | nul
   if (links.contactId) await assertContactIds(req.org.id, [links.contactId]);
 }
 
+/** Photos of a note: readable by whoever may read the note, changed only by its author. */
+const noteFiles: FileOwner = {
+  async access(req, noteId, write) {
+    const [note] = await db
+      .select({ authorId: notes.authorId, shared: notes.shared })
+      .from(notes)
+      .where(and(eq(notes.id, noteId), eq(notes.orgId, req.org.id)));
+    const mine = note?.authorId === req.user.id;
+    if (!note || (!mine && !(note.shared && allowed(req, "notes.viewShared")))) throw notFound("Note");
+    if (write && !mine) throw forbidden();
+  },
+};
+
 export async function noteRoutes(app: FastifyInstance) {
+  registerFileOwner("note", noteFiles);
+
   orgRoute(app, "GET /notes", async (req) => {
     const rows = await db.select().from(notes).where(visibleTo(req)).orderBy(desc(notes.updatedAt));
     const fileRows = rows.length

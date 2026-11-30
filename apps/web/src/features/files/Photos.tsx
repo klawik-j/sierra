@@ -2,10 +2,10 @@ import { Camera, ChevronLeft, ChevronRight, Download, FileText, ImagePlus, Star,
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { fileTags, type FileDto, type FileTag } from "@sierra/shared";
-import { useFmt } from "../core/format";
-import { useT } from "../core/i18n";
-import { useAct, useOrgApi } from "../core/queries";
-import { buttonClass, cx, IconButton, Spinner, useConfirm, useFocusTrap, useLayer } from "../core/ui";
+import { useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useAct, useOrgApi } from "../../core/queries";
+import { buttonClass, cx, IconButton, Spinner, useConfirm, useFocusTrap, useLayer } from "../../core/ui";
 
 type Owner = { ownerType: FileDto["ownerType"]; ownerId: string };
 

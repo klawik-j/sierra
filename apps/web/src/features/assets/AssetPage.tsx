@@ -5,7 +5,7 @@ import { assetStatuses, isOpenStatus, meterKinds, type AssetDetailDto, type Asse
 import { ContactButtons, MapLink } from "../../core/ContactActions";
 import { DueBadge } from "../../core/domain";
 import { assetDeadlines, assetIcon, AssetStatusBadge } from "./badges";
-import { AddFileButton, DocumentList, Gallery } from "../../components/Photos";
+import { AddFileButton, DocumentList, Gallery } from "../files";
 import { useContactItems, useContacts } from "../contacts";
 import { Button, Card, cx, EmptyState, Field, IconButton, Input, Modal, PageLoader, Section, Select, useConfirm } from "../../core/ui";
 import { useForms } from "../../core/forms";
