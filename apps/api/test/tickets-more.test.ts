@@ -25,6 +25,9 @@ before(async () => {
 
 after(stopApp);
 
+/** Days no calendar has: 31 February, 29 February outside a leap year, month 13, day 0. */
+const IMPOSSIBLE_DAYS = ["2026-02-31", "2027-02-29", "2026-04-31", "2026-13-01", "2026-01-00", "2026-99-99"];
+
 type Category = { id: string; name: string; color: string };
 type Activity = { entityType: string; entityId: string; entityLabel: string; actorId: string; action: string; data: Record<string, unknown>; createdAt: string };
 const categories = async (c: Client = owner, base = a): Promise<Category[]> => (await c.ok("GET", `${base}/bootstrap`)).categories;
@@ -161,6 +164,40 @@ describe("ticket fields", () => {
     assert.equal((await worker.call("PATCH", `${a}/tickets/${id}`, { status: "done" })).status, 403, "after dropping it they no longer work on it");
     const assigned = ((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").map((x) => x.data);
     assert.deepEqual(assigned, [{ added: [], removed: [ids.worker] }]);
+  });
+
+  test("an assignee listed twice is assigned once, when editing a ticket as when creating it", async () => {
+    const id = await newTicket({ title: "Listed twice", assigneeIds: [ids.worker, ids.worker] });
+    assert.deepEqual((await ticket(id)).assigneeIds, [ids.worker]);
+
+    const edit = await owner.call("PATCH", `${a}/tickets/${id}`, { assigneeIds: [ids.helper, ids.worker, ids.helper] });
+    assert.deepEqual([edit.status, edit.body], [200, { ok: true }]);
+    assert.deepEqual((await ticket(id)).assigneeIds.sort(), [ids.helper, ids.worker].sort());
+    const assigned = ((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").map((x) => x.data);
+    assert.deepEqual(assigned, [{ added: [ids.helper], removed: [] }], "the history names the new person once");
+    const told = (await helper.ok("GET", `${a}/notifications`)).filter((n: { type: string; ticketId: string }) => n.type === "assigned" && n.ticketId === id);
+    assert.equal(told.length, 1, "and they are told once");
+
+    // the same list again, still with the duplicate, changes nothing
+    await owner.ok("PATCH", `${a}/tickets/${id}`, { assigneeIds: [ids.helper, ids.worker, ids.helper] });
+    assert.deepEqual((await ticket(id)).assigneeIds.sort(), [ids.helper, ids.worker].sort());
+    assert.equal(((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").length, 1);
+  });
+
+  test("a due date and the day of a time entry must be days that exist", async () => {
+    const id = await newTicket({ title: "Dated job", dueDate: "2028-02-29" });
+    const count = async () => (await owner.ok("GET", `${a}/tickets`)).length;
+    const before = await count();
+    for (const impossible of IMPOSSIBLE_DAYS) {
+      for (const res of [await owner.call("POST", `${a}/tickets`, { title: "Due never", dueDate: impossible }), await owner.call("PATCH", `${a}/tickets/${id}`, { title: "Changed anyway", dueDate: impossible })]) {
+        assert.deepEqual([res.status, res.body.error, res.body.issues?.map((i: { path: string }) => i.path)], [400, "validation", ["dueDate"]], impossible);
+      }
+      const logged = await owner.call("POST", `${a}/tickets/${id}/time`, { minutes: 30, date: impossible });
+      assert.deepEqual([logged.status, logged.body.error, logged.body.issues?.map((i: { path: string }) => i.path)], [400, "validation", ["date"]], impossible);
+    }
+    assert.equal(await count(), before);
+    const now = await ticket(id);
+    assert.deepEqual([now.title, now.dueDate, now.timeLogs], ["Dated job", "2028-02-29", []], "29 February of a leap year is a day; nothing else was stored");
   });
 });
 

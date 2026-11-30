@@ -72,7 +72,7 @@ All under `/api/o/:orgId`.
 
 - **Numbering.** `POST /tickets` increments `organizations.ticketSeq` and inserts the ticket in one transaction; the row lock on the farm keeps numbers unique per farm. Anything else that creates tickets must do the same (`POST /notes/:id/convert` does).
 - **References.** `assigneeIds` must be active members, `assetIds` and `contactIds` live rows of the same farm, `categoryId` a category of the farm; otherwise 400 `invalid_reference`.
-- **PATCH semantics.** `assetIds` and `contactIds` replace the whole set. `assigneeIds` is diffed against the current assignees. Only keys present in the body are touched.
+- **PATCH semantics.** `assetIds` and `contactIds` replace the whole set. `assigneeIds` is diffed against the current assignees. Only keys present in the body are touched. An id listed twice in any of the three counts once, on create and on edit.
 - **Status.** Any status can follow any other. `completedAt` is set when the status becomes `done` and cleared otherwise.
 - **Reporter** is always the creator and cannot be changed.
 - **Time on a ticket** is always logged for the caller (`userId` is not accepted from the client) and its date is not restricted. It is independent of the daily working hours in [../workforce-time/work-time.md](../workforce-time/work-time.md), which only display it.

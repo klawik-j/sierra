@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { noteInput, type NoteDto } from "@sierra/shared";
 import { db } from "../db/client.js";
@@ -85,15 +85,32 @@ export async function noteRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  /** Turns a note into a ticket: the text becomes the description and its photos move over. */
+  /**
+   * Turns a note into a ticket: the text becomes the description and its photos move over.
+   * A note that already has a ticket answers with that ticket; a deleted ticket does not count, since nobody can open it.
+   */
   app.post<{ Params: Params }>("/api/o/:orgId/notes/:id/convert", async (req) => {
     requireCap(req, "tickets.create");
     const orgId = req.org.id;
-    const note = await findOwnNote(req, req.params.id);
-    const firstLine = note.body.split("\n").find((l) => l.trim())?.trim() ?? "";
-    const title = (note.title || firstLine || "Note").slice(0, 200);
-    const ticketId = randomUUID();
-    const number = await db.transaction(async (tx) => {
+    const { id: noteId } = await findOwnNote(req, req.params.id);
+    const result = await db.transaction(async (tx) => {
+      // The row lock makes two converts of one note (a double tap) run one after the other, so the second finds the first one's ticket.
+      const [note] = await tx
+        .select()
+        .from(notes)
+        .where(and(eq(notes.id, noteId), eq(notes.orgId, orgId)))
+        .for("update");
+      if (!note) throw notFound("Note");
+      if (note.ticketId) {
+        const [existing] = await tx
+          .select({ id: tickets.id })
+          .from(tickets)
+          .where(and(eq(tickets.id, note.ticketId), eq(tickets.orgId, orgId), isNull(tickets.deletedAt)));
+        if (existing) return { existing: existing.id };
+      }
+      const firstLine = note.body.split("\n").find((l) => l.trim())?.trim() ?? "";
+      const title = (note.title || firstLine || "Note").slice(0, 200);
+      const ticketId = randomUUID();
       const [seq] = await tx
         .update(organizations)
         .set({ ticketSeq: sql`${organizations.ticketSeq} + 1` })
@@ -110,8 +127,11 @@ export async function noteRoutes(app: FastifyInstance) {
         .set({ ticketId, updatedAt: new Date() })
         .where(and(eq(notes.id, note.id), eq(notes.orgId, orgId)));
       await logActivity(tx, { orgId, entityType: "ticket", entityId: ticketId, entityLabel: `${req.org.ticketPrefix}-${seq.number} ${title}`, actorId: req.user.id, action: "created", data: { fromNote: true } });
-      return seq.number;
+      return { created: { id: ticketId, key: `${req.org.ticketPrefix}-${seq.number}` } };
     });
-    return { id: ticketId, key: `${req.org.ticketPrefix}-${number}` };
+    if (result.created) return result.created;
+    // Answers 404 when the author may no longer see the ticket the note is linked to.
+    const { row, key } = await loadTicket(req, result.existing);
+    return { id: row.id, key };
   });
 }

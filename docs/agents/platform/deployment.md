@@ -10,7 +10,7 @@ How the app runs locally and in production, and what an agent may and may not to
 | `.env.example` | Every environment variable with its default |
 | `apps/api/src/db/client.ts` | Chooses PGlite or PostgreSQL; exports `db`, `migrate` |
 | `apps/api/src/index.ts` | Runs migrations, then starts the server |
-| `apps/api/src/db/seed.ts` | Demo farm, created through the real API |
+| `apps/api/src/db/seed.ts` | Demo farm, created through the real API. Its dates and weekdays come from the process's local calendar (`dateAt()`), the one the API checks days against |
 | `apps/api/build.mjs` | esbuild bundle of the API (workspace packages inlined, npm packages external) |
 | `apps/web/vite.config.ts` | Dev server on 5174, `/api` proxied to the API |
 | `docker-compose.yml` | Optional PostgreSQL 17 and MinIO for local use |

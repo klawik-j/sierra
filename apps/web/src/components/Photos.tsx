@@ -103,11 +103,13 @@ export function Lightbox({ files, index, onIndex, canEdit, tags, extraAction }: 
   const confirm = useConfirm();
   const file = files[index];
   const close = () => onIndex(null);
-  useLayer(true, close);
+  const isTopLayer = useLayer(true, close);
   const ref = useFocusTrap<HTMLDivElement>(true);
   const move = (delta: number) => onIndex((index + delta + files.length) % files.length);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Not while a dialog is open above the viewer (the delete confirmation).
+      if (!isTopLayer()) return;
       if (e.key === "ArrowLeft") move(-1);
       if (e.key === "ArrowRight") move(1);
     };

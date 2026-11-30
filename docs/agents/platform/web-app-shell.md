@@ -32,8 +32,9 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 - All create and edit dialogs are owned by `FormsProvider`. Any component opens one with `useForms().open(request)`; `FormRequest` kinds are `ticket`, `note`, `asset`, `contact`, `workday` and `quick` (the quick-add menu). A new dialog gets a kind in `FormRequest`, a render line in `FormsProvider`, and usually an entry in `QuickAdd`.
 - `Modal` is a bottom sheet on phones and a centred dialog on larger screens. With `onSubmit` it is a `<form>`; put the submit button in `footer`.
 - A ticket opens in a drawer driven by the URL parameter `?t=<ticketId>` on whatever screen is showing. Use `useTicketDrawer().open(id)` or `<TicketLink ticketId>`; do not navigate to a ticket page (there is none).
-- Destructive actions ask first: `await confirm({ title, message, confirmLabel, danger: true })` from `useConfirm()`.
-- Overlays register with `useLayer()` (scroll lock, Escape closes the top one only) and `useFocusTrap()`.
+- Destructive actions ask first: `await confirm({ title, message, confirmLabel, danger: true })` from `useConfirm()`. The confirmation can be asked from any overlay, so it is the one `Modal` with `onTop`; when it closes, focus goes back to the control that asked.
+- Overlays register with `useLayer()` (scroll lock, Escape closes the top one only) and `useFocusTrap()`. `useLayer()` returns a check for "am I the top layer"; an overlay with keys of its own (the photo viewer's arrows) asks it, so the keys do nothing while a dialog is open above.
+- Stacking order: ticket drawer `z-50`, dialogs and search `z-[70]`, photo viewer `z-[80]`, confirmation `z-[90]`, toasts `z-[100]`. An overlay that can be opened from another one has to sit above it.
 
 ## Forms and errors
 
@@ -60,7 +61,7 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 
 ## Formatting
 
-`useFmt()` gives locale-aware `day`, `dateTime`, `ago`, `due`, `range`, `minutes` ("2 h 30 min"), `hours` (decimal), `number` and `pattern`. `todayStr()` and `dayStr(date)` produce `YYYY-MM-DD` in the browser's time zone. `parseHours()` reads `8`, `7,5`, `7:30`, `8h` into minutes. `dueState(day)` classifies a day as overdue, today, soon or later.
+`useFmt()` gives locale-aware `day`, `dateTime`, `ago`, `due`, `range`, `minutes` ("2 h 30 min"), `hours` (decimal), `number` and `pattern`. `todayStr()` and `dayStr(date)` produce `YYYY-MM-DD` in the browser's time zone; `todayStr(n)` is the day `n` calendar days from today (the "Tomorrow" and "In a week" shortcuts of the ticket form), also across a clock change. Move a date with date-fns `addDays`, never by adding 24-hour blocks. `parseHours()` reads `8`, `7,5`, `7:30`, `8h` into minutes. `dueState(day)` classifies a day as overdue, today, soon or later.
 
 ## Dictation
 

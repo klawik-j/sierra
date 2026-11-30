@@ -158,6 +158,44 @@ describe("todayStr", () => {
     assert.equal(todayStr(1), "2028-02-29");
     assert.equal(todayStr(2), "2028-03-01");
   });
+
+  /** Runs `check` in `timeZone` with the clock stopped at that local date and time, whatever zone the tests run in. */
+  function at(timeZone: string, [year, month, day, hour, minute]: [number, number, number, number, number], check: () => void) {
+    const zoneBefore = process.env.TZ;
+    process.env.TZ = timeZone;
+    try {
+      freeze(year, month, day, hour, minute);
+      check();
+    } finally {
+      mock.timers.reset();
+      if (zoneBefore === undefined) delete process.env.TZ;
+      else process.env.TZ = zoneBefore;
+    }
+  }
+
+  test("offsets by calendar days when the clocks go forward: the day in between has 23 hours", () => {
+    // Europe/Warsaw: Sunday 28 March 2027 is one hour short.
+    at("Europe/Warsaw", [2027, 3, 27, 23, 30], () => {
+      assert.deepEqual([todayStr(), todayStr(1), todayStr(2), todayStr(7)], ["2027-03-27", "2027-03-28", "2027-03-29", "2027-04-03"]);
+    });
+    at("Europe/Warsaw", [2027, 3, 29, 0, 30], () => {
+      assert.deepEqual([todayStr(-1), todayStr(-2), todayStr(-7)], ["2027-03-28", "2027-03-27", "2027-03-22"]);
+    });
+    // New York changes two weeks earlier, on Sunday 14 March 2027.
+    at("America/New_York", [2027, 3, 13, 23, 30], () => {
+      assert.deepEqual([todayStr(1), todayStr(7)], ["2027-03-14", "2027-03-20"]);
+    });
+  });
+
+  test("offsets by calendar days when the clocks go back: the day in between has 25 hours", () => {
+    // Europe/Warsaw: Sunday 31 October 2027 is one hour long.
+    at("Europe/Warsaw", [2027, 10, 31, 0, 30], () => {
+      assert.deepEqual([todayStr(), todayStr(1), todayStr(2), todayStr(7)], ["2027-10-31", "2027-11-01", "2027-11-02", "2027-11-07"]);
+    });
+    at("Europe/Warsaw", [2027, 10, 31, 23, 30], () => {
+      assert.deepEqual([todayStr(-1), todayStr(-7)], ["2027-10-30", "2027-10-24"]);
+    });
+  });
 });
 
 describe("dayStr", () => {

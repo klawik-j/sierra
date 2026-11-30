@@ -57,7 +57,7 @@ There is no list endpoint: files arrive inside `TicketDetailDto.files`, `AssetDe
 
 - Build a URL with `orgApi.fileUrl(id, variant)`; the session cookie authorises the request, so plain `<img src>` works.
 - `AddFileButton` takes an `owner` (`{ ownerType, ownerId }`), a `tag`, and uploads the picked files one by one. `accept` defaults to images; pass `application/pdf` for documents.
-- `BeforeAfter` is the ticket layout (before and after side by side, then other); `Gallery` is the plain grid for assets and notes, with an optional "set as cover" action. Both open `Lightbox`, where a user with write access can retag or delete.
+- `BeforeAfter` is the ticket layout (before and after side by side, then other); `Gallery` is the plain grid for assets and notes, with an optional "set as cover" action. Both open `Lightbox`, the full-screen viewer, where a user with write access can retag or delete. Deleting asks for confirmation in a dialog shown above the viewer.
 - `DocumentList` shows files that are not images.
 
 ## Storage drivers

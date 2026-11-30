@@ -1,9 +1,10 @@
-import { differenceInCalendarDays, format, formatDistanceToNowStrict, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, format, formatDistanceToNowStrict, parseISO } from "date-fns";
 import { enGB, pl as plLocale } from "date-fns/locale";
 import { useMemo } from "react";
 import { useLocale, type TFn } from "./i18n";
 
-export const todayStr = (offsetDays = 0) => format(new Date(Date.now() + offsetDays * 864e5), "yyyy-MM-dd");
+/** Today, moved by whole calendar days: a day with a clock change is 23 or 25 hours long, so adding hours would miss. */
+export const todayStr = (offsetDays = 0) => format(addDays(new Date(), offsetDays), "yyyy-MM-dd");
 
 export type DueState = "overdue" | "today" | "soon" | "later";
 

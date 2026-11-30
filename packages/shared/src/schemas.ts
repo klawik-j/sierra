@@ -1,21 +1,25 @@
 import { z } from "zod";
 import { absenceKinds, assetKinds, assetStatuses, contactCategories, dayKinds, fileTags, locales, meterKinds, priorities, roles, ticketStatuses } from "./enums";
 
-const req = (max: number) => z.string().trim().min(1).max(max);
+/**
+ * A string that ends up in the database. PostgreSQL cannot store the NUL character in text, so it is refused here
+ * as invalid input instead of failing in the query. Passwords are hashed, not stored, and do not need it.
+ */
+const text = () => z.string().regex(/^[^\0]*$/);
+const req = (max: number) => text().trim().min(1).max(max);
 /** Optional text: empty string / undefined / null all normalise to null. */
 const opt = (max: number) =>
-  z
-    .string()
+  text()
     .trim()
     .max(max)
     .nullish()
     .transform((v) => v || null);
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .nullish()
-  .transform((v) => v || null);
-const id = z.string().min(1).max(64);
+/** A calendar day written as YYYY-MM-DD. The day has to exist: 31 February and month 13 are refused, 29 February only passes in a leap year. */
+const day = z.iso.date();
+/** Whether `value` is a day that `day` accepts; for days that arrive outside a request body (URL, query string). */
+export const isCalendarDay = (value: unknown): value is string => day.safeParse(value).success;
+const isoDate = day.nullish().transform((v) => v || null);
+const id = text().min(1).max(64);
 const idList = z.array(id).max(50).default([]);
 const email = z
   .string()
@@ -75,7 +79,7 @@ export const assetInput = z.object({
 export const meterReadingInput = z.object({
   kind: z.enum(meterKinds),
   value: z.number().min(0).max(1e8),
-  recordedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  recordedAt: day,
   note: opt(300),
 });
 export const assetContactInput = z.object({ contactId: id, role: opt(80) });
@@ -99,11 +103,9 @@ export const checklistItemInput = z.object({ text: req(300) });
 export const checklistItemUpdate = z.object({ text: req(300), done: z.boolean() });
 export const timeLogInput = z.object({
   minutes: z.number().int().min(1).max(24 * 60),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: day,
   note: opt(300),
 });
-
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** One day: hours worked (independent of time logged on tickets), or a day of vacation / sick leave (no hours). */
 export const workDayInput = z
@@ -126,7 +128,7 @@ export const absenceInput = z.object({
 
 export const noteInput = z.object({
   title: opt(200),
-  body: z.string().trim().max(20000).default(""),
+  body: text().trim().max(20000).default(""),
   shared: z.boolean().default(false),
   ticketId: id.nullish().transform((v) => v || null),
   assetId: id.nullish().transform((v) => v || null),

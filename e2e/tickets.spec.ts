@@ -56,6 +56,34 @@ test.describe("tickets", () => {
     expect(await farm.api.get("/tickets")).toHaveLength(0);
   });
 
+  test.describe("on the night the clocks change", () => {
+    test.use({ timezoneId: "Europe/Warsaw" });
+
+    // In Poland Sunday 28 March 2027 has 23 hours and Sunday 31 October 2027 has 25.
+    for (const [night, now, tomorrow, inAWeek] of [
+      ["go forward", "2027-03-27T23:30:00+01:00", "2027-03-28", "2027-04-03"],
+      ["go back", "2027-10-31T00:30:00+02:00", "2027-11-01", "2027-11-07"],
+    ]) {
+      test(`the due-date shortcuts still mean the next day and the same day next week when the clocks ${night}`, async ({ page, farm }) => {
+        await page.clock.setFixedTime(new Date(now));
+        await page.goto("/");
+        await quickAdd(page, "Ticket");
+        const form = dialog(page, "New ticket");
+        const dueDate = form.getByRole("group", { name: "Due date" }).locator("input");
+
+        await form.getByRole("button", { name: "In a week" }).click();
+        await expect(dueDate).toHaveValue(inAWeek);
+        await form.getByRole("button", { name: "Tomorrow" }).click();
+        await expect(dueDate).toHaveValue(tomorrow);
+
+        await form.getByRole("textbox", { name: /^Title/ }).fill("Order seed");
+        await form.getByRole("button", { name: "Create ticket" }).click();
+        await expect(dialog(page, /^TES-1 Order seed/)).toBeVisible();
+        expect((await farm.api.get("/tickets"))[0]).toMatchObject({ title: "Order seed", dueDate: tomorrow });
+      });
+    }
+  });
+
   test("work on a ticket: status, checklist, comment and time are saved and visible to the rest of the farm", async ({ page, farm }) => {
     const { id } = await farm.api.post("/tickets", { title: "Fix the gate", checklist: ["Buy hinges"] });
     await page.goto(`/tickets?t=${id}`);
@@ -123,9 +151,7 @@ test.describe("tickets", () => {
     await expect(viewer).toBeHidden();
   });
 
-  // Known bug: the "Delete this photo?" confirmation opens underneath the full-screen viewer, so on a phone it
-  // cannot be seen or tapped and the photo stays. Remove `fixme` once the confirmation is shown above the viewer.
-  test.fixme("a photo can be deleted from the full-screen viewer", async ({ page, farm }) => {
+  test("a photo can be deleted from the full-screen viewer", async ({ page, farm }) => {
     const { id } = await farm.api.post("/tickets", { title: "Leaking trough" });
     await page.goto(`/tickets?t=${id}`);
     const drawer = dialog(page, /Leaking trough/);
@@ -139,6 +165,51 @@ test.describe("tickets", () => {
 
     await expect(drawer.getByRole("button", { name: "trough-before.png" })).toBeHidden();
     expect((await farm.api.get(`/tickets/${id}`)).files).toHaveLength(0);
+  });
+
+  test("the confirmation above the photo viewer takes the keyboard: Escape cancels only it, Enter deletes", async ({ page, farm }) => {
+    const { id } = await farm.api.post("/tickets", { title: "Leaking trough" });
+    await page.goto(`/tickets?t=${id}`);
+    const drawer = dialog(page, /Leaking trough/);
+    for (const name of ["first.png", "second.png"]) {
+      const chooser = page.waitForEvent("filechooser");
+      await drawer.getByRole("button", { name: "Before photo" }).first().click();
+      await (await chooser).setFiles(photo(name));
+      await expect(drawer.getByRole("button", { name })).toBeVisible();
+    }
+    await drawer.getByRole("button", { name: "first.png" }).click();
+    const viewer = page.getByRole("dialog", { name: "Photo viewer" });
+    const confirmation = page.getByRole("dialog", { name: "Delete this photo?" });
+    await expect(viewer.getByText("1 / 2")).toBeVisible();
+
+    await viewer.getByRole("button", { name: "Delete" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(confirmation.getByRole("button", { name: "Delete" })).toBeFocused();
+
+    // While it is open the keys belong to the confirmation, not to the viewer behind it.
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.getByText("1 / 2")).toBeVisible();
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      expect(await confirmation.evaluate((el) => el.contains(document.activeElement)), `focus after Tab ${i + 1}`).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(confirmation).toBeHidden();
+    await expect(viewer.getByRole("img", { name: "first.png" })).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Delete" })).toBeFocused();
+    expect((await farm.api.get(`/tickets/${id}`)).files).toHaveLength(2);
+
+    await page.keyboard.press("Enter");
+    await expect(confirmation.getByRole("button", { name: "Delete" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(confirmation).toBeHidden();
+    await expect(viewer.getByRole("img", { name: "second.png" })).toBeVisible();
+    await expect(viewer.getByText("1 / 1")).toBeVisible();
+    expect((await farm.api.get(`/tickets/${id}`)).files.map((f: { name: string }) => f.name)).toEqual(["second.png"]);
+
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(drawer.getByRole("button", { name: "second.png" })).toBeVisible();
   });
 
   test("a file that is not a photo or PDF is refused with an explanation", async ({ page, farm }) => {

@@ -5,6 +5,7 @@ import {
   absenceInput,
   can,
   canEditWorkDay,
+  isCalendarDay,
   workDayInput,
   type AbsenceKind,
   type AbsenceResultDto,
@@ -20,8 +21,6 @@ import { badRequest, HttpError, notFound } from "../lib/errors.js";
 
 type DayParams = { orgId: string; userId: string; date: string };
 const MAX_RANGE_DAYS = 400;
-
-const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 
 /** Calendar day on the server's clock, shifted by `offset` days. */
 function localDay(offset = 0) {
@@ -86,7 +85,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
    */
   app.get<{ Params: { orgId: string }; Querystring: { from?: string; to?: string; userId?: string } }>("/api/o/:orgId/worktime", async (req): Promise<WorkTimeDto> => {
     const { from, to } = req.query;
-    if (!isDay(from) || !isDay(to) || from > to) throw badRequest("validation", "from/to: invalid range");
+    if (!isCalendarDay(from) || !isCalendarDay(to) || from > to) throw badRequest("validation", "from/to: invalid range");
     if ((Date.parse(to) - Date.parse(from)) / 864e5 > MAX_RANGE_DAYS) throw badRequest("validation", "from/to: range too long");
     const orgId = req.org.id;
     const manage = allowed(req, "worktime.manage");
@@ -128,7 +127,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
   /** One day, set explicitly: replaces whatever was recorded for it. */
   app.put<{ Params: DayParams }>("/api/o/:orgId/worktime/:userId/:date", async (req) => {
     const { userId, date } = req.params;
-    if (!isDay(date)) throw badRequest("validation", "date: invalid");
+    if (!isCalendarDay(date)) throw badRequest("validation", "date: invalid");
     const body = workDayInput.parse(req.body);
     await assertEditable(req, userId, date, date, body.kind);
     const key = and(eq(workDays.orgId, req.org.id), eq(workDays.userId, userId), eq(workDays.date, date));
@@ -143,7 +142,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
 
   app.delete<{ Params: DayParams }>("/api/o/:orgId/worktime/:userId/:date", async (req) => {
     const { userId, date } = req.params;
-    if (!isDay(date)) throw badRequest("validation", "date: invalid");
+    if (!isCalendarDay(date)) throw badRequest("validation", "date: invalid");
     const key = and(eq(workDays.orgId, req.org.id), eq(workDays.userId, userId), eq(workDays.date, date));
     const [existing] = await db.select({ kind: workDays.kind }).from(workDays).where(key);
     await assertEditable(req, userId, date, date, (existing?.kind as DayKind | undefined) ?? "work");
@@ -157,7 +156,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
    */
   app.post<{ Params: { orgId: string } }>("/api/o/:orgId/absences", async (req): Promise<AbsenceResultDto> => {
     const body = absenceInput.parse(req.body);
-    if (!isDay(body.from) || !isDay(body.to) || body.from > body.to) throw badRequest("validation", "from/to: invalid range");
+    if (body.from > body.to) throw badRequest("validation", "from/to: invalid range");
     await assertEditable(req, body.userId, body.from, body.to, body.kind);
     const wanted = daysBetween(body.from, body.to, body.weekdaysOnly);
     if (!wanted.length) throw badRequest("no_days", "The range contains no working days");
@@ -182,7 +181,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
   /** Cancels leave in a range; recorded working hours are never touched. */
   app.delete<{ Params: { orgId: string }; Querystring: { userId?: string; from?: string; to?: string } }>("/api/o/:orgId/absences", async (req) => {
     const { userId, from, to } = req.query;
-    if (!userId || !isDay(from) || !isDay(to) || from > to) throw badRequest("validation", "userId/from/to: invalid");
+    if (!userId || !isCalendarDay(from) || !isCalendarDay(to) || from > to) throw badRequest("validation", "userId/from/to: invalid");
     await assertEditable(req, userId, from, to, "vacation");
     const rows = await db
       .delete(workDays)
