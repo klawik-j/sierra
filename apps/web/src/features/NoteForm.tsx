@@ -42,7 +42,7 @@ export function NoteForm({ note, preset, onClose }: Props) {
     const body = { title: f.title, body: f.body, shared: f.shared, assetId: f.assetId || null, ticketId: note?.ticketId ?? preset?.ticketId ?? null, contactId: note?.contactId ?? preset?.contactId ?? null };
     setBusy(true);
     const ok = await act(async () => {
-      if (note) return orgApi.patch(`/notes/${note.id}`, body);
+      if (note) return orgApi.patch("/notes/:id", { id: note.id }, body);
       const { id } = await orgApi.post("/notes", body);
       for (const file of pending) await orgApi.upload(file, { ownerType: "note", ownerId: id });
       return true;
@@ -53,12 +53,12 @@ export function NoteForm({ note, preset, onClose }: Props) {
 
   const remove = async () => {
     if (!note || !(await confirm({ title: t("notes.deleteTitle"), message: t("notes.deleteText"), confirmLabel: t("common.delete"), danger: true }))) return;
-    if (await act(() => orgApi.del(`/notes/${note.id}`))) onClose();
+    if (await act(() => orgApi.del("/notes/:id", { id: note.id }))) onClose();
   };
 
   const convert = async () => {
     if (!note) return;
-    const res = await act(() => orgApi.post<{ id: string; key: string }>(`/notes/${note.id}/convert`));
+    const res = await act(() => orgApi.post("/notes/:id/convert", { id: note.id }));
     if (!res) return;
     onClose();
     drawer.open(res.id);

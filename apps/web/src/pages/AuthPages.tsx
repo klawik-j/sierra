@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import type { InvitationInfoDto } from "@sierra/shared";
+import type { BodyOf, RootRoutes } from "@sierra/shared";
 import { Brand } from "../components/Layout";
 import { Button, Card, Field, Input, Spinner } from "../components/ui";
-import { api, ApiError } from "../lib/api";
+import { ApiError, rootApi } from "../lib/api";
 import { useLocale, useT } from "../lib/i18n";
 import { useMe } from "../lib/org";
 import { errorText } from "../lib/queries";
@@ -44,7 +44,7 @@ function ErrorNote({ error }: { error: unknown }) {
   );
 }
 
-const useAuthConfig = () => useQuery({ queryKey: ["auth-config"], queryFn: () => api<{ allowSignup: boolean }>("/api/auth/config"), staleTime: Infinity });
+const useAuthConfig = () => useQuery({ queryKey: ["auth-config"], queryFn: () => rootApi.get("/api/auth/config"), staleTime: Infinity });
 
 /** Runs an auth request, then reloads the session and navigates. */
 function useAuthAction(next: string) {
@@ -96,7 +96,7 @@ export function LoginPage() {
         className="grid grid-cols-1 gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api("/api/auth/login", { method: "POST", json: { email, password } }));
+          void run(() => rootApi.post("/api/auth/login", { email, password }));
         }}
       >
         <Field label={t("auth.email")}>
@@ -137,7 +137,7 @@ export function RegisterPage() {
         className="grid grid-cols-1 gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api("/api/auth/register", { method: "POST", json: { ...f, locale } }));
+          void run(() => rootApi.post("/api/auth/register", { ...f, locale }));
         }}
       >
         <Field label={t("auth.name")}>
@@ -165,12 +165,12 @@ export function InvitePage() {
   const t = useT();
   const { token = "" } = useParams();
   const me = useMe();
-  const info = useQuery({ queryKey: ["invite", token], queryFn: () => api<InvitationInfoDto>(`/api/invitations/${token}`), retry: false });
+  const info = useQuery({ queryKey: ["invite", token], queryFn: () => rootApi.get("/api/invitations/:token", { token }), retry: false });
   const { run, busy, error } = useAuthAction("/");
   const [f, setF] = useState({ name: "", email: "", password: "" });
-  const accept = (body: object) =>
+  const accept = (body: BodyOf<RootRoutes["POST /api/invitations/:token/accept"]>) =>
     run(async () => {
-      const { orgId } = await api<{ orgId: string }>(`/api/invitations/${token}/accept`, { method: "POST", json: body });
+      const { orgId } = await rootApi.post("/api/invitations/:token/accept", { token }, body);
       localStorage.setItem("sierra.org", orgId);
     });
 

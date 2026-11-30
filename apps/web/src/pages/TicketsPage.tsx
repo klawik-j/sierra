@@ -261,7 +261,7 @@ function Board({ tickets, assets }: { tickets: TicketDto[]; assets: Map<string, 
     if (!ticket || ticket.status === status) return;
     // Move the card at once; the refetch after the request confirms or reverts it.
     qc.setQueryData<TicketDto[]>(["org", orgId, "tickets"], (old) => old?.map((x) => (x.id === id ? { ...x, status } : x)));
-    void act(() => orgApi.patch(`/tickets/${id}`, { status }));
+    void act(() => orgApi.patch("/tickets/:id", { id }, { status }));
   };
 
   return (

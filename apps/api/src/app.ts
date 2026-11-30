@@ -21,6 +21,7 @@ import { noteRoutes } from "./routes/notes.js";
 import { orgRoutes } from "./routes/orgs.js";
 import { ticketRoutes } from "./routes/tickets.js";
 import { workTimeRoutes } from "./routes/worktime.js";
+import { rootRoute } from "./lib/route.js";
 
 const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/config", "/api/invitations/", "/api/health"];
 const ORG_PATH = /^\/api\/o\/([^/]+)(\/|$)/;
@@ -75,7 +76,7 @@ export async function buildApp() {
     return reply.code(status).send({ error: status >= 500 ? "server_error" : "bad_request", message: status >= 500 ? "Server error" : (err as Error).message });
   });
 
-  app.get("/api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
+  rootRoute(app, "GET /api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
   await app.register(authRoutes);
   await app.register(orgRoutes);
   await app.register(assetRoutes);

@@ -18,6 +18,7 @@ import { memberships, tickets, timeLogs, workDays } from "../db/schema.js";
 import { notify } from "../lib/activity.js";
 import { actorOf, allowed } from "../lib/context.js";
 import { badRequest, HttpError, notFound } from "../lib/errors.js";
+import { orgRoute } from "../lib/route.js";
 
 type DayParams = { orgId: string; userId: string; date: string };
 const MAX_RANGE_DAYS = 400;
@@ -83,7 +84,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
    * Daily records plus per-ticket time for a date range. Members without `worktime.manage` only get their own.
    * `absences` covers the whole team: everyone's vacation; sick leave only for managers and the person themselves.
    */
-  app.get<{ Params: { orgId: string }; Querystring: { from?: string; to?: string; userId?: string } }>("/api/o/:orgId/worktime", async (req): Promise<WorkTimeDto> => {
+  orgRoute(app, "GET /worktime", async (req) => {
     const { from, to } = req.query;
     if (!isCalendarDay(from) || !isCalendarDay(to) || from > to) throw badRequest("validation", "from/to: invalid range");
     if ((Date.parse(to) - Date.parse(from)) / 864e5 > MAX_RANGE_DAYS) throw badRequest("validation", "from/to: range too long");
@@ -125,7 +126,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
   });
 
   /** One day, set explicitly: replaces whatever was recorded for it. */
-  app.put<{ Params: DayParams }>("/api/o/:orgId/worktime/:userId/:date", async (req) => {
+  orgRoute(app, "PUT /worktime/:userId/:date", async (req) => {
     const { userId, date } = req.params;
     if (!isCalendarDay(date)) throw badRequest("validation", "date: invalid");
     const body = workDayInput.parse(req.body);
@@ -140,7 +141,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: DayParams }>("/api/o/:orgId/worktime/:userId/:date", async (req) => {
+  orgRoute(app, "DELETE /worktime/:userId/:date", async (req) => {
     const { userId, date } = req.params;
     if (!isCalendarDay(date)) throw badRequest("validation", "date: invalid");
     const key = and(eq(workDays.orgId, req.org.id), eq(workDays.userId, userId), eq(workDays.date, date));
@@ -154,7 +155,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
    * Vacation or sick leave over a range of days. Days that already have hours recorded are left alone and
    * reported back, so a range can never silently wipe someone's worked time.
    */
-  app.post<{ Params: { orgId: string } }>("/api/o/:orgId/absences", async (req): Promise<AbsenceResultDto> => {
+  orgRoute(app, "POST /absences", async (req) => {
     const body = absenceInput.parse(req.body);
     if (body.from > body.to) throw badRequest("validation", "from/to: invalid range");
     await assertEditable(req, body.userId, body.from, body.to, body.kind);
@@ -179,7 +180,7 @@ export async function workTimeRoutes(app: FastifyInstance) {
   });
 
   /** Cancels leave in a range; recorded working hours are never touched. */
-  app.delete<{ Params: { orgId: string }; Querystring: { userId?: string; from?: string; to?: string } }>("/api/o/:orgId/absences", async (req) => {
+  orgRoute(app, "DELETE /absences", async (req) => {
     const { userId, from, to } = req.query;
     if (!userId || !isCalendarDay(from) || !isCalendarDay(to) || from > to) throw badRequest("validation", "userId/from/to: invalid");
     await assertEditable(req, userId, from, to, "vacation");

@@ -5,7 +5,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Brand, Layout } from "./components/Layout";
 import { Button, Card, Field, Input, Spinner } from "./components/ui";
 import { FormsProvider } from "./features/forms";
-import { api, ApiError } from "./lib/api";
+import { ApiError, rootApi } from "./lib/api";
 import { useLocale, useT } from "./lib/i18n";
 import { OrgProvider, useMe } from "./lib/org";
 import { errorText } from "./lib/queries";
@@ -53,7 +53,7 @@ function NoFarm() {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/orgs", { method: "POST", json: { name } });
+      await rootApi.post("/api/orgs", { name });
       await qc.invalidateQueries({ queryKey: ["me"] });
     } catch (err) {
       setError(err);

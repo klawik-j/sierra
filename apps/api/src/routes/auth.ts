@@ -7,14 +7,15 @@ import { memberships, organizations, sessions, users } from "../db/schema.js";
 import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../lib/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { createOrganization, createUser } from "../lib/orgs.js";
+import { rootRoute } from "../lib/route.js";
 
 const authLimit = { config: { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT || 20), timeWindow: "1 minute" } } };
 export const signupAllowed = () => process.env.ALLOW_SIGNUP !== "false";
 
 export async function authRoutes(app: FastifyInstance) {
-  app.get("/api/auth/config", async () => ({ allowSignup: signupAllowed() }));
+  rootRoute(app, "GET /api/auth/config", async () => ({ allowSignup: signupAllowed() }));
 
-  app.post("/api/auth/register", authLimit, async (req, reply) => {
+  rootRoute(app, "POST /api/auth/register", authLimit, async (req, reply) => {
     if (!signupAllowed()) throw new HttpError(403, "signup_disabled", "Sign-up is disabled");
     const body = registerInput.extend({ locale: z.enum(locales).default("pl") }).parse(req.body);
     const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, body.email));
@@ -28,7 +29,7 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.post("/api/auth/login", authLimit, async (req, reply) => {
+  rootRoute(app, "POST /api/auth/login", authLimit, async (req, reply) => {
     const body = loginInput.parse(req.body);
     const [user] = await db.select().from(users).where(eq(users.email, body.email));
     if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
@@ -38,14 +39,14 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.post("/api/auth/logout", async (req, reply) => {
+  rootRoute(app, "POST /api/auth/logout", async (req, reply) => {
     const sid = req.cookies[SESSION_COOKIE];
     if (sid) await db.delete(sessions).where(eq(sessions.id, sid));
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return { ok: true };
   });
 
-  app.get("/api/me", async (req): Promise<MeDto> => {
+  rootRoute(app, "GET /api/me", async (req) => {
     const rows = await db
       .select({ orgId: organizations.id, orgName: organizations.name, role: memberships.role })
       .from(memberships)
@@ -55,13 +56,13 @@ export async function authRoutes(app: FastifyInstance) {
     return { user: req.user, memberships: rows.map((r) => ({ ...r, role: r.role as Role })) };
   });
 
-  app.patch("/api/me", async (req) => {
+  rootRoute(app, "PATCH /api/me", async (req) => {
     const body = profileInput.parse(req.body);
     await db.update(users).set(body).where(eq(users.id, req.user.id));
     return { ok: true };
   });
 
-  app.post("/api/me/password", authLimit, async (req) => {
+  rootRoute(app, "POST /api/me/password", authLimit, async (req) => {
     const body = passwordInput.parse(req.body);
     const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
     if (!user || !(await verifyPassword(body.current, user.passwordHash))) throw new HttpError(400, "wrong_password", "Current password is incorrect");
@@ -73,7 +74,7 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   /** An existing user starts another farm and becomes its owner. */
-  app.post("/api/orgs", async (req) => {
+  rootRoute(app, "POST /api/orgs", async (req) => {
     if (!signupAllowed()) throw new HttpError(403, "signup_disabled", "Creating organizations is disabled");
     const body = orgCreateInput.parse(req.body);
     const id = await db.transaction((tx) => createOrganization(tx, { name: body.name, ownerId: req.user.id, locale: req.user.locale }));

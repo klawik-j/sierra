@@ -25,6 +25,7 @@ import { createSession, hashPassword, token, userFromRequest } from "../lib/auth
 import { pickPresent, requireCap } from "../lib/context.js";
 import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { createUser } from "../lib/orgs.js";
+import { orgRoute, rootRoute } from "../lib/route.js";
 
 const INVITE_DAYS = 14;
 type Params = { orgId: string; id: string };
@@ -63,7 +64,7 @@ async function liveInvitation(tokenValue: string) {
 }
 
 export async function orgRoutes(app: FastifyInstance) {
-  app.get<{ Params: Params }>("/api/o/:orgId/bootstrap", async (req): Promise<BootstrapDto> => {
+  orgRoute(app, "GET /bootstrap", async (req) => {
     const orgId = req.org.id;
     const [[org], members, cats] = await Promise.all([
       db.select().from(organizations).where(eq(organizations.id, orgId)),
@@ -78,7 +79,7 @@ export async function orgRoutes(app: FastifyInstance) {
     };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId", async (req) => {
+  rootRoute(app, "PATCH /api/o/:orgId", async (req) => {
     requireCap(req, "org.manage");
     const patch = pickPresent(orgInput.partial().parse(req.body), req.body);
     if (Object.keys(patch).length) await db.update(organizations).set(patch).where(eq(organizations.id, req.org.id));
@@ -87,7 +88,7 @@ export async function orgRoutes(app: FastifyInstance) {
 
   // ---- Categories -------------------------------------------------------
 
-  app.post<{ Params: Params }>("/api/o/:orgId/categories", async (req) => {
+  orgRoute(app, "POST /categories", async (req) => {
     requireCap(req, "categories.manage");
     const body = categoryInput.parse(req.body);
     const [{ n }] = await db.select({ n: count() }).from(categories).where(eq(categories.orgId, req.org.id));
@@ -96,7 +97,7 @@ export async function orgRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/categories/:id", async (req) => {
+  orgRoute(app, "PATCH /categories/:id", async (req) => {
     requireCap(req, "categories.manage");
     const body = categoryInput.parse(req.body);
     const rows = await db
@@ -108,7 +109,7 @@ export async function orgRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/categories/:id", async (req) => {
+  orgRoute(app, "DELETE /categories/:id", async (req) => {
     requireCap(req, "categories.manage");
     await db.delete(categories).where(and(eq(categories.id, req.params.id), eq(categories.orgId, req.org.id)));
     return { ok: true };
@@ -116,7 +117,7 @@ export async function orgRoutes(app: FastifyInstance) {
 
   // ---- Members ----------------------------------------------------------
 
-  app.post<{ Params: Params }>("/api/o/:orgId/members", async (req) => {
+  orgRoute(app, "POST /members", async (req) => {
     requireCap(req, "members.manage");
     const body = memberCreateInput.parse(req.body);
     if (!manageableRoles(req.org.role).includes(body.role)) throw forbidden("You cannot grant this role");
@@ -140,7 +141,7 @@ export async function orgRoutes(app: FastifyInstance) {
     return { userId };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/members/:id", async (req) => {
+  orgRoute(app, "PATCH /members/:id", async (req) => {
     requireCap(req, "members.manage");
     const patch = pickPresent(memberUpdateInput.partial().parse(req.body), req.body);
     const orgId = req.org.id;
@@ -167,7 +168,7 @@ export async function orgRoutes(app: FastifyInstance) {
    * Refused for accounts that also belong to another farm: one tenant must never be able to take over
    * an identity that another tenant relies on.
    */
-  app.post<{ Params: Params }>("/api/o/:orgId/members/:id/password", async (req) => {
+  orgRoute(app, "POST /members/:id/password", async (req) => {
     requireCap(req, "members.manage");
     const body = memberPasswordInput.parse(req.body);
     const orgId = req.org.id;
@@ -186,7 +187,7 @@ export async function orgRoutes(app: FastifyInstance) {
 
   // ---- Invitations ------------------------------------------------------
 
-  app.get<{ Params: Params }>("/api/o/:orgId/invitations", async (req): Promise<InvitationDto[]> => {
+  orgRoute(app, "GET /invitations", async (req) => {
     requireCap(req, "members.manage");
     const rows = await db
       .select()
@@ -196,7 +197,7 @@ export async function orgRoutes(app: FastifyInstance) {
     return rows.map((r) => ({ id: r.id, token: r.token, email: r.email, role: r.role as Role, expiresAt: r.expiresAt.toISOString(), createdAt: r.createdAt.toISOString() }));
   });
 
-  app.post<{ Params: Params }>("/api/o/:orgId/invitations", async (req) => {
+  orgRoute(app, "POST /invitations", async (req) => {
     requireCap(req, "members.manage");
     const body = invitationInput.parse(req.body);
     if (!manageableRoles(req.org.role).includes(body.role)) throw forbidden("You cannot grant this role");
@@ -205,14 +206,14 @@ export async function orgRoutes(app: FastifyInstance) {
     return { id: row.id, token: row.token };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/invitations/:id", async (req) => {
+  orgRoute(app, "DELETE /invitations/:id", async (req) => {
     requireCap(req, "members.manage");
     await db.delete(invitations).where(and(eq(invitations.id, req.params.id), eq(invitations.orgId, req.org.id)));
     return { ok: true };
   });
 
   // Public: the token itself is the secret.
-  app.get<{ Params: { token: string } }>("/api/invitations/:token", async (req): Promise<InvitationInfoDto> => {
+  rootRoute(app, "GET /api/invitations/:token", async (req) => {
     const inv = await liveInvitation(req.params.token);
     const [org] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, inv.orgId));
     const [inviter] = inv.invitedBy ? await db.select({ name: users.name }).from(users).where(eq(users.id, inv.invitedBy)) : [];
@@ -220,7 +221,7 @@ export async function orgRoutes(app: FastifyInstance) {
   });
 
   const acceptLimit = { config: { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT || 20), timeWindow: "1 minute" } } };
-  app.post<{ Params: { token: string } }>("/api/invitations/:token/accept", acceptLimit, async (req, reply) => {
+  rootRoute(app, "POST /api/invitations/:token/accept", acceptLimit, async (req, reply) => {
     const inv = await liveInvitation(req.params.token);
     const current = await userFromRequest(req);
     let userId: string;
@@ -246,7 +247,7 @@ export async function orgRoutes(app: FastifyInstance) {
 
   // ---- Notifications ----------------------------------------------------
 
-  app.get<{ Params: Params }>("/api/o/:orgId/notifications", async (req): Promise<NotificationDto[]> => {
+  orgRoute(app, "GET /notifications", async (req) => {
     const rows = await db
       .select({ n: notifications, number: tickets.number, title: tickets.title })
       .from(notifications)
@@ -267,8 +268,9 @@ export async function orgRoutes(app: FastifyInstance) {
     }));
   });
 
-  app.post<{ Params: Params; Body: { id?: string } }>("/api/o/:orgId/notifications/read", async (req) => {
-    const id = typeof req.body?.id === "string" ? req.body.id : null;
+  orgRoute(app, "POST /notifications/read", async (req) => {
+    const sent = (req.body as { id?: unknown } | null)?.id;
+    const id = typeof sent === "string" ? sent : null;
     await db
       .update(notifications)
       .set({ readAt: new Date() })

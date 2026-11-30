@@ -70,14 +70,14 @@ function TicketView({ ticket, onClose }: { ticket: TicketDetailDto; onClose: () 
   const canEdit = canEditTicket(actor, ticket);
   const open = isOpenStatus(ticket.status);
   const mine = ticket.assigneeIds.includes(user.id);
-  const path = `/tickets/${ticket.id}`;
+  const ref = { id: ticket.id };
   const owner = { ownerType: "ticket" as const, ownerId: ticket.id };
 
-  const setStatus = (status: TicketStatus) => act(() => orgApi.patch(path, { status }));
-  const take = () => act(() => orgApi.patch(path, { assigneeIds: [...ticket.assigneeIds, user.id] }), t("ticket.taken"));
+  const setStatus = (status: TicketStatus) => act(() => orgApi.patch("/tickets/:id", ref, { status }));
+  const take = () => act(() => orgApi.patch("/tickets/:id", ref, { assigneeIds: [...ticket.assigneeIds, user.id] }), t("ticket.taken"));
   const remove = async () => {
     if (!(await confirm({ title: t("ticket.deleteTitle"), message: `${ticket.key} ${ticket.title}`, confirmLabel: t("common.delete"), danger: true }))) return;
-    if (await act(() => orgApi.del(path), t("ticket.deleted"))) onClose();
+    if (await act(() => orgApi.del("/tickets/:id", ref), t("ticket.deleted"))) onClose();
   };
 
   // The one obvious next step for the current status.
@@ -327,13 +327,13 @@ function Checklist({ ticket, canWork }: { ticket: TicketDetailDto; canWork: bool
   const orgApi = useOrgApi();
   const act = useAct();
   const [text, setText] = useState("");
-  const base = `/tickets/${ticket.id}/checklist`;
+  const ref = { id: ticket.id };
   if (!ticket.checklist.length && !canWork) return null;
   const add = async () => {
     if (!text.trim()) return;
     const value = text;
     setText("");
-    await act(() => orgApi.post(base, { text: value }));
+    await act(() => orgApi.post("/tickets/:id/checklist", ref, { text: value }));
   };
   return (
     <Block title={t("ticket.checklist")} count={ticket.checklistTotal ? `${ticket.checklistDone}/${ticket.checklistTotal}` : undefined}>
@@ -346,14 +346,14 @@ function Checklist({ ticket, canWork }: { ticket: TicketDetailDto; canWork: bool
         {ticket.checklist.map((item) => (
           <li key={item.id} className="group flex items-center gap-1">
             <label className={cx("flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-1.5", canWork && "hover:bg-surface-2")}>
-              <input type="checkbox" className="peer sr-only" checked={item.done} disabled={!canWork} onChange={(e) => act(() => orgApi.patch(`${base}/${item.id}`, { done: e.target.checked }))} />
+              <input type="checkbox" className="peer sr-only" checked={item.done} disabled={!canWork} onChange={(e) => act(() => orgApi.patch("/tickets/:id/checklist/:subId", { ...ref, subId: item.id }, { done: e.target.checked }))} />
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md border-2 border-line-strong/60 text-transparent transition-colors duration-150 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
                 <Check size={15} strokeWidth={3.5} aria-hidden />
               </span>
               <span className={cx("min-w-0 break-words text-[0.9375rem]", item.done && "text-muted line-through")}>{item.text}</span>
             </label>
             {canWork && (
-              <IconButton label={`${t("common.remove")}: ${item.text}`} className="size-9 opacity-60 hover:opacity-100" onClick={() => act(() => orgApi.del(`${base}/${item.id}`))}>
+              <IconButton label={`${t("common.remove")}: ${item.text}`} className="size-9 opacity-60 hover:opacity-100" onClick={() => act(() => orgApi.del("/tickets/:id/checklist/:subId", { ...ref, subId: item.id }))}>
                 <X size={16} aria-hidden />
               </IconButton>
             )}
@@ -390,7 +390,7 @@ function TimeLogs({ ticket, canWork }: { ticket: TicketDetailDto; canWork: boole
   const minutes = parseHours(hours);
   const save = async () => {
     if (!minutes) return;
-    if (await act(() => orgApi.post(`/tickets/${ticket.id}/time`, { minutes, date, note }))) {
+    if (await act(() => orgApi.post("/tickets/:id/time", { id: ticket.id }, { minutes, date, note }))) {
       setHours("");
       setNote("");
       setAdding(false);
@@ -442,7 +442,7 @@ function TimeLogs({ ticket, canWork }: { ticket: TicketDetailDto; canWork: boole
                 {l.note && <span className="block truncate text-muted">{l.note}</span>}
               </span>
               {l.userId === user.id || can("tickets.editAny") ? (
-                <IconButton label={t("common.delete")} className="size-9" onClick={() => act(() => orgApi.del(`/tickets/${ticket.id}/time/${l.id}`))}>
+                <IconButton label={t("common.delete")} className="size-9" onClick={() => act(() => orgApi.del("/tickets/:id/time/:subId", { id: ticket.id, subId: l.id }))}>
                   <X size={16} aria-hidden />
                 </IconButton>
               ) : (
@@ -470,7 +470,7 @@ function Comments({ ticket, composer }: { ticket: TicketDetailDto; composer: Rea
   const send = async () => {
     if (!text.trim()) return;
     setBusy(true);
-    const ok = await act(() => orgApi.post(`/tickets/${ticket.id}/comments`, { body: text }));
+    const ok = await act(() => orgApi.post("/tickets/:id/comments", { id: ticket.id }, { body: text }));
     setBusy(false);
     if (ok) setText("");
   };
@@ -507,7 +507,7 @@ function Comments({ ticket, composer }: { ticket: TicketDetailDto; composer: Rea
                       {fmt.ago(c.createdAt)}
                     </span>
                     {(c.authorId === user.id || can("tickets.editAny")) && (
-                      <button type="button" onClick={() => act(() => orgApi.del(`/tickets/${ticket.id}/comments/${c.id}`))} className="ml-auto text-xs font-semibold text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100">
+                      <button type="button" onClick={() => act(() => orgApi.del("/tickets/:id/comments/:subId", { id: ticket.id, subId: c.id }))} className="ml-auto text-xs font-semibold text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100">
                         {t("common.delete")}
                       </button>
                     )}

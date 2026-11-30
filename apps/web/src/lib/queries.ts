@@ -1,51 +1,55 @@
-import { useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import type { ActivityDto, AssetDetailDto, AssetDto, ContactDto, FileDto, InvitationDto, NoteDto, NotificationDto, TicketDetailDto, TicketDto, WorkTimeDto } from "@sierra/shared";
-import { api, ApiError, fileUrl } from "./api";
+import type { FileDto, OrgRoutes, PathsOf, ResOf, RouteArgs, RouteOf } from "@sierra/shared";
+import { api, ApiError, fileUrl, orgClient } from "./api";
 import { useT, type TFn, type TKey } from "./i18n";
 import { useOrg } from "./org";
 import { useToast } from "./toast";
 import { describeIssues, issuesOf, type FormErrors } from "./validation";
 
-/** All server data of a farm lives under ["org", orgId, ...], so switching farms never mixes caches. */
-export function useOrgQuery<T>(key: readonly unknown[], path: string, options?: Partial<UseQueryOptions<T>>) {
+type GetPath = PathsOf<OrgRoutes, "GET">;
+type GetRoute<P extends GetPath> = RouteOf<OrgRoutes, "GET", P>;
+
+/**
+ * Reads an endpoint of the current farm: the path from the contract, then what a call would pass after it
+ * (`[]`, `[{ id }]`, `[{ from, to }]`). All server data of a farm is cached under ["org", orgId, ...], so switching farms never mixes caches.
+ */
+export function useOrgQuery<P extends GetPath>(path: P, args: RouteArgs<GetRoute<P>, P>, options?: Partial<UseQueryOptions<ResOf<GetRoute<P>>>>): UseQueryResult<ResOf<GetRoute<P>>> {
   const { orgId } = useOrg();
-  return useQuery<T>({ queryKey: ["org", orgId, ...key], queryFn: () => api<T>(`/api/o/${orgId}${path}`), ...options });
+  // The compiler cannot follow `args` through a path it does not know yet; the signature above is what callers are checked against.
+  const read = orgClient(orgId).get as (path: string, ...args: unknown[]) => Promise<ResOf<GetRoute<P>>>;
+  return useQuery({ queryKey: ["org", orgId, path, ...args], queryFn: () => read(path, ...args), ...options });
 }
 
-export const useTickets = () => useOrgQuery<TicketDto[]>(["tickets"], "/tickets");
-export const useTicket = (id: string | undefined) => useOrgQuery<TicketDetailDto>(["tickets", id], `/tickets/${id}`, { enabled: !!id, retry: false });
-export const useAssets = () => useOrgQuery<AssetDto[]>(["assets"], "/assets");
-export const useAsset = (id: string | undefined) => useOrgQuery<AssetDetailDto>(["assets", id], `/assets/${id}`, { enabled: !!id, retry: false });
-export const useContacts = () => useOrgQuery<ContactDto[]>(["contacts"], "/contacts");
-export const useNotes = () => useOrgQuery<NoteDto[]>(["notes"], "/notes");
-export const useNotifications = () => useOrgQuery<NotificationDto[]>(["notifications"], "/notifications", { refetchInterval: 60_000 });
-export const useActivity = (limit = 20) => useOrgQuery<ActivityDto[]>(["activity", limit], `/activity?limit=${limit}`);
+export const useTickets = () => useOrgQuery("/tickets", []);
+export const useTicket = (id: string | undefined) => useOrgQuery("/tickets/:id", [{ id: id ?? "" }], { enabled: !!id, retry: false });
+export const useAssets = () => useOrgQuery("/assets", []);
+export const useAsset = (id: string | undefined) => useOrgQuery("/assets/:id", [{ id: id ?? "" }], { enabled: !!id, retry: false });
+export const useContacts = () => useOrgQuery("/contacts", []);
+export const useNotes = () => useOrgQuery("/notes", []);
+export const useNotifications = () => useOrgQuery("/notifications", [], { refetchInterval: 60_000 });
+export const useActivity = (limit = 20) => useOrgQuery("/activity", [{ limit }]);
 /** Daily totals and per-ticket time for a date range; `userId` narrows it to one person (managers only — others always get their own). */
-export const useWorkTime = (from: string, to: string, userId?: string) =>
-  useOrgQuery<WorkTimeDto>(["worktime", from, to, userId ?? "all"], `/worktime?from=${from}&to=${to}${userId ? `&userId=${userId}` : ""}`);
-export const useInvitations = (enabled: boolean) => useOrgQuery<InvitationDto[]>(["invitations"], "/invitations", { enabled });
+export const useWorkTime = (from: string, to: string, userId?: string) => useOrgQuery("/worktime", [{ from, to, userId }]);
+export const useInvitations = (enabled: boolean) => useOrgQuery("/invitations", [], { enabled });
 
+/** The current farm's endpoints as typed calls, plus file upload and file URLs. */
 export function useOrgApi() {
   const { orgId } = useOrg();
-  return useMemo(() => {
-    const base = `/api/o/${orgId}`;
-    return {
-      get: <T>(path: string) => api<T>(base + path),
-      post: <T = { id: string }>(path: string, json: unknown = {}) => api<T>(base + path, { method: "POST", json }),
-      patch: (path: string, json: unknown) => api(base + path, { method: "PATCH", json }),
-      put: (path: string, json: unknown = {}) => api(base + path, { method: "PUT", json }),
-      del: (path: string) => api(base + path, { method: "DELETE" }),
+  return useMemo(
+    () => ({
+      ...orgClient(orgId),
       upload(file: File, fields: { ownerType: FileDto["ownerType"]; ownerId: string; tag?: FileDto["tag"] }) {
         const form = new FormData();
         // Fields first: the server reads them while streaming the file part.
         for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
         form.append("file", file);
-        return api<FileDto>(`${base}/files`, { method: "POST", body: form });
+        return api<ResOf<RouteOf<OrgRoutes, "POST", "/files">>>(`/api/o/${orgId}/files`, { method: "POST", body: form });
       },
       fileUrl: (id: string, variant?: Parameters<typeof fileUrl>[2]) => fileUrl(orgId, id, variant),
-    };
-  }, [orgId]);
+    }),
+    [orgId],
+  );
 }
 
 export function errorText(t: TFn, err: unknown, labels?: Record<string, string>) {

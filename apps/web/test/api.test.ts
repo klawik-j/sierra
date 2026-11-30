@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import { api, ApiError, fileUrl } from "../src/lib/api";
+import { api, ApiError, client, fileUrl, orgClient, rootApi } from "../src/lib/api";
 
 type FetchArgs = Parameters<typeof fetch>;
 
@@ -170,4 +170,47 @@ describe("fileUrl", () => {
       assert.equal(fileUrl("org1", "f1", variant), `/api/o/org1/files/f1/${variant}`);
     });
   }
+});
+
+describe("typed clients", () => {
+  const sent = () => ({ url: calls[0]!.input, method: calls[0]!.init?.method, body: calls[0]!.init?.body });
+
+  test("a farm's endpoint is called under /api/o/<orgId>, with the path parameters filled in", async () => {
+    stubFetch(() => json({ id: "c1" }));
+    assert.deepEqual(await orgClient("org1").post("/tickets/:id/comments", { id: "t1" }, { body: "Done" }), { id: "c1" });
+    assert.deepEqual(sent(), { url: "/api/o/org1/tickets/t1/comments", method: "POST", body: '{"body":"Done"}' });
+  });
+
+  test("an endpoint outside a farm is called by its whole path", async () => {
+    stubFetch(() => json({ ok: true }));
+    await rootApi.patch("/api/o/:orgId", { orgId: "org1" }, { name: "Alpha Farm" });
+    assert.deepEqual(sent(), { url: "/api/o/org1", method: "PATCH", body: '{"name":"Alpha Farm"}' });
+  });
+
+  test("GET sends the query in the address and no body", async () => {
+    stubFetch(() => json({ days: [], ticketTime: [], absences: [] }));
+    await orgClient("org1").get("/worktime", { from: "2026-01-01", to: "2026-01-31" });
+    assert.deepEqual(sent(), { url: "/api/o/org1/worktime?from=2026-01-01&to=2026-01-31", method: "GET", body: undefined });
+  });
+
+  test("DELETE sends the query in the address, and neither a body nor a content type", async () => {
+    stubFetch(() => json({ removed: 3 }));
+    assert.deepEqual(await orgClient("org1").del("/absences", { userId: "u1", from: "2026-01-01", to: "2026-01-05" }), { removed: 3 });
+    assert.deepEqual(calls[0]!.init, { method: "DELETE", credentials: "same-origin", headers: { "x-requested-with": "sierra" }, body: undefined });
+    assert.equal(calls[0]!.input, "/api/o/org1/absences?userId=u1&from=2026-01-01&to=2026-01-05");
+  });
+
+  for (const method of ["post", "patch", "put"] as const) {
+    test(`${method} without a body still sends an empty JSON object, which the server expects`, async () => {
+      stubFetch(() => json({ ok: true }));
+      // A table of its own: no real route is reachable by all three methods.
+      await client<{ "POST /x": { res: unknown }; "PATCH /x": { res: unknown }; "PUT /x": { res: unknown } }>("/api")[method]("/x");
+      assert.deepEqual(sent(), { url: "/api/x", method: method.toUpperCase(), body: "{}" });
+    });
+  }
+
+  test("a failed call rejects with the server's error", async () => {
+    stubFetch(() => json({ error: "forbidden", message: "Not allowed" }, { status: 403 }));
+    assert.deepEqual(summary(await apiErrorOf(orgClient("org1").del("/tickets/:id", { id: "t1" }))), { status: 403, code: "forbidden", message: "Not allowed", issues: [] });
+  });
 });

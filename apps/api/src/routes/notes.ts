@@ -11,6 +11,7 @@ import { loadTicket } from "../lib/tickets.js";
 import { assertAssetIds } from "./assets.js";
 import { assertContactIds } from "./contacts.js";
 import { fileDto, removeOwnerFiles } from "./files.js";
+import { orgRoute } from "../lib/route.js";
 
 type Params = { orgId: string; id: string };
 
@@ -35,7 +36,7 @@ async function assertLinks(req: FastifyRequest, links: { ticketId?: string | nul
 }
 
 export async function noteRoutes(app: FastifyInstance) {
-  app.get<{ Params: Params }>("/api/o/:orgId/notes", async (req): Promise<NoteDto[]> => {
+  orgRoute(app, "GET /notes", async (req) => {
     const rows = await db.select().from(notes).where(visibleTo(req)).orderBy(desc(notes.updatedAt));
     const fileRows = rows.length
       ? await db
@@ -59,7 +60,7 @@ export async function noteRoutes(app: FastifyInstance) {
     }));
   });
 
-  app.post<{ Params: Params }>("/api/o/:orgId/notes", async (req) => {
+  orgRoute(app, "POST /notes", async (req) => {
     const body = noteInput.parse(req.body);
     await assertLinks(req, body);
     const id = randomUUID();
@@ -67,7 +68,7 @@ export async function noteRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/notes/:id", async (req) => {
+  orgRoute(app, "PATCH /notes/:id", async (req) => {
     const row = await findOwnNote(req, req.params.id);
     const patch = pickPresent(noteInput.partial().parse(req.body), req.body);
     await assertLinks(req, patch);
@@ -78,7 +79,7 @@ export async function noteRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/notes/:id", async (req) => {
+  orgRoute(app, "DELETE /notes/:id", async (req) => {
     const row = await findOwnNote(req, req.params.id);
     await db.delete(notes).where(and(eq(notes.id, row.id), eq(notes.orgId, req.org.id)));
     await removeOwnerFiles(req.org.id, "note", row.id);
@@ -89,7 +90,7 @@ export async function noteRoutes(app: FastifyInstance) {
    * Turns a note into a ticket: the text becomes the description and its photos move over.
    * A note that already has a ticket answers with that ticket; a deleted ticket does not count, since nobody can open it.
    */
-  app.post<{ Params: Params }>("/api/o/:orgId/notes/:id/convert", async (req) => {
+  orgRoute(app, "POST /notes/:id/convert", async (req) => {
     requireCap(req, "tickets.create");
     const orgId = req.org.id;
     const { id: noteId } = await findOwnNote(req, req.params.id);

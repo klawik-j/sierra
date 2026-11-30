@@ -20,6 +20,7 @@ import { logActivity } from "../lib/activity.js";
 import { allowed, pickPresent, requireCap } from "../lib/context.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { fileDto } from "./files.js";
+import { orgRoute } from "../lib/route.js";
 
 type Params = { orgId: string; id: string };
 type AssetRow = typeof assets.$inferSelect;
@@ -74,7 +75,7 @@ function assertType(kind: AssetKind, type: string) {
 }
 
 export async function assetRoutes(app: FastifyInstance) {
-  app.get<{ Params: Params }>("/api/o/:orgId/assets", async (req): Promise<AssetDto[]> => {
+  orgRoute(app, "GET /assets", async (req) => {
     const [rows, latest] = await Promise.all([
       db
         .select()
@@ -86,7 +87,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return rows.map((r) => toDto(r, latest));
   });
 
-  app.get<{ Params: Params }>("/api/o/:orgId/assets/:id", async (req): Promise<AssetDetailDto> => {
+  orgRoute(app, "GET /assets/:id", async (req) => {
     const orgId = req.org.id;
     const row = await findAsset(orgId, req.params.id);
     const [latest, fileRows, readings, links] = await Promise.all([
@@ -116,7 +117,7 @@ export async function assetRoutes(app: FastifyInstance) {
     };
   });
 
-  app.post<{ Params: Params }>("/api/o/:orgId/assets", async (req) => {
+  orgRoute(app, "POST /assets", async (req) => {
     requireCap(req, "assets.manage");
     const body = assetInput.parse(req.body);
     assertType(body.kind, body.type);
@@ -129,7 +130,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/assets/:id", async (req) => {
+  orgRoute(app, "PATCH /assets/:id", async (req) => {
     requireCap(req, "assets.manage");
     const orgId = req.org.id;
     const row = await findAsset(orgId, req.params.id);
@@ -154,7 +155,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/assets/:id", async (req) => {
+  orgRoute(app, "DELETE /assets/:id", async (req) => {
     requireCap(req, "assets.manage");
     const row = await findAsset(req.org.id, req.params.id);
     await db
@@ -164,14 +165,14 @@ export async function assetRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.post<{ Params: Params; Body: { fileId?: string } }>("/api/o/:orgId/assets/:id/cover", async (req) => {
+  orgRoute(app, "POST /assets/:id/cover", async (req) => {
     requireCap(req, "assets.manage");
     const orgId = req.org.id;
     const row = await findAsset(orgId, req.params.id);
     const [file] = await db
       .select({ id: files.id })
       .from(files)
-      .where(and(eq(files.orgId, orgId), eq(files.ownerType, "asset"), eq(files.ownerId, row.id), eq(files.id, String(req.body?.fileId))));
+      .where(and(eq(files.orgId, orgId), eq(files.ownerType, "asset"), eq(files.ownerId, row.id), eq(files.id, String((req.body as { fileId?: unknown } | null)?.fileId))));
     if (!file) throw notFound("File");
     await db
       .update(assets)
@@ -181,7 +182,7 @@ export async function assetRoutes(app: FastifyInstance) {
   });
 
   // Reading the hour meter is everyday field work, so every member may record it.
-  app.post<{ Params: Params }>("/api/o/:orgId/assets/:id/readings", async (req) => {
+  orgRoute(app, "POST /assets/:id/readings", async (req) => {
     const row = await findAsset(req.org.id, req.params.id);
     const body = meterReadingInput.parse(req.body);
     const id = randomUUID();
@@ -189,7 +190,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.delete<{ Params: Params & { readingId: string } }>("/api/o/:orgId/assets/:id/readings/:readingId", async (req) => {
+  orgRoute(app, "DELETE /assets/:id/readings/:readingId", async (req) => {
     const orgId = req.org.id;
     const [reading] = await db
       .select()
@@ -201,7 +202,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.put<{ Params: Params & { contactId: string } }>("/api/o/:orgId/assets/:id/contacts/:contactId", async (req) => {
+  orgRoute(app, "PUT /assets/:id/contacts/:contactId", async (req) => {
     requireCap(req, "assets.manage");
     const orgId = req.org.id;
     const row = await findAsset(orgId, req.params.id);
@@ -218,7 +219,7 @@ export async function assetRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params & { contactId: string } }>("/api/o/:orgId/assets/:id/contacts/:contactId", async (req) => {
+  orgRoute(app, "DELETE /assets/:id/contacts/:contactId", async (req) => {
     requireCap(req, "assets.manage");
     await db.delete(assetContacts).where(and(eq(assetContacts.orgId, req.org.id), eq(assetContacts.assetId, req.params.id), eq(assetContacts.contactId, req.params.contactId)));
     return { ok: true };

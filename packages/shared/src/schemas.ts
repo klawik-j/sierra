@@ -149,12 +149,31 @@ export const contactInput = z.object({
 
 export const fileUpdateInput = z.object({ tag: z.enum(fileTags), caption: opt(300) });
 
+/** What a client sends: the shape each schema accepts, before defaults and trimming are applied. */
 export type RegisterInput = z.input<typeof registerInput>;
+export type LoginInput = z.input<typeof loginInput>;
+export type ProfileInput = z.input<typeof profileInput>;
+export type PasswordInput = z.input<typeof passwordInput>;
 export type OrgInput = z.input<typeof orgInput>;
+export type OrgCreateInput = z.input<typeof orgCreateInput>;
 export type MemberCreateInput = z.input<typeof memberCreateInput>;
+export type MemberPasswordInput = z.input<typeof memberPasswordInput>;
+export type MemberUpdateInput = z.input<typeof memberUpdateInput>;
+export type InvitationInput = z.input<typeof invitationInput>;
+export type AcceptInviteInput = z.input<typeof acceptInviteInput>;
+export type CategoryInput = z.input<typeof categoryInput>;
 export type AssetInput = z.input<typeof assetInput>;
 export type AssetDetails = z.output<typeof assetDetailsInput>;
+export type MeterReadingInput = z.input<typeof meterReadingInput>;
+export type AssetContactInput = z.input<typeof assetContactInput>;
 export type TicketInput = z.input<typeof ticketInput>;
 export type TicketCreateInput = z.input<typeof ticketCreateInput>;
+export type CommentInput = z.input<typeof commentInput>;
+export type ChecklistItemInput = z.input<typeof checklistItemInput>;
+export type ChecklistItemUpdate = z.input<typeof checklistItemUpdate>;
+export type TimeLogInput = z.input<typeof timeLogInput>;
+export type WorkDayInput = z.input<typeof workDayInput>;
+export type AbsenceInput = z.input<typeof absenceInput>;
 export type NoteInput = z.input<typeof noteInput>;
 export type ContactInput = z.input<typeof contactInput>;
+export type FileUpdateInput = z.input<typeof fileUpdateInput>;

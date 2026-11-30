@@ -45,14 +45,14 @@ export function ContactForm({ contact, onClose }: { contact?: ContactDto; onClos
   const submit = async () => {
     if (!form.check(f.name.trim() ? {} : { name: t("invalid.required") })) return;
     setBusy(true);
-    const ok = contact ? await act(() => orgApi.patch(`/contacts/${contact.id}`, f), t("common.saved"), form) : await act(() => orgApi.post("/contacts", f), t("common.saved"), form);
+    const ok = contact ? await act(() => orgApi.patch("/contacts/:id", { id: contact.id }, f), t("common.saved"), form) : await act(() => orgApi.post("/contacts", f), t("common.saved"), form);
     setBusy(false);
     if (ok) onClose();
   };
 
   const remove = async () => {
     if (!contact || !(await confirm({ title: t("contacts.deleteTitle"), message: contact.name, confirmLabel: t("common.delete"), danger: true }))) return;
-    if (await act(() => orgApi.del(`/contacts/${contact.id}`))) onClose();
+    if (await act(() => orgApi.del("/contacts/:id", { id: contact.id }))) onClose();
   };
 
   return (

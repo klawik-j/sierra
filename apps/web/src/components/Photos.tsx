@@ -123,7 +123,7 @@ export function Lightbox({ files, index, onIndex, canEdit, tags, extraAction }: 
 
   const remove = async () => {
     if (!(await confirm({ title: t("photos.deleteTitle"), message: t("photos.deleteText"), confirmLabel: t("common.delete"), danger: true }))) return;
-    await act(() => orgApi.del(`/files/${file.id}`));
+    await act(() => orgApi.del("/files/:id", { id: file.id }));
     if (files.length <= 1) close();
     else onIndex(Math.min(index, files.length - 2));
   };
@@ -188,7 +188,7 @@ export function Lightbox({ files, index, onIndex, canEdit, tags, extraAction }: 
                 type="button"
                 role="radio"
                 aria-checked={file.tag === tag}
-                onClick={() => file.tag !== tag && act(() => orgApi.patch(`/files/${file.id}`, { tag }))}
+                onClick={() => file.tag !== tag && act(() => orgApi.patch("/files/:id", { id: file.id }, { tag }))}
                 className={cx("min-h-10 rounded-full px-4 text-sm font-bold", file.tag === tag ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25")}
               >
                 {t(`photos.tag.${tag as "before" | "after" | "other"}`)}
@@ -221,7 +221,7 @@ export function DocumentList({ files, canEdit }: { files: FileDto[]; canEdit: bo
             <IconButton
               label={t("common.delete")}
               onClick={async () => {
-                if (await confirm({ title: t("photos.deleteFileTitle"), message: f.name, confirmLabel: t("common.delete"), danger: true })) await act(() => orgApi.del(`/files/${f.id}`));
+                if (await confirm({ title: t("photos.deleteFileTitle"), message: f.name, confirmLabel: t("common.delete"), danger: true })) await act(() => orgApi.del("/files/:id", { id: f.id }));
               }}
             >
               <Trash2 size={18} aria-hidden />

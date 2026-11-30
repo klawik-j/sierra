@@ -12,6 +12,7 @@ Imported as `@sierra/shared` by both apps, straight from source (no build step).
 | `permissions.ts` | `capabilities`, `can()`, `OrgSettings`, ticket access helpers, `manageableRoles()`, `canEditWorkDay()` |
 | `schemas.ts` | zod schemas for every request body; `isCalendarDay()` |
 | `types.ts` | Response shapes (`*Dto`), `ValidationIssue`, `ApiErrorBody` |
+| `contract.ts` | `RootRoutes` and `OrgRoutes`: every JSON endpoint keyed `"METHOD /path/:param"` with its `body`, `query` and `res`; the types derived from them; `resolveRoute()` |
 
 ## API (`apps/api/src`)
 
@@ -45,6 +46,8 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 ### Route conventions
 
 - One file per area in `routes/`, exporting `async function xRoutes(app)`, registered in `app.ts`.
+- An endpoint is registered from its key in the contract: `orgRoute(app, "POST /tickets/:id/comments", async (req) => ...)` for `/api/o/:orgId/...`, `rootRoute(app, "POST /api/auth/login", ...)` for the rest (`lib/route.ts`). The key gives the handler its typed `req.params` and `req.query`, and the handler must return what the contract's `res` says. Route options such as a rate limit go between the key and the handler. Only the file download (`GET /files/:id/:variant`, binary) is registered with `app.get` directly.
+- `req.body` is `unknown` until it is parsed; `req.query` values are optional strings whatever the contract promises, so validate them.
 - Parse the body with the shared schema: `ticketInput.parse(req.body)`. A `ZodError` becomes 400 `validation` with an `issues` array naming each rejected field.
 - PATCH uses `pickPresent(schema.partial().parse(req.body), req.body)`. The schemas turn a missing optional field into `null` or a default, so without `pickPresent` a partial update would wipe fields the client never sent.
 - Answers: create returns `{ id }`, update and delete return `{ ok: true }`, lists return an array of DTOs. There is no pagination; lists return everything the caller may see.
@@ -83,18 +86,18 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 ### Data flow
 
 - `lib/org.tsx`: `useOrg()` gives the current farm: `orgId`, `org`, `role`, `user`, `members`, `activeMembers`, `categories`, `can(capability)`, `actor`, `member(id)`, `category(id)`, `switchOrg()`. It is loaded once from `GET /bootstrap`.
-- `lib/queries.ts`: `useOrgQuery(key, path)` reads `/api/o/<orgId><path>` under the query key `["org", orgId, ...key]`. Named hooks (`useTickets`, `useAssets`, `useWorkTime`, ...) wrap it.
-- `useOrgApi()` gives `get`, `post`, `patch`, `put`, `del`, `upload` and `fileUrl` bound to the current farm.
+- `lib/queries.ts`: `useOrgQuery(path, args)` reads a GET endpoint of the contract, such as `useOrgQuery("/tickets/:id", [{ id }])`, under the query key `["org", orgId, path, ...args]`. Named hooks (`useTickets`, `useAssets`, `useWorkTime`, ...) wrap it.
+- `useOrgApi()` gives `get`, `post`, `patch`, `put`, `del`, `upload` and `fileUrl` bound to the current farm. A call names the path as the contract writes it, then the path parameters, then the body (or the query, for GET and DELETE): `orgApi.post("/tickets/:id/comments", { id }, { body: text })`, `orgApi.del("/absences", { userId, from, to })`. Endpoints outside a farm go through `rootApi` the same way. The compiler rejects a path, parameter or field the contract does not have.
 - `useAct()` wraps a mutation: `await act(() => orgApi.post(...), okMessage?, form?)`. It invalidates every query of the farm, shows a toast on failure (and on success when a message is given), marks rejected form fields, and resolves to `undefined` on failure. Use it for every write instead of hand-written cache updates.
-- `lib/api.ts`: `api()` adds the CSRF header and throws `ApiError(status, code, message, issues)`.
+- `lib/api.ts`: `api()` is the transport under those clients: it adds the CSRF header and throws `ApiError(status, code, message, issues)`. Do not call it with a hand-written path.
 
 Screens that open dialogs, the ticket drawer, forms, translation and styling are described in [platform/web-app-shell.md](platform/web-app-shell.md).
 
 ## Adding a feature: checklist
 
-1. `packages/shared`: enum values, input schema, DTO, and a capability in `permissions.ts` if the feature has its own permission.
+1. `packages/shared`: enum values, input schema (and its `z.input` type), DTO, the endpoints in `contract.ts`, and a capability in `permissions.ts` if the feature has its own permission.
 2. `apps/api/src/db/schema.ts`: table with `orgId()`, then `npm run db:generate`.
-3. `apps/api/src/routes/<area>.ts`: handlers that check the capability, validate references against the farm and filter on `req.org.id`. Register the plugin in `app.ts`.
+3. `apps/api/src/routes/<area>.ts`: handlers registered with `orgRoute` that check the capability, validate references against the farm and filter on `req.org.id`. Register the plugin in `app.ts`.
 4. `apps/api/test/`: the happy path, a permission failure and a cross-farm attempt, in the file of that area or a new one.
 5. `apps/web/src/lib/queries.ts`: a query hook.
 6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `components/Layout.tsx` (and `pages/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/forms.tsx`.

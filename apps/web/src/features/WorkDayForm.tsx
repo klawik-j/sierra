@@ -116,7 +116,7 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
     if (!hours.trim()) return void form.check({ minutes: t("invalid.required") });
     if (minutes === null || minutes < 1 || minutes > DAY_MINUTES) return void form.check({ minutes: t("worktime.invalidHours") });
     setBusy(true);
-    const ok = await act(() => orgApi.put(`/worktime/${userId}/${date}`, { kind: "work", minutes, note }), t("worktime.saved"), form);
+    const ok = await act(() => orgApi.put("/worktime/:userId/:date", { userId, date }, { kind: "work", minutes, note }), t("worktime.saved"), form);
     setBusy(false);
     if (ok) onClose();
   };
@@ -129,11 +129,11 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
     setBusy(true);
     const result = await act(async (): Promise<AbsenceResultDto> => {
       // A single day is set explicitly (it may replace recorded hours); a range leaves worked days alone.
-      const res = date === to ? ((await orgApi.put(`/worktime/${userId}/${date}`, { kind: leaveKind, note })), { saved: [date], skipped: [] }) : await orgApi.post<AbsenceResultDto>("/absences", { userId, kind: leaveKind, from: date, to, weekdaysOnly, note });
+      const res = date === to ? ((await orgApi.put("/worktime/:userId/:date", { userId, date }, { kind: leaveKind, note })), { saved: [date], skipped: [] }) : await orgApi.post("/absences", { userId, kind: leaveKind, from: date, to, weekdaysOnly, note });
       // Editing an existing period: whatever now falls outside the new dates is cancelled.
       if (orig) {
-        if (orig.from < date) await orgApi.del(`/absences?userId=${userId}&from=${orig.from}&to=${shiftDay(date, -1) < orig.to ? shiftDay(date, -1) : orig.to}`);
-        if (orig.to > to) await orgApi.del(`/absences?userId=${userId}&from=${shiftDay(to, 1) > orig.from ? shiftDay(to, 1) : orig.from}&to=${orig.to}`);
+        if (orig.from < date) await orgApi.del("/absences", { userId, from: orig.from, to: shiftDay(date, -1) < orig.to ? shiftDay(date, -1) : orig.to });
+        if (orig.to > to) await orgApi.del("/absences", { userId, from: shiftDay(to, 1) > orig.from ? shiftDay(to, 1) : orig.from, to: orig.to });
       }
       return res;
     }, undefined, form);
@@ -152,11 +152,11 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
   const remove = async () => {
     if (orig) {
       if (!(await confirm({ title: t("absence.deleteTitle"), message: t("absence.deleteText", { range: fmt.range(orig.from, orig.to) }), confirmLabel: t("common.delete"), danger: true }))) return;
-      if (await act(() => orgApi.del(`/absences?userId=${userId}&from=${orig.from}&to=${orig.to}`))) onClose();
+      if (await act(() => orgApi.del("/absences", { userId, from: orig.from, to: orig.to }))) onClose();
       return;
     }
     if (!(await confirm({ title: t("worktime.deleteTitle"), message: t("worktime.deleteText", { date: fmt.day(date) }), confirmLabel: t("common.delete"), danger: true }))) return;
-    if (await act(() => orgApi.del(`/worktime/${userId}/${date}`))) onClose();
+    if (await act(() => orgApi.del("/worktime/:userId/:date", { userId, date }))) onClose();
   };
 
   // ---- time on a ticket (own day only: ticket time is always logged as the person doing the work)
@@ -174,7 +174,7 @@ export function WorkDayForm({ userId: forUser, date: initialDate, dayKind, onClo
   const ticketMin = parseHours(ticketHours);
   const addTicketTime = async () => {
     if (!picked || !ticketMin) return;
-    if (await act(() => orgApi.post(`/tickets/${picked.id}/time`, { minutes: ticketMin, date }))) {
+    if (await act(() => orgApi.post("/tickets/:id/time", { id: picked.id }, { minutes: ticketMin, date }))) {
       setTicketId(null);
       setTicketHours("");
     }

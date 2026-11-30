@@ -87,9 +87,9 @@ export function TicketForm({ ticket, preset, onClose }: Props) {
       // Send only what changed: keeps the history meaningful and respects per-field permissions.
       const before: Record<string, unknown> = { ...ticket, description: ticket.description ?? "" };
       const changed = Object.fromEntries(Object.entries({ ...body, description: body.description.trim() }).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
-      result = Object.keys(changed).length ? await act(() => orgApi.patch(`/tickets/${ticket.id}`, changed), t("common.saved"), form) : true;
+      result = Object.keys(changed).length ? await act(() => orgApi.patch("/tickets/:id", { id: ticket.id }, changed), t("common.saved"), form) : true;
     } else {
-      result = await act(() => orgApi.post<{ id: string; key: string }>("/tickets", body), undefined, form);
+      result = await act(() => orgApi.post("/tickets", body), undefined, form);
     }
     if (!result) setMore(true);
     setBusy(false);

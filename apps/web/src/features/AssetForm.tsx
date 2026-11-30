@@ -80,7 +80,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
         : { address: f.address, areaM2: num(f.areaM2), year: num(f.year) },
     };
     setBusy(true);
-    const result = asset ? await act(() => orgApi.patch(`/assets/${asset.id}`, body), t("common.saved"), form) : await act(() => orgApi.post("/assets", body), undefined, form);
+    const result = asset ? await act(() => orgApi.patch("/assets/:id", { id: asset.id }, body), t("common.saved"), form) : await act(() => orgApi.post("/assets", body), undefined, form);
     setBusy(false);
     if (!result) return;
     onClose();

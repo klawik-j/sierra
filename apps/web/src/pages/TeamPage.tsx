@@ -155,7 +155,7 @@ function InviteRow({ invitation }: { invitation: InvitationDto }) {
           {invitation.email ? `${invitation.email} · ` : ""}
           {t("team.inviteExpires", { date: fmt.day(invitation.expiresAt) })}
         </span>
-        <IconButton label={t("team.revoke")} className="size-9" onClick={() => act(() => orgApi.del(`/invitations/${invitation.id}`))}>
+        <IconButton label={t("team.revoke")} className="size-9" onClick={() => act(() => orgApi.del("/invitations/:id", { id: invitation.id }))}>
           <Trash2 size={17} aria-hidden />
         </IconButton>
       </div>
@@ -188,7 +188,7 @@ function Invite({ roles, onClose }: { roles: readonly Role[]; onClose: () => voi
   const [token, setToken] = useState<string | null>(null);
   const create = async () => {
     setBusy(true);
-    const res = await act(() => orgApi.post<{ token: string }>("/invitations", { role }));
+    const res = await act(() => orgApi.post("/invitations", { role }));
     setBusy(false);
     if (res) setToken(res.token);
   };
@@ -292,16 +292,16 @@ function ManageMember({ member, roles, onClose }: { member: MemberDto; roles: re
   const { user } = useOrg();
   const [role, setRole] = useState(member.role);
   const [password, setPassword] = useState("");
-  const path = `/members/${member.userId}`;
+  const ref = { id: member.userId };
   const resetPassword = async () => {
-    if (await act(() => orgApi.post(`${path}/password`, { password }), t("team.passwordSet"))) setPassword("");
+    if (await act(() => orgApi.post("/members/:id/password", ref, { password }), t("team.passwordSet"))) setPassword("");
   };
   const save = async () => {
-    if (role === member.role || (await act(() => orgApi.patch(path, { role }), t("common.saved")))) onClose();
+    if (role === member.role || (await act(() => orgApi.patch("/members/:id", ref, { role }), t("common.saved")))) onClose();
   };
   const setActive = async (active: boolean) => {
     if (!active && !(await confirm({ title: t("team.deactivateTitle"), message: t("team.deactivateText", { name: member.name }), confirmLabel: t("team.deactivate"), danger: true }))) return;
-    if (await act(() => orgApi.patch(path, { active }))) onClose();
+    if (await act(() => orgApi.patch("/members/:id", ref, { active }))) onClose();
   };
   return (
     <Modal

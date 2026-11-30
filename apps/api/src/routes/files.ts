@@ -11,6 +11,7 @@ import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
 import { storage } from "../lib/storage.js";
 import { loadTicket, touchTicket } from "../lib/tickets.js";
 import { findAsset } from "./assets.js";
+import { orgRoute } from "../lib/route.js";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 // No SVG/HTML: uploads are served from the app's origin.
@@ -89,7 +90,7 @@ async function findFile(req: FastifyRequest, id: string) {
 }
 
 export async function fileRoutes(app: FastifyInstance) {
-  app.post<{ Params: Params }>("/api/o/:orgId/files", async (req) => {
+  orgRoute(app, "POST /files", async (req) => {
     const orgId = req.org.id;
     const part = await req.file();
     if (!part) throw badRequest("validation", "file: missing");
@@ -172,7 +173,7 @@ export async function fileRoutes(app: FastifyInstance) {
     return reply.send(body);
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/files/:id", async (req) => {
+  orgRoute(app, "PATCH /files/:id", async (req) => {
     const row = await findFile(req, req.params.id);
     await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, true);
     const patch = pickPresent(fileUpdateInput.partial().parse(req.body), req.body);
@@ -185,7 +186,7 @@ export async function fileRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/files/:id", async (req) => {
+  orgRoute(app, "DELETE /files/:id", async (req) => {
     const orgId = req.org.id;
     const row = await findFile(req, req.params.id);
     await checkOwnerAccess(req, row.ownerType as FileOwnerType, row.ownerId, true);

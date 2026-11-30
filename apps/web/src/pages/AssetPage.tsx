@@ -74,7 +74,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
 
   const remove = async () => {
     if (!(await confirm({ title: t("assets.deleteTitle"), message: t("assets.deleteText", { name: asset.name }), confirmLabel: t("common.delete"), danger: true }))) return;
-    if (await act(() => orgApi.del(`/assets/${asset.id}`))) navigate(listPath, { replace: true });
+    if (await act(() => orgApi.del("/assets/:id", { id: asset.id }))) navigate(listPath, { replace: true });
   };
 
   return (
@@ -148,7 +148,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
               owner={owner}
               canEdit={manage}
               coverId={asset.coverFileId}
-              onSetCover={(fileId) => act(() => orgApi.post(`/assets/${asset.id}/cover`, { fileId }), t("common.saved"))}
+              onSetCover={(fileId) => act(() => orgApi.post("/assets/:id/cover", { id: asset.id }, { fileId }), t("common.saved"))}
               columns="grid-cols-3 sm:grid-cols-4 xl:grid-cols-5"
             />
             {!manage && !asset.files.some((f) => f.isImage) && <p className="text-sm text-muted">{t("photos.none")}</p>}
@@ -213,7 +213,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
                 {manage && (
                   <div className="col-span-2">
                     <Field label={t("assets.status")}>
-                      <Select value={asset.status} onChange={(e) => act(() => orgApi.patch(`/assets/${asset.id}`, { status: e.target.value as AssetStatus }))}>
+                      <Select value={asset.status} onChange={(e) => act(() => orgApi.patch("/assets/:id", { id: asset.id }, { status: e.target.value as AssetStatus }))}>
                         {assetStatuses.map((s) => (
                           <option key={s} value={s}>
                             {t(`assetStatus.${s}`)}
@@ -269,7 +269,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
                         <p className="text-sm text-muted">{[link.role, contact!.company].filter(Boolean).join(" · ") || t(`contactCat.${contact!.category}`)}</p>
                       </div>
                       {manage && (
-                        <IconButton label={t("assets.unlinkContact")} className="-mr-1.5 -mt-1.5 size-9" onClick={() => act(() => orgApi.del(`/assets/${asset.id}/contacts/${link.contactId}`))}>
+                        <IconButton label={t("assets.unlinkContact")} className="-mr-1.5 -mt-1.5 size-9" onClick={() => act(() => orgApi.del("/assets/:id/contacts/:contactId", { id: asset.id, contactId: link.contactId }))}>
                           <X size={16} aria-hidden />
                         </IconButton>
                       )}
@@ -306,7 +306,7 @@ function Readings({ asset }: { asset: AssetDetailDto }) {
 
   const save = async () => {
     if (!valid) return;
-    if (await act(() => orgApi.post(`/assets/${asset.id}/readings`, { kind, value: parsed, recordedAt: date }))) {
+    if (await act(() => orgApi.post("/assets/:id/readings", { id: asset.id }, { kind, value: parsed, recordedAt: date }))) {
       setValue("");
       setAdding(false);
     }
@@ -383,7 +383,7 @@ function Readings({ asset }: { asset: AssetDetailDto }) {
                     {fmt.day(r.recordedAt)} · {member(r.recordedBy)?.name ?? "—"}
                   </span>
                   {r.recordedBy === user.id || can("assets.manage") ? (
-                    <IconButton label={t("common.delete")} className="size-9" onClick={() => act(() => orgApi.del(`/assets/${asset.id}/readings/${r.id}`))}>
+                    <IconButton label={t("common.delete")} className="size-9" onClick={() => act(() => orgApi.del("/assets/:id/readings/:readingId", { id: asset.id, readingId: r.id }))}>
                       <X size={15} aria-hidden />
                     </IconButton>
                   ) : (
@@ -409,7 +409,7 @@ function LinkContact({ assetId, linked, onClose }: { assetId: string; linked: st
   const [role, setRole] = useState("");
   const save = async () => {
     if (!contactId) return;
-    if (await act(() => orgApi.put(`/assets/${assetId}/contacts/${contactId}`, { role }))) onClose();
+    if (await act(() => orgApi.put("/assets/:id/contacts/:contactId", { id: assetId, contactId }, { role }))) onClose();
   };
   return (
     <Modal

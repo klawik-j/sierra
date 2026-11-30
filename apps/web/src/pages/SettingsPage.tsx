@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { locales, type CategoryDto, type Locale } from "@sierra/shared";
 import { RoleBadge } from "../components/domain";
 import { Button, Card, cx, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle, useConfirm } from "../components/ui";
-import { api } from "../lib/api";
+import { rootApi } from "../lib/api";
 import { useLocale, useT } from "../lib/i18n";
 import { useOrg } from "../lib/org";
 import { errorText, useAct, useOrgApi } from "../lib/queries";
@@ -24,7 +24,7 @@ function Panel({ title, text, children }: { title: string; text?: string; childr
 }
 
 export async function logout() {
-  await api("/api/auth/logout", { method: "POST", json: {} }).catch(() => undefined);
+  await rootApi.post("/api/auth/logout").catch(() => undefined);
   window.location.assign("/login");
 }
 
@@ -62,7 +62,7 @@ function Profile() {
   const save = async () => {
     setBusy(true);
     try {
-      await api("/api/me", { method: "PATCH", json: f });
+      await rootApi.patch("/api/me", f);
       setLocale(f.locale);
       await qc.invalidateQueries();
       toast.push(t("common.saved"));
@@ -133,7 +133,7 @@ function Password() {
   const save = async () => {
     setBusy(true);
     try {
-      await api("/api/me/password", { method: "POST", json: f });
+      await rootApi.post("/api/me/password", f);
       setF({ current: "", next: "" });
       toast.push(t("settings.passwordChanged"));
     } catch (err) {
@@ -177,7 +177,7 @@ function Farm() {
   const save = async () => {
     setBusy(true);
     await act(async () => {
-      await api(`/api/o/${orgId}`, { method: "PATCH", json: f });
+      await rootApi.patch("/api/o/:orgId", { orgId }, f);
       await qc.invalidateQueries({ queryKey: ["me"] });
     }, t("common.saved"));
     setBusy(false);
@@ -276,9 +276,9 @@ function CategoryRow({ category }: { category: CategoryDto }) {
   const [name, setName] = useState(category.name);
   const [color, setColor] = useState(category.color);
   const dirty = name.trim() !== category.name || color !== category.color;
-  const save = () => act(() => orgApi.patch(`/categories/${category.id}`, { name, color }));
+  const save = () => act(() => orgApi.patch("/categories/:id", { id: category.id }, { name, color }));
   const remove = async () => {
-    if (await confirm({ title: t("settings.deleteCategoryTitle"), message: t("settings.deleteCategoryText", { name: category.name }), confirmLabel: t("common.delete"), danger: true })) await act(() => orgApi.del(`/categories/${category.id}`));
+    if (await confirm({ title: t("settings.deleteCategoryTitle"), message: t("settings.deleteCategoryText", { name: category.name }), confirmLabel: t("common.delete"), danger: true })) await act(() => orgApi.del("/categories/:id", { id: category.id }));
   };
   return (
     <li className="flex items-center gap-2">
@@ -308,7 +308,7 @@ function Farms() {
     if (!name.trim()) return;
     setBusy(true);
     try {
-      const { id } = await api<{ id: string }>("/api/orgs", { method: "POST", json: { name } });
+      const { id } = await rootApi.post("/api/orgs", { name });
       await qc.invalidateQueries({ queryKey: ["me"] });
       setName("");
       switchOrg(id);

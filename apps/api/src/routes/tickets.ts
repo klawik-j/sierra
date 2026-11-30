@@ -42,6 +42,7 @@ import { assertAssetIds } from "./assets.js";
 import { assertContactIds } from "./contacts.js";
 import { fileDto } from "./files.js";
 import { activeMemberIds } from "./orgs.js";
+import { orgRoute } from "../lib/route.js";
 
 type Params = { orgId: string; id: string };
 type SubParams = Params & { subId: string };
@@ -170,7 +171,7 @@ async function visibleTicketIds(req: FastifyRequest): Promise<Set<string> | null
 }
 
 export async function ticketRoutes(app: FastifyInstance) {
-  app.get<{ Params: Params }>("/api/o/:orgId/tickets", async (req): Promise<TicketDto[]> => {
+  orgRoute(app, "GET /tickets", async (req) => {
     const rows = await db
       .select()
       .from(tickets)
@@ -181,7 +182,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return dtos.filter((t) => canViewTicket(actor, t));
   });
 
-  app.get<{ Params: Params }>("/api/o/:orgId/tickets/:id", async (req): Promise<TicketDetailDto> => {
+  orgRoute(app, "GET /tickets/:id", async (req) => {
     const orgId = req.org.id;
     const { row } = await loadTicket(req, req.params.id);
     const [[dto], checklist, commentRows, logRows, fileRows, activityRows] = await Promise.all([
@@ -224,7 +225,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     };
   });
 
-  app.post<{ Params: Params }>("/api/o/:orgId/tickets", async (req) => {
+  orgRoute(app, "POST /tickets", async (req) => {
     requireCap(req, "tickets.create");
     const orgId = req.org.id;
     const actorId = req.user.id;
@@ -252,7 +253,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { id, key: `${req.org.ticketPrefix}-${number}` };
   });
 
-  app.patch<{ Params: Params }>("/api/o/:orgId/tickets/:id", async (req) => {
+  orgRoute(app, "PATCH /tickets/:id", async (req) => {
     const orgId = req.org.id;
     const actorId = req.user.id;
     const actor = actorOf(req);
@@ -320,7 +321,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: Params }>("/api/o/:orgId/tickets/:id", async (req) => {
+  orgRoute(app, "DELETE /tickets/:id", async (req) => {
     requireCap(req, "tickets.delete");
     const { row, label } = await loadTicket(req, req.params.id);
     await db.transaction(async (tx) => {
@@ -335,7 +336,7 @@ export async function ticketRoutes(app: FastifyInstance) {
 
   // ---- Comments ---------------------------------------------------------
 
-  app.post<{ Params: Params }>("/api/o/:orgId/tickets/:id/comments", async (req) => {
+  orgRoute(app, "POST /tickets/:id/comments", async (req) => {
     const orgId = req.org.id;
     const actorId = req.user.id;
     const { row, info, label } = await loadTicket(req, req.params.id);
@@ -354,7 +355,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.delete<{ Params: SubParams }>("/api/o/:orgId/tickets/:id/comments/:subId", async (req) => {
+  orgRoute(app, "DELETE /tickets/:id/comments/:subId", async (req) => {
     const orgId = req.org.id;
     const { row } = await loadTicket(req, req.params.id);
     const [comment] = await db
@@ -369,7 +370,7 @@ export async function ticketRoutes(app: FastifyInstance) {
 
   // ---- Checklist --------------------------------------------------------
 
-  app.post<{ Params: Params }>("/api/o/:orgId/tickets/:id/checklist", async (req) => {
+  orgRoute(app, "POST /tickets/:id/checklist", async (req) => {
     const orgId = req.org.id;
     const { row, info } = await loadTicket(req, req.params.id);
     if (!canWorkOnTicket(actorOf(req), info)) throw forbidden();
@@ -384,7 +385,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.patch<{ Params: SubParams }>("/api/o/:orgId/tickets/:id/checklist/:subId", async (req) => {
+  orgRoute(app, "PATCH /tickets/:id/checklist/:subId", async (req) => {
     const orgId = req.org.id;
     const { row, info } = await loadTicket(req, req.params.id);
     if (!canWorkOnTicket(actorOf(req), info)) throw forbidden();
@@ -400,7 +401,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.delete<{ Params: SubParams }>("/api/o/:orgId/tickets/:id/checklist/:subId", async (req) => {
+  orgRoute(app, "DELETE /tickets/:id/checklist/:subId", async (req) => {
     const orgId = req.org.id;
     const { row, info } = await loadTicket(req, req.params.id);
     if (!canWorkOnTicket(actorOf(req), info)) throw forbidden();
@@ -410,7 +411,7 @@ export async function ticketRoutes(app: FastifyInstance) {
 
   // ---- Time logs --------------------------------------------------------
 
-  app.post<{ Params: Params }>("/api/o/:orgId/tickets/:id/time", async (req) => {
+  orgRoute(app, "POST /tickets/:id/time", async (req) => {
     const orgId = req.org.id;
     const { row, info, label } = await loadTicket(req, req.params.id);
     if (!canWorkOnTicket(actorOf(req), info)) throw forbidden();
@@ -424,7 +425,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     return { id };
   });
 
-  app.delete<{ Params: SubParams }>("/api/o/:orgId/tickets/:id/time/:subId", async (req) => {
+  orgRoute(app, "DELETE /tickets/:id/time/:subId", async (req) => {
     const orgId = req.org.id;
     const { row } = await loadTicket(req, req.params.id);
     const [entry] = await db
@@ -439,7 +440,7 @@ export async function ticketRoutes(app: FastifyInstance) {
 
   // ---- Activity feed ----------------------------------------------------
 
-  app.get<{ Params: Params; Querystring: { limit?: string; assetId?: string } }>("/api/o/:orgId/activity", async (req): Promise<ActivityDto[]> => {
+  orgRoute(app, "GET /activity", async (req) => {
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
     const visible = await visibleTicketIds(req);
     const rows = await db

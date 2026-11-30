@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { can as canRole, type Actor, type BootstrapDto, type Capability, type CategoryDto, type MeDto, type MemberDto, type MembershipDto, type OrgDto, type Role, type UserDto } from "@sierra/shared";
-import { api } from "./api";
+import { orgClient, rootApi } from "./api";
 
 const ORG_KEY = "sierra.org";
 
-export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<MeDto>("/api/me"), retry: false, staleTime: 60_000 });
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => rootApi.get("/api/me"), retry: false, staleTime: 60_000 });
 
 export interface OrgState {
   orgId: string;
@@ -37,7 +37,7 @@ export function OrgProvider({ me, fallback, empty, children }: { me: MeDto; fall
   const orgId = me.memberships.find((m) => m.orgId === stored)?.orgId ?? me.memberships[0]?.orgId;
   const boot = useQuery({
     queryKey: ["org", orgId, "bootstrap"],
-    queryFn: () => api<BootstrapDto>(`/api/o/${orgId}/bootstrap`),
+    queryFn: () => orgClient(orgId!).get("/bootstrap"),
     enabled: !!orgId,
     staleTime: 30_000,
   });
