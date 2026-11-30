@@ -1,16 +1,17 @@
 import { Briefcase, ClipboardList, Eye, EyeOff, Lock, Minus, Plus, Thermometer, Trash2, TreePalm } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ABSENCE_MAX_DAYS_AHEAD, canEditWorkDay, canWorkOnTicket, isOpenStatus, workDayWindowStart, type AbsenceKind, type AbsenceResultDto, type DayKind } from "@sierra/shared";
-import { PickerModal, type PickItem } from "../core/Pickers";
-import { appendText, Avatar, Button, Chip, cx, DictateButton, Field, Group, IconButton, Input, Modal, Segmented, Spinner, Textarea, Toggle, useConfirm } from "../core/ui";
-import { countDays, shiftDay, toPeriods } from "../lib/absences";
-import { parseHours, todayStr, useFmt } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useOrgApi, useTickets, useWorkTime } from "../core/queries";
-import { useToast } from "../core/toast";
-import { useFormErrors } from "../core/validation";
-import { useTicketDrawer } from "./forms";
+import { PickerModal, type PickItem } from "../../core/Pickers";
+import { appendText, Avatar, Button, Chip, cx, DictateButton, Field, Group, IconButton, Input, Modal, Segmented, Spinner, Textarea, Toggle, useConfirm } from "../../core/ui";
+import { countDays, shiftDay, toPeriods } from "./absences";
+import { parseHours, todayStr, useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi, useTickets } from "../../core/queries";
+import { useWorkTime } from "./queries";
+import { useToast } from "../../core/toast";
+import { useFormErrors } from "../../core/validation";
+import { useTicketDrawer } from "../forms";
 
 const QUICK_HOURS = [4, 6, 8, 10, 12];
 const DAY_MINUTES = 24 * 60;

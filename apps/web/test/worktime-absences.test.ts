@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { countDays, shiftDay, toPeriods } from "../src/lib/absences";
+import { countDays, shiftDay, toPeriods } from "../src/features/worktime/absences";
 
 // June 2027: Mon 14, Tue 15, Wed 16, Thu 17, Fri 18, Sat 19, Sun 20, Mon 21, Tue 22.
 const row = (date: string, kind = "vacation", userId = "ann") => ({ userId, date, kind });

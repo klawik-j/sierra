@@ -1,5 +1,5 @@
-import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Crown, Equal, HardHat, Shield, Thermometer, TreePalm, type LucideIcon } from "lucide-react";
-import { isOpenStatus, type AbsenceKind, type ActivityDto, type AssetDto, type AssetStatus, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
+import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Crown, Equal, HardHat, Shield, type LucideIcon } from "lucide-react";
+import { isOpenStatus, type ActivityDto, type AssetDto, type AssetStatus, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
 import { dueState, useFmt } from "./format";
 import { label, useT, type TFn } from "./i18n";
 import { useOrg } from "./org";
@@ -192,18 +192,3 @@ export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) =>
 }
 
 // ---- Leave ------------------------------------------------------------------
-
-export const absenceMeta: Record<AbsenceKind, { icon: LucideIcon; tone: "info" | "warn"; cell: string }> = {
-  vacation: { icon: TreePalm, tone: "info", cell: "bg-info-soft text-info" },
-  sick: { icon: Thermometer, tone: "warn", cell: "bg-warn-soft text-warn" },
-};
-
-export function AbsenceBadge({ kind }: { kind: AbsenceKind }) {
-  const t = useT();
-  const meta = absenceMeta[kind];
-  return (
-    <Badge tone={meta.tone} icon={<meta.icon size={13} aria-hidden />}>
-      {t(`absence.${kind}`)}
-    </Badge>
-  );
-}

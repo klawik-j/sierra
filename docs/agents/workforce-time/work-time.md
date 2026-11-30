@@ -12,9 +12,9 @@ A day is one of three kinds: `work` (hours), `vacation` or `sick`. All three liv
 | Shared | `packages/shared/src/permissions.ts` | `canEditWorkDay()`, `workDayWindowStart()` |
 | Shared | `packages/shared/src/schemas.ts` | `workDayInput`, `absenceInput` |
 | Shared | `packages/shared/src/types.ts` | `WorkTimeDto`, `WorkDayDto`, `WorkTicketTimeDto`, `AbsenceDto` |
-| API | `apps/api/src/routes/worktime.ts` | All endpoints; `assertEditable()`, `localDay()` |
-| Web | `apps/web/src/pages/WorkTimePage.tsx` | `/worktime`: own month (`PersonMonth`), team by day, week or month (`Team`, `Grid`), CSV export |
-| Web | `apps/web/src/features/WorkDayForm.tsx` | The dialog for one day: hours, or leave |
+| API | `apps/api/src/features/worktime/routes.ts` | All endpoints; `assertEditable()`, `localDay()` |
+| Web | `apps/web/src/features/worktime/WorkTimePage.tsx` | `/worktime`: own month (`PersonMonth`), team by day, week or month (`Team`, `Grid`), CSV export |
+| Web | `apps/web/src/features/worktime/WorkDayForm.tsx` | The dialog for one day: hours, or leave |
 | Web | `apps/web/src/pages/DashboardPage.tsx` | `HoursCard`: today's hours |
 | Web | `apps/web/src/core/format.ts` | `parseHours()`, `todayStr()`, `dayStr()`, `useFmt().hours()` |
 | Web | `apps/web/src/core/queries.ts` | `useWorkTime(from, to, userId?)` |

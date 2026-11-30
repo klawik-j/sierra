@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { AbsenceBadge } from "../core/domain";
-import { Avatar, cx } from "../core/ui";
-import { shiftDay, toPeriods, type AbsencePeriod } from "../lib/absences";
-import { todayStr, useFmt } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useWorkTime } from "../core/queries";
-import { useForms } from "../core/forms";
+import { AbsenceBadge } from "./badges";
+import { Avatar, cx } from "../../core/ui";
+import { shiftDay, toPeriods, type AbsencePeriod } from "./absences";
+import { todayStr, useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useWorkTime } from "./queries";
+import { useForms } from "../../core/forms";
 
 /** Leave periods that are running now or start within `daysAhead` days — as far as the viewer may know about them. */
 export function useAway(daysAhead: number): AbsencePeriod[] | undefined {

@@ -29,8 +29,6 @@ export const useContacts = () => useOrgQuery("/contacts", []);
 export const useNotes = () => useOrgQuery("/notes", []);
 export const useNotifications = () => useOrgQuery("/notifications", [], { refetchInterval: 60_000 });
 export const useActivity = (limit = 20) => useOrgQuery("/activity", [{ limit }]);
-/** Daily totals and per-ticket time for a date range; `userId` narrows it to one person (managers only — others always get their own). */
-export const useWorkTime = (from: string, to: string, userId?: string) => useOrgQuery("/worktime", [{ from, to, userId }]);
 export const useInvitations = (enabled: boolean) => useOrgQuery("/invitations", [], { enabled });
 
 /** The current farm's endpoints as typed calls, plus file upload and file URLs. */

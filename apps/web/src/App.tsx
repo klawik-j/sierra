@@ -21,7 +21,7 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { logout, SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";
 import { TicketsPage } from "./pages/TicketsPage";
-import { WorkTimePage } from "./pages/WorkTimePage";
+import { WorkTimePage } from "./features/worktime";
 
 function Splash({ error, retry }: { error?: boolean; retry?: () => void }) {
   const t = useT();

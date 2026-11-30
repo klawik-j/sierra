@@ -11,12 +11,12 @@ import {
   type DayKind,
   type Role,
 } from "@sierra/shared";
-import { db } from "../db/client.js";
-import { memberships, tickets, timeLogs, workDays } from "../db/schema.js";
-import { notify } from "../core/activity.js";
-import { actorOf, allowed } from "../core/context.js";
-import { badRequest, HttpError, notFound } from "../core/errors.js";
-import { orgRoute } from "../core/route.js";
+import { db } from "../../db/client.js";
+import { memberships, tickets, timeLogs, workDays } from "../../db/schema.js";
+import { notify } from "../../core/activity.js";
+import { actorOf, allowed } from "../../core/context.js";
+import { badRequest, HttpError, notFound } from "../../core/errors.js";
+import { orgRoute } from "../../core/route.js";
 
 const MAX_RANGE_DAYS = 400;
 

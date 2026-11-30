@@ -6,14 +6,14 @@ A day of leave is a `work_days` row with `kind` `vacation` or `sick` and 0 minut
 
 | Layer | File | Holds |
 |---|---|---|
-| API | `apps/api/src/routes/worktime.ts` | `POST /absences`, `DELETE /absences`, `notifyAbsence()`, the `absences` part of `GET /worktime` |
+| API | `apps/api/src/features/worktime/routes.ts` | `POST /absences`, `DELETE /absences`, `notifyAbsence()`, the `absences` part of `GET /worktime` |
 | Shared | `packages/shared/src/schemas.ts` | `absenceInput` |
 | Shared | `packages/shared/src/types.ts` | `AbsenceDto`, `AbsenceResultDto` |
-| Web | `apps/web/src/features/WorkDayForm.tsx` | Range entry, editing a whole period |
-| Web | `apps/web/src/lib/absences.ts` | `toPeriods()`, `countDays()`, `shiftDay()` |
-| Web | `apps/web/src/features/AwayList.tsx` | `useAway(daysAhead)`, `AwayList`: "who is away" |
+| Web | `apps/web/src/features/worktime/WorkDayForm.tsx` | Range entry, editing a whole period |
+| Web | `apps/web/src/features/worktime/absences.ts` | `toPeriods()`, `countDays()`, `shiftDay()` |
+| Web | `apps/web/src/features/worktime/AwayList.tsx` | `useAway(daysAhead)`, `AwayList`: "who is away" |
 | Web | `apps/web/src/core/domain.tsx` | `AbsenceBadge`, `absenceMeta` |
-| Web | `apps/web/src/pages/WorkTimePage.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where leave is shown and counted |
+| Web | `apps/web/src/features/worktime/WorkTimePage.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where leave is shown and counted |
 | Web | `apps/web/src/pages/NotificationsPage.tsx` | Text and target of `absence` notifications |
 
 ## API
@@ -47,7 +47,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `vacation and sick leave` in `apps/api/test/api.test.ts`. Grouping days into periods: `apps/web/test/absences.test.ts`. In the browser: `e2e/worktime.spec.ts`.
+Suite `vacation and sick leave` in `apps/api/test/api.test.ts`. Grouping days into periods: `apps/web/test/worktime-absences.test.ts`. In the browser: `e2e/worktime.spec.ts`.
 
 ## Not built
 

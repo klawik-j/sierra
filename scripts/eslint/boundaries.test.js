@@ -23,12 +23,17 @@ test("sierra/boundaries", () => {
       // the app layer wires features together, through their indexes
       at("apps/web/src/App.tsx", 'import { TicketsPage } from "./features/tickets"; import { Layout } from "./app/Layout";'),
       at("apps/api/src/app.ts", 'import { ticketRoutes } from "./features/tickets/index.js"; const later = import("./features/notes/index.js");'),
+      // the dictionaries are assembled from the features' texts
+      at("apps/web/src/core/i18n/pl.ts", 'import { pl as tickets } from "../../features/tickets/pl";'),
+      at("apps/web/src/core/i18n/en.ts", 'import { en as tickets } from "../../features/tickets/en";'),
       // tests and scripts are outside src and may reach in
       at("apps/web/test/ticket-row.test.ts", 'import { smartSort } from "../src/features/tickets/TicketRow";'),
       at("scripts/icon-sheet.ts", 'import { machineIconNodes } from "../apps/web/src/features/assets/assetIcons";'),
     ],
     invalid: [
       bad("apps/web/src/core/Layout.tsx", 'import { TicketDrawer } from "../features/tickets";', "coreImportsFeature"),
+      bad("apps/web/src/core/i18n/pl.ts", 'import { statusMeta } from "../../features/tickets/badges";', "coreImportsFeature"),
+      bad("apps/web/src/core/i18n/index.tsx", 'import { pl } from "../../features/tickets/pl";', "coreImportsFeature"),
       bad("apps/api/src/core/activity.ts", 'import { loadTicket } from "../features/tickets/index.js";', "coreImportsFeature"),
       bad("apps/api/src/db/schema.ts", 'import type { TicketRow } from "../features/tickets/index.js";', "coreImportsFeature"),
       bad("apps/web/src/features/assets/AssetPage.tsx", 'import { TicketList } from "../tickets/TicketRow";', "deepImport"),

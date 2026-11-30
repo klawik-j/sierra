@@ -8,7 +8,7 @@ import { AssetForm } from "../features/AssetForm";
 import { ContactForm } from "../features/ContactForm";
 import { NoteForm } from "../features/NoteForm";
 import { TicketForm } from "../features/TicketForm";
-import { WorkDayForm } from "../features/WorkDayForm";
+import { WorkDayForm } from "../features/worktime";
 import { FormsContext, type FormRequest } from "../core/forms";
 
 /** One place that owns every create/edit dialog, so any screen can open them. */

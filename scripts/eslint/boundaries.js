@@ -5,6 +5,7 @@
 //   features/<name>/  one feature; imports core, its own files, and other features through their index only
 //   everything else   the app layer that wires features together (app.ts, App.tsx, app/, index.ts)
 // apps/api/src/db/schema.ts and client.ts count as core.
+// One exception: the web's dictionaries core/i18n/pl.ts and en.ts are assembled from each feature's pl.ts and en.ts.
 import path from "node:path";
 
 const WORKSPACE = /^(apps\/(?:api|web)|packages\/shared)\/src\/(.+)$/;
@@ -46,6 +47,7 @@ export default {
       const to = place(path.resolve(path.dirname(context.filename), source), root);
       if (!to || to.workspace !== from.workspace || to.layer !== "feature") return;
       const target = `features/${to.feature}`;
+      if (/\/core\/i18n\/(pl|en)\.ts$/.test(context.filename.split(path.sep).join("/")) && /^(pl|en)$/.test(to.inner)) return;
       if (from.layer === "core") return context.report({ node, messageId: "coreImportsFeature", data: { target } });
       const isIndex = to.inner === "" || to.inner === "index";
       if (from.layer === "feature" && from.feature === to.feature) {

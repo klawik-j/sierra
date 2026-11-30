@@ -20,7 +20,7 @@ import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";
 import { noteRoutes } from "./routes/notes.js";
 import { orgRoutes } from "./routes/orgs.js";
 import { ticketRoutes } from "./routes/tickets.js";
-import { workTimeRoutes } from "./routes/worktime.js";
+import { workTimeRoutes } from "./features/worktime/index.js";
 import { rootRoute } from "./core/route.js";
 
 const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/config", "/api/invitations/", "/api/health"];
