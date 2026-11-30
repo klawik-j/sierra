@@ -1,0 +1,77 @@
+# Web app shell
+
+What every screen is built from: navigation, dialogs, the ticket drawer, the UI kit, colours, languages, formatting, dictation, theme and the PWA shell. Read this before adding or changing any screen. The data layer (`useOrg`, `useOrgQuery`, `useOrgApi`, `useAct`) is described in [../architecture.md](../architecture.md).
+
+## Code
+
+| File | Holds |
+|---|---|
+| `apps/web/src/main.tsx` | Providers: query client, locale, toast, confirm, router |
+| `apps/web/src/App.tsx` | Route table, `Authed` gate, loading and error screens |
+| `apps/web/src/components/Layout.tsx` | Desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search |
+| `apps/web/src/pages/MorePage.tsx` | Phone-only hub for sections that do not fit the bottom bar |
+| `apps/web/src/features/forms.tsx` | `FormsProvider`, `useForms()`, quick-add menu, `useTicketDrawer()`, `TicketLink` |
+| `apps/web/src/components/ui.tsx` | UI kit, `cx()`, `Modal`, `useConfirm()`, `DictateButton` |
+| `apps/web/src/components/domain.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
+| `apps/web/src/components/Pickers.tsx` | `PickerModal`, `MultiPick`, `useMemberItems()`, `useAssetItems()`, `useContactItems()` |
+| `apps/web/src/index.css` | Design tokens (Tailwind 4 `@theme`), dark theme |
+| `apps/web/src/lib/i18n.tsx`, `apps/web/src/i18n/pl.ts`, `apps/web/src/i18n/en.ts` | Translation |
+| `apps/web/src/lib/format.ts` | Dates, durations, numbers |
+| `apps/web/src/lib/validation.ts` | Field errors for forms |
+| `apps/web/src/lib/toast.tsx`, `apps/web/src/lib/theme.ts` | Toasts, theme preference |
+| `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | PWA shell |
+
+## Navigation
+
+- Desktop (`lg` and wider): fixed sidebar with farm switcher, "New", search, all sections, profile and notifications.
+- Phone and tablet: header (search, notifications), bottom bar with five entries (dashboard, tickets, machines, notes, more) and a floating quick-add button. Everything else is reached through `/more`.
+- **Adding a screen:** a route in `App.tsx`; an entry in `main` in `Layout.tsx`; for phones an entry in `MorePage.tsx` and its path in the `at(...)` list of the "more" tab so the tab highlights; a `nav.*` text.
+
+## Dialogs and the ticket drawer
+
+- All create and edit dialogs are owned by `FormsProvider`. Any component opens one with `useForms().open(request)`; `FormRequest` kinds are `ticket`, `note`, `asset`, `contact`, `workday` and `quick` (the quick-add menu). A new dialog gets a kind in `FormRequest`, a render line in `FormsProvider`, and usually an entry in `QuickAdd`.
+- `Modal` is a bottom sheet on phones and a centred dialog on larger screens. With `onSubmit` it is a `<form>`; put the submit button in `footer`.
+- A ticket opens in a drawer driven by the URL parameter `?t=<ticketId>` on whatever screen is showing. Use `useTicketDrawer().open(id)` or `<TicketLink ticketId>`; do not navigate to a ticket page (there is none).
+- Destructive actions ask first: `await confirm({ title, message, confirmLabel, danger: true })` from `useConfirm()`.
+- Overlays register with `useLayer()` (scroll lock, Escape closes the top one only) and `useFocusTrap()`.
+
+## Forms and errors
+
+- `useFormErrors(labels)` holds per-field errors: `form.of(path)` goes to `<Field error>`, `form.clear(path)` on edit, `form.check(errors)` for checks before sending. Pass `form` as the third argument of `act()` and server validation issues land on the right fields (paths as the API reports them, such as `details.year`).
+- A failed request shows a toast. The text is `err.<code>` from i18n, or for validation errors a sentence naming each rejected field.
+- Screens keep filter and view state in the URL (`useSearchParams`, `replace: true`), not in component state, so links and the back button work.
+
+## UI kit and styling
+
+- Use the components in `ui.tsx`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Group`, `Toggle`, `Segmented`, `Chip`, `Card`, `Section`, `PageHeader`, `Badge`, `Avatar`, `EmptyState`, `Spinner`, `PageLoader`, `Skeleton`, `Modal`.
+- Tailwind CSS 4, utility classes only. Combine classes with `cx()`, which merges conflicting utilities so a later class wins.
+- Use the semantic tokens from `index.css`, never raw colours: `bg`, `surface`, `surface-2`, `surface-3`, `line`, `fg`, `muted`, `accent`, and `primary`, `danger`, `warn`, `info` (each with a `-soft` variant); radii `tag`, `control`, `card`, `sheet`; spacing `tap` (44 px touch target), `nav`, `sidebar`. Category colours are user data and are the only inline colours.
+- Dark colours are defined twice in `index.css`: under `:root[data-theme="dark"]` and under the `prefers-color-scheme: dark` media query. Change both.
+- A new spacing, radius, shadow, container or animation token must also be listed in `extendTailwindMerge` at the top of `ui.tsx`, or `cx()` will not resolve conflicts with it.
+- Icons come from `lucide-react`; machine and building types use the custom set in `components/assetIcons.ts` (rules in `docs/ICONS.md`). Icons that carry no meaning of their own get `aria-hidden`; an icon-only button uses `IconButton` with a `label`.
+- Loading and empty states: `PageLoader` or `Skeleton` while a query is pending, `EmptyState` when a list is empty.
+
+## Languages
+
+- `pl.ts` defines the key set; `en.ts` is typed as `Record<keyof typeof pl, string>`, so a key missing in English fails `npm run typecheck`. Keys are flat strings grouped by prefix (`ticket.*`, `worktime.*`, `err.*`).
+- `const t = useT(); t("key", { name })` fills `{name}` placeholders. With a numeric `n` and a text containing `|`, a plural form is chosen: Polish has three forms (`one|few|many`), English two (`one|other`).
+- `label(t, group, value)` translates an enum value through the key `group.value` (`status.todo`, `assetType.tractor`) and falls back to the raw value.
+- The language is the user's profile setting, mirrored in `localStorage`.
+
+## Formatting
+
+`useFmt()` gives locale-aware `day`, `dateTime`, `ago`, `due`, `range`, `minutes` ("2 h 30 min"), `hours` (decimal), `number` and `pattern`. `todayStr()` and `dayStr(date)` produce `YYYY-MM-DD` in the browser's time zone. `parseHours()` reads `8`, `7,5`, `7:30`, `8h` into minutes. `dueState(day)` classifies a day as overdue, today, soon or later.
+
+## Dictation
+
+`DictateButton` (Web Speech API, language from the UI) renders nothing where the browser has no speech recognition. Every longer text field should offer it: `<Field action={<DictateButton onText={(text) => setValue((p) => appendText(p, text))} />}>`.
+
+## Theme, PWA, browser storage
+
+- Theme: `system`, `light` or `dark`, stored per device and applied as `data-theme` on `<html>`. An inline script in `index.html` applies it before the app loads to avoid a flash.
+- PWA: a web manifest and icons make the app installable. There is no service worker, so the app does not work offline.
+- `localStorage` keys: `sierra.org` (current farm), `sierra.locale`, `sierra.theme`, `sierra.ticketsView`.
+
+## Not built
+
+Offline mode, push notifications, global keyboard shortcuts other than `Ctrl/⌘ K`, bulk actions in lists, drag-and-drop file upload, web tests.

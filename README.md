@@ -133,7 +133,8 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 apps/api         Fastify REST API, migrations (apps/api/drizzle), seed, tests
 apps/web         React SPA / PWA
 packages/shared  enums, permissions, validation schemas, API types
-docs             requirements
+docs             requirements, icon rules
+docs/agents      context files for AI agents, one per feature (start at AGENTS.md)
 infra            Terraform (AWS), instance bootstrap, release installer
 infra/bootstrap  GitHub OIDC roles for CI (applied by hand)
 .github          plan (PR) and deploy (master) workflows

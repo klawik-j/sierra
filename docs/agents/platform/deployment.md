@@ -1,0 +1,78 @@
+# Running, environment, CI and deployment
+
+How the app runs locally and in production, and what an agent may and may not touch. The full operator's guide (Terraform commands, costs, AWS diagram) is in `README.md`; this file is the short version for making code changes safely.
+
+## Code
+
+| Path | Holds |
+|---|---|
+| `package.json` | Workspace scripts |
+| `.env.example` | Every environment variable with its default |
+| `apps/api/src/db/client.ts` | Chooses PGlite or PostgreSQL; exports `db`, `migrate` |
+| `apps/api/src/index.ts` | Runs migrations, then starts the server |
+| `apps/api/src/db/seed.ts` | Demo farm, created through the real API |
+| `apps/api/build.mjs` | esbuild bundle of the API (workspace packages inlined, npm packages external) |
+| `apps/web/vite.config.ts` | Dev server on 5174, `/api` proxied to the API |
+| `docker-compose.yml` | Optional PostgreSQL 17 and MinIO for local use |
+| `infra/` | Terraform: EC2, EBS, S3, CloudFront, IAM; `user-data.sh.tftpl` (first boot), `install-release.sh` (each release) |
+| `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
+| `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
+| `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
+
+## Local
+
+- Node.js 22 or newer; CI and production use 24. `npm ci` at the repository root installs all workspaces.
+- Default setup needs no Docker: the database is PGlite stored in `./.data/pg`, files go to `./.data/files` (paths relative to `apps/api`, where the scripts run). `.data/` is ignored by git.
+- PGlite allows one process at a time. Stop `npm run dev` before `npm run db:seed`, `db:reset` or `db:migrate`.
+- `npm run dev` starts the API with `tsx watch` and the web app with Vite. Open `http://localhost:5174`. The scripts read `.env` from the repository root if it exists.
+- `npm run build && npm start` runs the production shape: one process on port 3002 serving both the API and the built web app.
+- Tests set their own environment (in-memory database, temporary file directory) and ignore `.env`.
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT`, `HOST` | `3002`, `0.0.0.0` | API listener |
+| `DATABASE_URL` | empty | Set: real PostgreSQL. Empty: PGlite |
+| `PGLITE_DIR` | `./.data/pg` | PGlite directory; `memory` for a throwaway database |
+| `DB_POOL_MAX` | `10` | PostgreSQL pool size |
+| `STORAGE_DRIVER` | `fs` | `fs` or `s3`; the `S3_*` and `FS_STORAGE_DIR` variables configure them |
+| `ALLOW_SIGNUP` | `true` | `false` closes public sign-up and creating more farms |
+| `AUTH_RATE_LIMIT` | `20` | Attempts per minute on auth endpoints |
+| `NODE_ENV` | | `production` turns on `Secure` cookies |
+| `LOG_LEVEL` | `info` | Fastify logger |
+| `SEED_PASSWORD` | `demo1234` | Password of the demo accounts |
+| `TZ` | | Production sets `Europe/Warsaw`; the working-hours rules use the process's local date |
+
+`PUBLIC_URL` appears in `.env.example` but nothing reads it; invitation links are built in the browser from `window.location.origin`.
+
+## Migrations
+
+`npm run db:generate` (drizzle-kit) compares `apps/api/src/db/schema.ts` with the latest snapshot and writes a new SQL file and snapshot into `apps/api/drizzle/`. Commit both, plus `meta/_journal.json`. Migrations are applied automatically when the API starts and at the start of tests and seeding, so a broken migration stops production from starting. Never edit or delete a committed migration; add a new one. Write migrations that work on existing data (a new `NOT NULL` column needs a default).
+
+## CI
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `plan.yaml` | Pull requests that touch `apps/`, `packages/`, `infra/`, `scripts/`, `package.json` or `package-lock.json` | `npm ci`, typecheck, test, build; `terraform plan` posted as a comment |
+| `deploy.yaml` | Push to `master` touching the same paths, or manual | Typecheck, test, `terraform apply`, `scripts/deploy.sh`, CloudFront invalidation |
+
+Changes limited to `docs/`, `README.md` or `AGENTS.md` trigger neither. Before opening a pull request run what CI runs: `npm run typecheck && npm test && npm run build`.
+
+## Production
+
+One EC2 instance (arm64) behind CloudFront runs the API as a systemd service `sierra` with PostgreSQL on a separate volume; files are in a private S3 bucket. The same Node process serves the web app. Settings live in `/etc/sierra.env` on the instance.
+
+Consequences for code:
+
+- The server is small (`t4g.nano`). Avoid work that holds a lot of memory or CPU per request; image processing is deliberately kept lean (`sharp.concurrency(1)`, no cache).
+- The app sits behind a proxy (`trustProxy: true`); client IPs for rate limiting come from the forwarded header.
+- Only `/assets/*` (hashed build output) is cached by the CDN; API responses are not.
+- A native npm dependency must have an arm64 Linux build.
+
+## What an agent must not do
+
+- Run `npm run deploy`, `scripts/deploy.sh`, `terraform apply` or `terraform destroy`, or any AWS command that changes state.
+- Change `infra/bootstrap/` (IAM roles for CI) or the workflows' permissions without being asked.
+- Commit `.env`, `.data/` or credentials.
+- Merge to `master`: that deploys.
