@@ -8,9 +8,10 @@ This file is the entry point. Read it, then open the context file for the featur
 
 | Path | What it is |
 |---|---|
-| `apps/api` | Fastify 5 REST API, Drizzle ORM, migrations in `apps/api/drizzle`, seed, tests |
-| `apps/web` | React 19 SPA (Vite, Tailwind CSS 4, TanStack Query, React Router) |
-| `packages/shared` | Enums, permission rules, zod input schemas and API response types used by both apps |
+| `apps/api` | Fastify 5 REST API, Drizzle ORM, migrations in `apps/api/drizzle`, seed, tests in `test/` |
+| `apps/web` | React 19 SPA (Vite, Tailwind CSS 4, TanStack Query, React Router), unit tests of its logic in `test/` |
+| `packages/shared` | Enums, permission rules, zod input schemas and API response types used by both apps, unit tests in `test/` |
+| `e2e` | Browser tests (Playwright) that run against the built app |
 | `docs` | `REQUIREMENTS.md` (product spec, what is built and what is not), `ICONS.md`, `agents/` (these context files) |
 | `infra`, `scripts`, `.github` | Terraform for AWS, deploy script, CI workflows |
 
@@ -20,13 +21,16 @@ This file is the entry point. Read it, then open the context file for the featur
 npm ci                 # a fresh git worktree has no node_modules
 npm run dev            # web on :5174 (proxies /api), API on :3002
 npm run typecheck      # tsc in all workspaces; there is no linter or formatter
-npm test               # API tests against an in-memory database, about 12 s
+npm test               # unit tests: API on an in-memory database, shared rules, web logic; about 10 s
+npm run test:e2e       # builds, then browser tests at phone and desktop size; about 30 s, needs Chromium
+npm run coverage       # both of the above with line coverage; fails below the minimum in scripts/coverage.mjs
+npm run check:generated  # fails when a schema change has no migration or docs/asset-icons.svg is stale
 npm run db:generate    # new migration after editing apps/api/src/db/schema.ts
 npm run db:seed        # demo farm; stop the API first (the embedded database is single-process)
 npm run build          # apps/web/dist and apps/api/dist
 ```
 
-One test suite: `cd apps/api && npx tsx --test --test-name-pattern="work time" test/api.test.ts`. The flag has to come before the file; `npm test -- --test-name-pattern=...` runs everything.
+One test suite: `cd apps/api && npx tsx --test --test-force-exit --test-name-pattern="work time" test/api.test.ts`. The flags have to come before the file; `npm test -- --test-name-pattern=...` runs everything. One browser test: `npm run build`, then `npx playwright test tickets --project=phone`. Browser tests need Chromium: `npx playwright install chromium`, or `E2E_CHROMIUM=/usr/bin/chromium` to use an installed one.
 
 Demo accounts after seeding, password `demo1234`: `demo@example.com` (owner), `anna@example.com` (admin), `piotr@example.com` and `marek@example.com` (employees).
 
@@ -37,7 +41,7 @@ Demo accounts after seeding, password `demo1234`: `demo@example.com` (owner), `a
 3. **The contract lives in `packages/shared`.** Request bodies are parsed with the zod schemas in `schemas.ts`; responses are typed by the DTOs in `types.ts`. Change the schema, the route and the web caller together.
 4. **Schema changes need a migration.** Edit `apps/api/src/db/schema.ts`, run `npm run db:generate`, commit the generated SQL and snapshot. Never edit a migration that is already committed; migrations run when the API starts.
 5. **No hard-coded UI text.** Add every string to both `apps/web/src/i18n/pl.ts` (defines the key set) and `apps/web/src/i18n/en.ts`. A new API error code needs an `err.<code>` key in both.
-6. **API behaviour is tested.** Add or extend a test in `apps/api/test/api.test.ts` for any change to a route or permission rule. The web app has no tests: run `npm run typecheck` and try the screen.
+6. **Behaviour is tested.** A change to a route or permission rule needs a test in `apps/api/test/`. Logic without a screen (`packages/shared`, `apps/web/src/lib`) has unit tests in `packages/shared/test` and `apps/web/test`. A change to what a screen does needs a browser test in `e2e/`. Each feature's context file names its test files. Run `npm run typecheck`, `npm test` and `npm run test:e2e`; never weaken or skip a test to make a change pass.
 7. **Phone first.** Every screen must work at 360 px wide with 44 px tap targets, and has a desktop layout as well. Use the components in `apps/web/src/components/ui.tsx` and the colour tokens in `apps/web/src/index.css`.
 8. **Do not deploy.** Never run `npm run deploy`, `terraform apply` or anything in `infra/` against AWS. A merge to `master` that touches `apps/`, `packages/`, `infra/` or `scripts/` deploys to production through CI.
 

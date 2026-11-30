@@ -48,7 +48,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `notes` in `apps/api/test/api.test.ts`.
+Suite `notes` in `apps/api/test/api.test.ts` and in `apps/api/test/contacts-notes.test.ts`. In the browser: `e2e/notes-contacts.spec.ts`.
 
 ## Not built
 

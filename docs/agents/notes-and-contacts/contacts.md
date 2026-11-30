@@ -51,7 +51,7 @@ Links are made from the other side: `PUT` and `DELETE /assets/:id/contacts/:cont
 
 ## Tests
 
-No suite of its own. Covered in `tenant isolation` (foreign ids), `roles` (employees cannot manage contacts), `assets` (contact links) and `tickets` (links) in `apps/api/test/api.test.ts`.
+Suite `contacts` in `apps/api/test/contacts-notes.test.ts`; also `tenant isolation` (foreign ids), `roles` (employees cannot manage contacts), `assets` (contact links) and `tickets` (links) in `apps/api/test/api.test.ts`. Call, text, e-mail and map links: `apps/web/test/contact-actions.test.ts`. In the browser: `e2e/notes-contacts.spec.ts`.
 
 ## Not built
 

@@ -17,7 +17,9 @@ How the app runs locally and in production, and what an agent may and may not to
 | `infra/` | Terraform: EC2, EBS, S3, CloudFront, IAM; `user-data.sh.tftpl` (first boot), `install-release.sh` (each release) |
 | `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
 | `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
-| `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
+| `.github/workflows/test.yaml`, `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
+| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database |
+| `scripts/coverage.mjs`, `scripts/check-generated.sh` | Coverage with its minimum; check that migrations and the icon sheet are up to date |
 
 ## Local
 
@@ -26,7 +28,8 @@ How the app runs locally and in production, and what an agent may and may not to
 - PGlite allows one process at a time. Stop `npm run dev` before `npm run db:seed`, `db:reset` or `db:migrate`.
 - `npm run dev` starts the API with `tsx watch` and the web app with Vite. Open `http://localhost:5174`. The scripts read `.env` from the repository root if it exists.
 - `npm run build && npm start` runs the production shape: one process on port 3002 serving both the API and the built web app.
-- Tests set their own environment (in-memory database, temporary file directory) and ignore `.env`.
+- Tests set their own environment (in-memory database, temporary file directory) and ignore `.env`, `DATABASE_URL` and `STORAGE_DRIVER`. To run the API tests on real services: `npm run infra:up`, then `TEST_DATABASE_URL=postgres://sierra:sierra@localhost:54330/sierra TEST_STORAGE=s3 npm test -w @sierra/api`; each test file creates and drops a database of its own.
+- Browser tests need Chromium: `npx playwright install chromium`, or `E2E_CHROMIUM=<path>` to use an installed one.
 
 ## Environment variables
 
@@ -54,10 +57,11 @@ How the app runs locally and in production, and what an agent may and may not to
 
 | Workflow | Runs on | Does |
 |---|---|---|
+| `test.yaml` | Every pull request and every push to `master` | Typecheck, `npm run check:generated`, `npm run coverage` (unit tests, build, browser tests in Chromium, coverage minimum); a second job runs the API tests on PostgreSQL and MinIO from `docker-compose.yml`. Needs no secrets |
 | `plan.yaml` | Pull requests that touch `apps/`, `packages/`, `infra/`, `scripts/`, `package.json` or `package-lock.json` | `npm ci`, typecheck, test, build; `terraform plan` posted as a comment |
 | `deploy.yaml` | Push to `master` touching the same paths, or manual | Typecheck, test, `terraform apply`, `scripts/deploy.sh`, CloudFront invalidation |
 
-Changes limited to `docs/`, `README.md` or `AGENTS.md` trigger neither. Before opening a pull request run what CI runs: `npm run typecheck && npm test && npm run build`.
+Changes limited to `docs/`, `README.md` or `AGENTS.md` trigger neither `plan.yaml` nor `deploy.yaml`. Before opening a pull request run what CI runs: `npm run typecheck && npm run check:generated && npm run coverage`.
 
 ## Production
 

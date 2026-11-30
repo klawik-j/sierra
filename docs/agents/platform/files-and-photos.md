@@ -66,7 +66,7 @@ There is no list endpoint: files arrive inside `TicketDetailDto.files`, `AssetDe
 
 ## Tests
 
-Suite `files` in `apps/api/test/api.test.ts`; uploads also appear in `assets` and `notes`. The helpers `multipart()` and `upload()` in that file build the request body.
+Suite `files` in `apps/api/test/api.test.ts` and `apps/api/test/files.test.ts` (size limit, variants, upload rules, who may attach and remove); uploads also appear in `assets` and `notes`. The helpers `multipart()`, `upload()` and `png()` in `apps/api/test/helpers.ts` build the request. CI runs the API tests a second time on S3 storage (MinIO). In the browser: photos on a ticket in `e2e/tickets.spec.ts`, on a machine in `e2e/assets.spec.ts`.
 
 ## Not built
 

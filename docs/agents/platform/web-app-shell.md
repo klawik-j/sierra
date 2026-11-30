@@ -72,6 +72,12 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 - PWA: a web manifest and icons make the app installable. There is no service worker, so the app does not work offline.
 - `localStorage` keys: `sierra.org` (current farm), `sierra.locale`, `sierra.theme`, `sierra.ticketsView`.
 
+## Tests
+
+Logic that needs no browser has unit tests in `apps/web/test`, run in Node without a DOM (components are not rendered there): the API client (`api.test.ts`), error texts (`queries.test.ts`), `validation.test.ts`, `format.test.ts`, `i18n.test.ts`, `ui.test.ts`, and `dictionaries.test.ts`, which fails when the two languages differ in keys, placeholders or plural forms, or when an enum value or API error code has no label.
+
+Screens are tested in the browser: `e2e/` runs against the built app at phone and desktop size (`playwright.config.ts`). Every test registers a farm of its own through the `farm` fixture in `e2e/fixtures.ts`; `open()` and `quickAdd()` there move around the way a person does on either layout. Tests find elements by role and visible English text, so a changed label or a control without an accessible name fails a test. Navigation, languages and theme: `e2e/auth.spec.ts`, `e2e/settings.spec.ts`; serving and caching of the build: `e2e/shell.spec.ts`.
+
 ## Not built
 
-Offline mode, push notifications, global keyboard shortcuts other than `Ctrl/⌘ K`, bulk actions in lists, drag-and-drop file upload, web tests.
+Offline mode, push notifications, global keyboard shortcuts other than `Ctrl/⌘ K`, bulk actions in lists, drag-and-drop file upload, screenshot comparison in tests.

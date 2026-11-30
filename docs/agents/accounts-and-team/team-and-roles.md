@@ -66,7 +66,7 @@ All under `/api/o/:orgId` and requiring `members.manage`, except the two public 
 
 ## Tests
 
-Suites `roles` and `invitations` in `apps/api/test/api.test.ts`.
+Suites `roles` and `invitations` in `apps/api/test/api.test.ts`; `apps/api/test/members-invitations.test.ts`. The capability table itself: `packages/shared/test/permissions.test.ts`. In the browser: `e2e/team.spec.ts`.
 
 ## Not built
 

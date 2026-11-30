@@ -99,6 +99,7 @@ Logs: `journalctl -u sierra`. Settings: `/etc/sierra.env`.
 
 | Workflow | Trigger | Role |
 |---|---|---|
+| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL + MinIO | none (no AWS access, no secrets) |
 | `.github/workflows/plan.yaml` | pull request: typecheck, test, build, `terraform plan` posted as a comment | `sierra-gha-plan`: `ReadOnlyAccess` + state |
 | `.github/workflows/deploy.yaml` | push to `master`, manual: typecheck, test, `terraform apply`, deploy, CloudFront invalidation | `sierra-gha-deploy`: scoped to `sierra-*` resources |
 
@@ -113,11 +114,26 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 | `dev` | API (tsx watch) + web (Vite) |
 | `build` / `start` | production build / run |
 | `typecheck` | `tsc` in all workspaces |
-| `test` | API tests (in-memory database): tenant isolation, roles, ticket workflow, work time and leave, uploads |
+| `test` | unit tests: API (in-memory database), shared rules, web logic |
+| `test:e2e` | build, then browser tests against the build |
+| `coverage` | unit and browser tests with line coverage and its minimum |
+| `check:generated` | fails when a schema change has no migration or the icon sheet is stale |
 | `db:seed` / `db:reset` | create / recreate the demo farm |
 | `db:generate` | new migration after editing `apps/api/src/db/schema.ts` |
 | `infra:up` / `infra:down` | docker-compose Postgres + MinIO |
 | `deploy` | build and deploy to AWS (`scripts/deploy.sh`) |
+
+## Tests
+
+| Layer | Checks | Where | Run |
+|---|---|---|---|
+| Unit | the API over HTTP on an in-memory database (tenant isolation, roles, every endpoint, uploads, the seed); permission rules and validation schemas; the web app's date, hours, validation, translation and icon logic | `apps/api/test`, `packages/shared/test`, `apps/web/test` | `npm test` |
+| Browser | the built app in Chromium at phone and desktop size: accounts, tickets with photos, hours and leave, machines and buildings, notes, contacts, team and invitations, settings, both languages | `e2e` | `npm run test:e2e` |
+| Production parity | the API tests again on PostgreSQL and S3 storage | CI | see below |
+
+- Browser tests need Chromium: `npx playwright install chromium`. Where Playwright has no build for the system (Arch Linux, for one), use an installed browser: `E2E_CHROMIUM=/usr/bin/chromium npm run test:e2e`. They start their own server on port 3102 with a throwaway database, and every test registers a farm of its own, so local data is never touched.
+- `npm run coverage` runs both layers and prints line coverage per area. It fails below the minimum in `scripts/coverage.mjs`; `npm run coverage -- --unit` leaves the browser out.
+- PostgreSQL and MinIO locally: `npm run infra:up`, then `TEST_DATABASE_URL=postgres://sierra:sierra@localhost:54330/sierra TEST_STORAGE=s3 npm test -w @sierra/api`. Each test file creates and drops a database of its own.
 
 ## Stack
 
@@ -131,14 +147,15 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 
 ```
 apps/api         Fastify REST API, migrations (apps/api/drizzle), seed, tests
-apps/web         React SPA / PWA
-packages/shared  enums, permissions, validation schemas, API types
+apps/web         React SPA / PWA, unit tests of its logic
+packages/shared  enums, permissions, validation schemas, API types, unit tests
+e2e              browser tests against the built app (Playwright)
 docs             requirements, icon rules
 docs/agents      context files for AI agents, one per feature (start at AGENTS.md)
 infra            Terraform (AWS), instance bootstrap, release installer
 infra/bootstrap  GitHub OIDC roles for CI (applied by hand)
-.github          plan (PR) and deploy (master) workflows
-scripts          deploy.sh
+.github          test (every PR and push), plan (PR) and deploy (master) workflows
+scripts          deploy.sh, coverage, check of generated files, icon sheet
 ```
 
 ## How it is put together

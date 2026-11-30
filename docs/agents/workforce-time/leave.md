@@ -47,7 +47,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `vacation and sick leave` in `apps/api/test/api.test.ts`.
+Suite `vacation and sick leave` in `apps/api/test/api.test.ts`. Grouping days into periods: `apps/web/test/absences.test.ts`. In the browser: `e2e/worktime.spec.ts`.
 
 ## Not built
 
