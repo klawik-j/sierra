@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { TicketDrawer, useTicketDrawer } from "../features/tickets";
 import { useForms } from "../core/forms";
-import { CommandPalette } from "../features/Search";
+import { CommandPalette } from "../features/search";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { useNotifications } from "../features/notifications";

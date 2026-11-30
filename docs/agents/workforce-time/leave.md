@@ -13,7 +13,7 @@ A day of leave is a `work_days` row with `kind` `vacation` or `sick` and 0 minut
 | Web | `apps/web/src/features/worktime/absences.ts` | `toPeriods()`, `countDays()`, `shiftDay()` |
 | Web | `apps/web/src/features/worktime/AwayList.tsx` | `useAway(daysAhead)`, `AwayList`: "who is away" |
 | Web | `apps/web/src/features/tickets/badges.tsx` | `AbsenceBadge`, `absenceMeta` |
-| Web | `apps/web/src/features/worktime/WorkTimePage.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where leave is shown and counted |
+| Web | `apps/web/src/features/worktime/WorkTimePage.tsx`, `apps/web/src/features/dashboard/DashboardPage.tsx` | Where leave is shown and counted |
 | Web | `apps/web/src/features/notifications/NotificationsPage.tsx` | Text and target of `absence` notifications |
 
 ## API

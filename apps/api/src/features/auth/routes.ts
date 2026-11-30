@@ -1,16 +1,16 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { locales, loginInput, orgCreateInput, passwordInput, profileInput, registerInput, type Role } from "@sierra/shared";
-import { db } from "../db/client.js";
-import { memberships, organizations, sessions, users } from "../db/schema.js";
-import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../core/session.js";
-import { HttpError } from "../core/errors.js";
-import { createOrganization, createUser } from "../lib/orgs.js";
-import { rootRoute } from "../core/route.js";
+import { locales, loginInput, passwordInput, profileInput, registerInput, type Role } from "@sierra/shared";
+import { db } from "../../db/client.js";
+import { memberships, organizations, sessions, users } from "../../db/schema.js";
+import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../../core/session.js";
+import { HttpError } from "../../core/errors.js";
+import { createUser } from "./users.js";
+import { createOrganization, signupAllowed } from "../farms/index.js";
+import { rootRoute } from "../../core/route.js";
 
 const authLimit = { config: { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT || 20), timeWindow: "1 minute" } } };
-export const signupAllowed = () => process.env.ALLOW_SIGNUP !== "false";
 
 export async function authRoutes(app: FastifyInstance) {
   rootRoute(app, "GET /api/auth/config", async () => ({ allowSignup: signupAllowed() }));
@@ -71,13 +71,5 @@ export async function authRoutes(app: FastifyInstance) {
     const sid = req.cookies[SESSION_COOKIE] ?? "";
     await db.delete(sessions).where(and(eq(sessions.userId, user.id), ne(sessions.id, sid)));
     return { ok: true };
-  });
-
-  /** An existing user starts another farm and becomes its owner. */
-  rootRoute(app, "POST /api/orgs", async (req) => {
-    if (!signupAllowed()) throw new HttpError(403, "signup_disabled", "Creating organizations is disabled");
-    const body = orgCreateInput.parse(req.body);
-    const id = await db.transaction((tx) => createOrganization(tx, { name: body.name, ownerId: req.user.id, locale: req.user.locale }));
-    return { id };
   });
 }

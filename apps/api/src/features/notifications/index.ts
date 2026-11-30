@@ -1,1 +1,1 @@
-export { activityRoutes, notificationRoutes } from "./routes.js";
+export { notificationAndActivityRoutes } from "./routes.js";

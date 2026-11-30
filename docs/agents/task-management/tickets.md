@@ -21,7 +21,7 @@ Photos and documents on a ticket: [../platform/files-and-photos.md](../platform/
 | Web | `apps/web/src/features/tickets/TicketRow.tsx` | `TicketRow`, `TicketList`, `TicketCounters`, `smartSort()` |
 | Web | `apps/web/src/features/tickets/drawer.tsx` | `useTicketDrawer()`, `TicketLink` |
 | Web | `apps/web/src/features/tickets/badges.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
-| Web | `apps/web/src/pages/SettingsPage.tsx` | `Categories` panel |
+| Web | `apps/web/src/features/settings/SettingsPage.tsx` | `Categories` panel |
 
 ## Data
 

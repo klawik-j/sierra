@@ -9,12 +9,12 @@ A farm is an organization: the tenant that owns all data. In code it is `organiz
 | API | `apps/api/src/app.ts` | Resolves `/api/o/:orgId/` to `req.org` |
 | API | `apps/api/src/core/context.ts` | `OrgContext`, `loadOrgContext()`, `requireCap()`, `allowed()` |
 | API | `apps/api/src/routes/orgs.ts` | `GET /bootstrap`, `PATCH /o/:orgId` |
-| API | `apps/api/src/routes/auth.ts` | `POST /api/orgs` |
-| API | `apps/api/src/lib/orgs.ts` | `createOrganization()`, `ticketPrefixFor()`, default categories |
+| API | `apps/api/src/features/auth/routes.ts` | `POST /api/orgs` |
+| API | `apps/api/src/features/farms/create.ts` | `createOrganization()`, `ticketPrefixFor()`, default categories |
 | Shared | `packages/shared/src/permissions.ts` | `OrgSettings`, `defaultOrgSettings` |
 | Shared | `packages/shared/src/schemas.ts` | `orgInput`, `orgSettingsInput`, `orgCreateInput` |
 | Web | `apps/web/src/core/org.tsx` | `OrgProvider`, `useOrg()` |
-| Web | `apps/web/src/pages/SettingsPage.tsx` | `Farm` panel (settings), `Farms` panel (switch, create) |
+| Web | `apps/web/src/features/settings/SettingsPage.tsx` | `Farm` panel (settings), `Farms` panel (switch, create) |
 | Web | `apps/web/src/app/Layout.tsx` | `OrgSwitcher` in the desktop sidebar |
 | Web | `apps/web/src/App.tsx` | `NoFarm`: signed in but member of no farm |
 

@@ -7,7 +7,7 @@ import { invitations, memberships, organizations, sessions, users } from "../../
 import { createSession, hashPassword, token, userFromRequest } from "../../core/session.js";
 import { pickPresent, requireCap } from "../../core/context.js";
 import { badRequest, forbidden, HttpError, notFound } from "../../core/errors.js";
-import { createUser } from "../../lib/orgs.js";
+import { createUser } from "../auth/index.js";
 import { orgRoute, rootRoute } from "../../core/route.js";
 
 const INVITE_DAYS = 14;
@@ -30,7 +30,7 @@ async function liveInvitation(tokenValue: string) {
 }
 
 /** Who belongs to the farm and in which role. */
-export async function memberRoutes(app: FastifyInstance) {
+async function memberRoutes(app: FastifyInstance) {
   orgRoute(app, "POST /members", async (req) => {
     requireCap(req, "members.manage");
     const body = memberCreateInput.parse(req.body);
@@ -101,7 +101,7 @@ export async function memberRoutes(app: FastifyInstance) {
 }
 
 /** Invitation links: managed inside the farm, opened and accepted from outside it. */
-export async function invitationRoutes(app: FastifyInstance) {
+async function invitationRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /invitations", async (req) => {
     requireCap(req, "members.manage");
     const rows = await db
@@ -159,4 +159,10 @@ export async function invitationRoutes(app: FastifyInstance) {
     if (!current) await createSession(reply, userId);
     return { orgId: inv.orgId };
   });
+}
+
+/** Everything about who belongs to the farm. */
+export async function teamRoutes(app: FastifyInstance) {
+  await memberRoutes(app);
+  await invitationRoutes(app);
 }

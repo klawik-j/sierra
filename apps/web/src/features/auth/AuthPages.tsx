@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { Brand } from "../core/Brand";
-import { Button, Card, Field, Input } from "../core/ui";
-import { rootApi } from "../core/api";
-import { useLocale, useT } from "../core/i18n";
-import { useMe } from "../core/org";
-import { errorText } from "../core/queries";
+import { Brand } from "../../core/Brand";
+import { Button, Card, Field, Input } from "../../core/ui";
+import { rootApi } from "../../core/api";
+import { useLocale, useT } from "../../core/i18n";
+import { useMe } from "../../core/org";
+import { errorText } from "../../core/queries";
 
 const safeNext = (value: string | null) => (value && value.startsWith("/") && !value.startsWith("//") ? value : "/");
 

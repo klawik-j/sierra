@@ -1,2 +1,2 @@
 export { activeMemberIds, listMembers } from "./members.js";
-export { invitationRoutes, memberRoutes } from "./routes.js";
+export { teamRoutes } from "./routes.js";

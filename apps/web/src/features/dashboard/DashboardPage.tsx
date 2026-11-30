@@ -3,15 +3,15 @@ import { AlertTriangle, ArrowRight, CircleCheck, ClipboardList, Clock, Flame, Pl
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { isOpenStatus, type AssetDto } from "@sierra/shared";
-import { activityText, useActivity } from "../features/notifications";
-import { assetDeadlines, assetIcon, AssetStatusBadge, useAssets } from "../features/assets";
-import { Avatar, Badge, Button, Card, cx, EmptyState, PageLoader, Section } from "../core/ui";
-import { AwayList, useAway, useWorkTime } from "../features/worktime";
-import { smartSort, TicketLink, TicketList, useTickets } from "../features/tickets";
-import { useForms } from "../core/forms";
-import { dayStr, dueState, todayStr, useFmt } from "../core/format";
-import { useLocale, useT } from "../core/i18n";
-import { useOrg } from "../core/org";
+import { activityText, useActivity } from "../notifications";
+import { assetDeadlines, assetIcon, AssetStatusBadge, useAssets } from "../assets";
+import { Avatar, Badge, Button, Card, cx, EmptyState, PageLoader, Section } from "../../core/ui";
+import { AwayList, useAway, useWorkTime } from "../worktime";
+import { smartSort, TicketLink, TicketList, useTickets } from "../tickets";
+import { useForms } from "../../core/forms";
+import { dayStr, dueState, todayStr, useFmt } from "../../core/format";
+import { useLocale, useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
 
 function Stat({ to, icon: Icon, label, value, tone }: { to: string; icon: LucideIcon; label: string; value: number; tone: "primary" | "danger" | "warn" | "neutral" }) {
   const tones = { primary: "bg-primary-soft text-primary-ink", danger: "bg-danger-soft text-danger", warn: "bg-warn-soft text-warn", neutral: "bg-surface-3 text-fg" };

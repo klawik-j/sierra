@@ -15,6 +15,10 @@ import { orgRoute } from "../../core/route.js";
 import { nextTicketNumber } from "./numbering.js";
 import { toDtos } from "./dto.js";
 import { assertMembers, assertCategory } from "./refs.js";
+import { categoryRoutes } from "./categories.js";
+import { checklistRoutes } from "./checklist.js";
+import { commentRoutes } from "./comments.js";
+import { timeLogRoutes } from "./time.js";
 
 /** Photos and documents on a ticket: whoever may work on the ticket may add and remove them, and each upload goes into its history. */
 const ticketFiles: FileOwner<LoadedTicket> = {
@@ -189,4 +193,9 @@ export async function ticketRoutes(app: FastifyInstance) {
     });
     return { ok: true };
   });
+
+  await commentRoutes(app);
+  await checklistRoutes(app);
+  await timeLogRoutes(app);
+  await categoryRoutes(app);
 }

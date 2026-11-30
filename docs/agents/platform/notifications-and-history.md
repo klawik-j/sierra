@@ -14,7 +14,7 @@ Two cross-cutting records written by other features: **notifications** tell a pe
 | Web | `apps/web/src/features/notifications/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
 | Web | `apps/web/src/app/Layout.tsx`, `apps/web/src/app/MorePage.tsx` | Unread badge |
 | Web | `apps/web/src/features/tickets/badges.tsx` | `activityText()`: one sentence per history entry |
-| Web | `apps/web/src/features/tickets/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |
+| Web | `apps/web/src/features/tickets/TicketDrawer.tsx`, `apps/web/src/features/dashboard/DashboardPage.tsx` | Where history is shown |
 | Web | `apps/web/src/core/queries.ts` | `useNotifications()`, `useActivity(limit)` |
 
 ## Notifications

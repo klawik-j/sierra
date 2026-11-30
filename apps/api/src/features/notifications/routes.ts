@@ -8,7 +8,7 @@ import { activityDto } from "../../core/activity.js";
 import { visibleTicketIds } from "../tickets/index.js";
 
 /** A person's own in-app notifications in this farm. */
-export async function notificationRoutes(app: FastifyInstance) {
+async function notificationRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /notifications", async (req) => {
     const rows = await db
       .select({ n: notifications, number: tickets.number, title: tickets.title })
@@ -42,7 +42,7 @@ export async function notificationRoutes(app: FastifyInstance) {
 }
 
 /** The farm's change history, as far as the caller may see the tickets it is about. */
-export async function activityRoutes(app: FastifyInstance) {
+async function activityRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /activity", async (req) => {
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
     const visible = await visibleTicketIds(req);
@@ -57,4 +57,10 @@ export async function activityRoutes(app: FastifyInstance) {
       .slice(0, limit)
       .map(activityDto);
   });
+}
+
+/** Notifications and the change history feed. */
+export async function notificationAndActivityRoutes(app: FastifyInstance) {
+  await notificationRoutes(app);
+  await activityRoutes(app);
 }

@@ -7,8 +7,7 @@ import { ApiError, rootApi } from "../../core/api";
 import { useT } from "../../core/i18n";
 import { useMe } from "../../core/org";
 import { errorText } from "../../core/queries";
-import { logout } from "../../pages/SettingsPage";
-import { AuthShell, ErrorNote, useAuthAction } from "../../pages/AuthPages";
+import { AuthShell, ErrorNote, logout, useAuthAction } from "../auth";
 
 export function InvitePage() {
   const t = useT();
