@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { noteInput } from "@sierra/shared";
 import { db } from "../../db/client.js";
-import { files, notes, organizations, ticketAssets, tickets } from "../../db/schema.js";
+import { files, notes, ticketAssets, tickets } from "../../db/schema.js";
 import { logActivity } from "../../core/activity.js";
 import { allowed, pickPresent, requireCap } from "../../core/context.js";
 import { forbidden, notFound } from "../../core/errors.js";
-import { loadTicket } from "../../lib/tickets.js";
+import { loadTicket, nextTicketNumber } from "../tickets/index.js";
 import { assertAssetIds } from "../assets/index.js";
 import { assertContactIds } from "../contacts/index.js";
 import { fileDto, type FileOwner, registerFileOwner, removeOwnerFiles } from "../files/index.js";
@@ -125,12 +125,8 @@ export async function noteRoutes(app: FastifyInstance) {
       const firstLine = note.body.split("\n").find((l) => l.trim())?.trim() ?? "";
       const title = (note.title || firstLine || "Note").slice(0, 200);
       const ticketId = randomUUID();
-      const [seq] = await tx
-        .update(organizations)
-        .set({ ticketSeq: sql`${organizations.ticketSeq} + 1` })
-        .where(eq(organizations.id, orgId))
-        .returning({ number: organizations.ticketSeq });
-      await tx.insert(tickets).values({ id: ticketId, orgId, number: seq.number, title, description: note.body || null, reporterId: req.user.id });
+      const number = await nextTicketNumber(tx, orgId);
+      await tx.insert(tickets).values({ id: ticketId, orgId, number: number, title, description: note.body || null, reporterId: req.user.id });
       if (note.assetId) await tx.insert(ticketAssets).values({ orgId, ticketId, assetId: note.assetId });
       await tx
         .update(files)
@@ -140,8 +136,8 @@ export async function noteRoutes(app: FastifyInstance) {
         .update(notes)
         .set({ ticketId, updatedAt: new Date() })
         .where(and(eq(notes.id, note.id), eq(notes.orgId, orgId)));
-      await logActivity(tx, { orgId, entityType: "ticket", entityId: ticketId, entityLabel: `${req.org.ticketPrefix}-${seq.number} ${title}`, actorId: req.user.id, action: "created", data: { fromNote: true } });
-      return { created: { id: ticketId, key: `${req.org.ticketPrefix}-${seq.number}` } };
+      await logActivity(tx, { orgId, entityType: "ticket", entityId: ticketId, entityLabel: `${req.org.ticketPrefix}-${number} ${title}`, actorId: req.user.id, action: "created", data: { fromNote: true } });
+      return { created: { id: ticketId, key: `${req.org.ticketPrefix}-${number}` } };
     });
     if (result.created) return result.created;
     // Answers 404 when the author may no longer see the ticket the note is linked to.

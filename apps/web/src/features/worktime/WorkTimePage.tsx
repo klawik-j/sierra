@@ -7,7 +7,7 @@ import { RoleBadge } from "../team";
 import { AbsenceBadge, absenceMeta } from "./badges";
 import { Avatar, Button, Card, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, Segmented } from "../../core/ui";
 import { AwayList, useAway } from "./AwayList";
-import { TicketLink } from "../forms";
+import { TicketLink } from "../tickets";
 import { useForms } from "../../core/forms";
 import { shiftDay } from "./absences";
 import { dayStr, todayStr, useFmt } from "../../core/format";

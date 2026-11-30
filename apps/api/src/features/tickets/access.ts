@@ -1,10 +1,10 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import { canViewTicket, type TicketAccessInfo } from "@sierra/shared";
-import { db, type DB, type Tx } from "../db/client.js";
-import { ticketAssignees, tickets } from "../db/schema.js";
-import { actorOf } from "../core/context.js";
-import { notFound } from "../core/errors.js";
+import { db, type DB, type Tx } from "../../db/client.js";
+import { ticketAssignees, tickets } from "../../db/schema.js";
+import { actorOf, allowed } from "../../core/context.js";
+import { notFound } from "../../core/errors.js";
 
 export type TicketRow = typeof tickets.$inferSelect;
 
@@ -39,4 +39,15 @@ export async function touchTicket(conn: DB | Tx, orgId: string, id: string) {
     .update(tickets)
     .set({ updatedAt: new Date() })
     .where(and(eq(tickets.id, id), eq(tickets.orgId, orgId)));
+}
+
+/** Ticket ids a restricted employee may see; null means "everything". */
+export async function visibleTicketIds(req: FastifyRequest): Promise<Set<string> | null> {
+  if (allowed(req, "tickets.viewAll")) return null;
+  const mine = db.select({ id: ticketAssignees.ticketId }).from(ticketAssignees).where(and(eq(ticketAssignees.orgId, req.org.id), eq(ticketAssignees.userId, req.user.id)));
+  const rows = await db
+    .select({ id: tickets.id })
+    .from(tickets)
+    .where(and(eq(tickets.orgId, req.org.id), or(eq(tickets.reporterId, req.user.id), inArray(tickets.id, mine))));
+  return new Set(rows.map((r) => r.id));
 }

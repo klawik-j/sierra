@@ -21,9 +21,6 @@ export function useOrgQuery<P extends GetPath>(path: P, args: RouteArgs<GetRoute
   return useQuery({ queryKey: ["org", orgId, path, ...args], queryFn: () => read(path, ...args), ...options });
 }
 
-export const useTickets = () => useOrgQuery("/tickets", []);
-export const useTicket = (id: string | undefined) => useOrgQuery("/tickets/:id", [{ id: id ?? "" }], { enabled: !!id, retry: false });
-
 /** The current farm's endpoints as typed calls, plus file upload and file URLs. */
 export function useOrgApi() {
   const { orgId } = useOrg();

@@ -2,14 +2,12 @@ import { ClipboardList, Contact, Search, StickyNote } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
-import { StatusBadge } from "../core/domain";
+import { StatusBadge, useTicketDrawer, useTickets } from "./tickets";
 import { assetIcon, useAssets } from "./assets";
 import { cx, useFocusTrap, useLayer } from "../core/ui";
 import { label, useT } from "../core/i18n";
-import { useTickets } from "../core/queries";
 import { useNotes } from "./notes";
 import { useContacts } from "./contacts";
-import { useTicketDrawer } from "./forms";
 import { useForms } from "../core/forms";
 
 interface Hit {

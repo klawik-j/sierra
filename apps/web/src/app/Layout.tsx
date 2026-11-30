@@ -1,10 +1,9 @@
 import { Bell, ClipboardList, Clock, Contact, LayoutDashboard, Menu, Plus, Search, Settings, StickyNote, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
-import { useTicketDrawer } from "../features/forms";
+import { TicketDrawer, useTicketDrawer } from "../features/tickets";
 import { useForms } from "../core/forms";
 import { CommandPalette } from "../features/Search";
-import { TicketDrawer } from "../features/TicketDrawer";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { useNotifications } from "../features/notifications";

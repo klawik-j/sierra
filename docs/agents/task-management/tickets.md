@@ -13,14 +13,14 @@ Photos and documents on a ticket: [../platform/files-and-photos.md](../platform/
 | Shared | `packages/shared/src/schemas.ts` | `ticketInput`, `ticketCreateInput`, `commentInput`, `checklistItemInput`, `checklistItemUpdate`, `timeLogInput`, `categoryInput` |
 | Shared | `packages/shared/src/types.ts` | `TicketDto` (list), `TicketDetailDto` (one ticket) |
 | API | `apps/api/src/routes/tickets.ts` | All ticket endpoints and `GET /activity` |
-| API | `apps/api/src/lib/tickets.ts` | `loadTicket()`, `touchTicket()` |
+| API | `apps/api/src/features/tickets/access.ts` | `loadTicket()`, `touchTicket()` |
 | API | `apps/api/src/routes/orgs.ts` | Category endpoints |
-| Web | `apps/web/src/pages/TicketsPage.tsx` | `/tickets`: list, board, filters |
-| Web | `apps/web/src/features/TicketDrawer.tsx` | One ticket: status, people, checklist, photos, time, comments, history |
-| Web | `apps/web/src/features/TicketForm.tsx` | Create and edit dialog |
-| Web | `apps/web/src/features/TicketRow.tsx` | `TicketRow`, `TicketList`, `TicketCounters`, `smartSort()` |
-| Web | `apps/web/src/features/forms.tsx` | `useTicketDrawer()`, `TicketLink` |
-| Web | `apps/web/src/core/domain.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
+| Web | `apps/web/src/features/tickets/TicketsPage.tsx` | `/tickets`: list, board, filters |
+| Web | `apps/web/src/features/tickets/TicketDrawer.tsx` | One ticket: status, people, checklist, photos, time, comments, history |
+| Web | `apps/web/src/features/tickets/TicketForm.tsx` | Create and edit dialog |
+| Web | `apps/web/src/features/tickets/TicketRow.tsx` | `TicketRow`, `TicketList`, `TicketCounters`, `smartSort()` |
+| Web | `apps/web/src/features/tickets/drawer.tsx` | `useTicketDrawer()`, `TicketLink` |
+| Web | `apps/web/src/features/tickets/badges.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
 | Web | `apps/web/src/pages/SettingsPage.tsx` | `Categories` panel |
 
 ## Data
@@ -92,7 +92,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suites `tickets`, `restricted ticket visibility` and `roles` ("employee ticket permissions") in `apps/api/test/api.test.ts`; `apps/api/test/tickets-more.test.ts` (categories, ticket fields, deleting comments, checklist items and time). List ordering: `apps/web/test/ticket-row.test.ts`. In the browser: `e2e/tickets.spec.ts`.
+Suites `tickets`, `restricted ticket visibility` and `roles` ("employee ticket permissions") in `apps/api/test/api.test.ts`; `apps/api/test/tickets-more.test.ts` (categories, ticket fields, deleting comments, checklist items and time). List ordering: `apps/web/test/tickets-row.test.ts`. In the browser: `e2e/tickets.spec.ts`.
 
 ## Not built
 

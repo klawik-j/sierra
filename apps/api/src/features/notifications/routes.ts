@@ -5,7 +5,7 @@ import { db } from "../../db/client.js";
 import { activity, notifications, tickets } from "../../db/schema.js";
 import { orgRoute } from "../../core/route.js";
 import { activityDto } from "../../core/activity.js";
-import { visibleTicketIds } from "../../routes/tickets.js";
+import { visibleTicketIds } from "../tickets/index.js";
 
 /** A person's own in-app notifications in this farm. */
 export async function notificationRoutes(app: FastifyInstance) {

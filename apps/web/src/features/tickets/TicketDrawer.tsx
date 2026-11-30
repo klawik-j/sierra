@@ -2,19 +2,20 @@ import { ArrowLeft, AtSign, Check, ChevronDown, CirclePause, Clock, FileText, Ha
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { canEditTicket, canWorkOnTicket, isOpenStatus, ticketStatuses, type MemberDto, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
-import { ContactButtons, ContactIcons } from "../core/ContactActions";
-import { CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
-import { activityText } from "./notifications";
-import { assetIcon, useAssets } from "./assets";
-import { AddFileButton, BeforeAfter, DocumentList } from "./files";
-import { PickerModal, useMemberItems } from "../core/Pickers";
-import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../core/ui";
-import { parseHours, todayStr, useFmt } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useOrgApi, useTicket } from "../core/queries";
-import { useContacts } from "./contacts";
-import { useForms } from "../core/forms";
+import { ContactButtons, ContactIcons } from "../../core/ContactActions";
+import { CategoryTag, DueBadge, PriorityMark, statusMeta } from "./badges";
+import { activityText } from "../notifications";
+import { assetIcon, useAssets } from "../assets";
+import { AddFileButton, BeforeAfter, DocumentList } from "../files";
+import { PickerModal, useMemberItems } from "../../core/Pickers";
+import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../../core/ui";
+import { parseHours, todayStr, useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useTicket } from "./queries";
+import { useContacts } from "../contacts";
+import { useForms } from "../../core/forms";
 
 /** Side panel on desktop, full screen on phones. Driven by `?t=<id>` so it works on top of any screen. */
 export function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {

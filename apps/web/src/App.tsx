@@ -19,7 +19,7 @@ import { MorePage } from "./app/MorePage";
 import { NotesPage } from "./features/notes";
 import { NotificationsPage } from "./features/notifications";
 import { logout, SettingsPage } from "./pages/SettingsPage";
-import { TicketsPage } from "./pages/TicketsPage";
+import { TicketsPage } from "./features/tickets";
 import { WorkTimePage } from "./features/worktime";
 
 function Splash({ error, retry }: { error?: boolean; retry?: () => void }) {

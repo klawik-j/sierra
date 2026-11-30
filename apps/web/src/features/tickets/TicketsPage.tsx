@@ -3,16 +3,18 @@ import { AlertTriangle, ClipboardList, Columns3, List, Plus, Search, SlidersHori
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { canWorkOnTicket, isOpenStatus, priorities, type AssetDto, type TicketDto, type TicketStatus } from "@sierra/shared";
-import { AvatarStack, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
-import { Button, Chip, cx, EmptyState, Input, Modal, PageHeader, PageLoader, Segmented, Select } from "../core/ui";
-import { TicketLink } from "../features/forms";
-import { useForms } from "../core/forms";
-import { smartSort, TicketCounters, TicketList } from "../features/TicketRow";
-import { dueState } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useOrgApi, useTickets } from "../core/queries";
-import { useAssets } from "../features/assets";
+import { AvatarStack } from "../../core/AvatarStack";
+import { CategoryTag, DueBadge, PriorityMark, statusMeta } from "./badges";
+import { Button, Chip, cx, EmptyState, Input, Modal, PageHeader, PageLoader, Segmented, Select } from "../../core/ui";
+import { TicketLink } from "./drawer";
+import { useForms } from "../../core/forms";
+import { smartSort, TicketCounters, TicketList } from "./TicketRow";
+import { dueState } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useTickets } from "./queries";
+import { useAssets } from "../assets";
 
 type Scope = "open" | "mine" | "all";
 type View = "list" | "board";

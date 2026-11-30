@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { TicketDto } from "@sierra/shared";
-import { smartSort } from "../src/features/TicketRow";
+import { smartSort } from "../src/features/tickets/TicketRow";
 
 let seq = 0;
 function ticket(id: string, fields: Partial<TicketDto> = {}): TicketDto {

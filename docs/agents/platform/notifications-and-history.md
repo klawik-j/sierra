@@ -13,8 +13,8 @@ Two cross-cutting records written by other features: **notifications** tell a pe
 | Shared | `packages/shared/src/types.ts` | `NotificationDto`, `ActivityDto` |
 | Web | `apps/web/src/features/notifications/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
 | Web | `apps/web/src/app/Layout.tsx`, `apps/web/src/app/MorePage.tsx` | Unread badge |
-| Web | `apps/web/src/core/domain.tsx` | `activityText()`: one sentence per history entry |
-| Web | `apps/web/src/features/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |
+| Web | `apps/web/src/features/tickets/badges.tsx` | `activityText()`: one sentence per history entry |
+| Web | `apps/web/src/features/tickets/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |
 | Web | `apps/web/src/core/queries.ts` | `useNotifications()`, `useActivity(limit)` |
 
 ## Notifications
@@ -62,7 +62,7 @@ Not logged: checklist changes, deleting a comment or time entry, deleting an ass
 
 ## Tests
 
-Suite `tickets` ("full lifecycle") in `apps/api/test/api.test.ts` asserts history and notifications; `vacation and sick leave` asserts `absence` notifications; `restricted ticket visibility` covers the filtered feed. `apps/api/test/notifications-activity.test.ts` covers the list, marking as read and the feed's `limit` and `assetId`. History wording: `apps/web/test/domain.test.ts`. In the browser: `e2e/shell.spec.ts`.
+Suite `tickets` ("full lifecycle") in `apps/api/test/api.test.ts` asserts history and notifications; `vacation and sick leave` asserts `absence` notifications; `restricted ticket visibility` covers the filtered feed. `apps/api/test/notifications-activity.test.ts` covers the list, marking as read and the feed's `limit` and `assetId`. History wording: `apps/web/test/badges.test.ts`. In the browser: `e2e/shell.spec.ts`.
 
 ## Not built
 

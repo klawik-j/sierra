@@ -7,11 +7,11 @@ import { countDays, shiftDay, toPeriods } from "./absences";
 import { parseHours, todayStr, useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
-import { useAct, useOrgApi, useTickets } from "../../core/queries";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useTicketDrawer, useTickets } from "../tickets";
 import { useWorkTime } from "./queries";
 import { useToast } from "../../core/toast";
 import { useFormErrors } from "../../core/validation";
-import { useTicketDrawer } from "../forms";
 
 const QUICK_HOURS = [4, 6, 8, 10, 12];
 const DAY_MINUTES = 24 * 60;

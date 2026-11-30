@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { priorities, ticketStatuses, type Priority, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
-import { MultiPick, useMemberItems } from "../core/Pickers";
-import { useAssetItems } from "./assets";
-import { useContactItems } from "./contacts";
-import { appendText, Button, Chip, DictateButton, Field, Group, Input, Modal, Segmented, Select, Textarea, Toggle } from "../core/ui";
-import { minutesToHours, parseHours, todayStr } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useOrgApi } from "../core/queries";
-import { useFormErrors, type FieldErrors } from "../core/validation";
-import { useTicketDrawer } from "./forms";
+import { MultiPick, useMemberItems } from "../../core/Pickers";
+import { useAssetItems } from "../assets";
+import { useContactItems } from "../contacts";
+import { appendText, Button, Chip, DictateButton, Field, Group, Input, Modal, Segmented, Select, Textarea, Toggle } from "../../core/ui";
+import { minutesToHours, parseHours, todayStr } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useFormErrors, type FieldErrors } from "../../core/validation";
+import { useTicketDrawer } from "./drawer";
 
 interface Props {
   ticket?: TicketDetailDto;

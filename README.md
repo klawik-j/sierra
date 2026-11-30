@@ -177,7 +177,7 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet
 | Working hours | everyone's, any date | everyone's, any date | own only; current and previous month |
 | Vacation, sick leave | enter for anyone; see all | enter for anyone; see all | enter own (also ahead); see everyone's vacation dates, never others' sick leave |
 
-**Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`features/forms.tsx`). Texts are in `apps/web/src/i18n/{pl,en}.ts`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
+**Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`features/tickets/drawer.tsx`). Texts are in `apps/web/src/i18n/{pl,en}.ts`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
 
 ## API
 

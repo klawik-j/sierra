@@ -10,9 +10,9 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 | `apps/web/src/App.tsx` | Route table, `Authed` gate, loading and error screens |
 | `apps/web/src/app/Layout.tsx` | Desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search |
 | `apps/web/src/app/MorePage.tsx` | Phone-only hub for sections that do not fit the bottom bar |
-| `apps/web/src/features/forms.tsx` | `FormsProvider`, `useForms()`, quick-add menu, `useTicketDrawer()`, `TicketLink` |
+| `apps/web/src/features/tickets/drawer.tsx` | `FormsProvider`, `useForms()`, quick-add menu, `useTicketDrawer()`, `TicketLink` |
 | `apps/web/src/core/ui.tsx` | UI kit, `cx()`, `Modal`, `useConfirm()`, `DictateButton` |
-| `apps/web/src/core/domain.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
+| `apps/web/src/features/tickets/badges.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
 | `apps/web/src/core/Pickers.tsx` | `PickerModal`, `MultiPick`, `useMemberItems()`, `useAssetItems()`, `useContactItems()` |
 | `apps/web/src/index.css` | Design tokens (Tailwind 4 `@theme`), dark theme |
 | `apps/web/src/core/i18n/index.tsx`, `apps/web/src/core/i18n/pl.ts`, `apps/web/src/core/i18n/en.ts` | Translation |

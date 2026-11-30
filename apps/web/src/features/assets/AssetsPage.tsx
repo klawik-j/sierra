@@ -9,7 +9,8 @@ import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { label, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
-import { useOrgApi, useTickets } from "../../core/queries";
+import { useOrgApi } from "../../core/queries";
+import { useTickets } from "../tickets";
 import { useAssets } from "./queries";
 
 export function AssetsPage({ kind }: { kind: AssetKind }) {

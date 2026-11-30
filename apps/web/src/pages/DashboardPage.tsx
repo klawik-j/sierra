@@ -7,13 +7,11 @@ import { activityText, useActivity } from "../features/notifications";
 import { assetDeadlines, assetIcon, AssetStatusBadge, useAssets } from "../features/assets";
 import { Avatar, Badge, Button, Card, cx, EmptyState, PageLoader, Section } from "../core/ui";
 import { AwayList, useAway, useWorkTime } from "../features/worktime";
-import { TicketLink } from "../features/forms";
+import { smartSort, TicketLink, TicketList, useTickets } from "../features/tickets";
 import { useForms } from "../core/forms";
-import { smartSort, TicketList } from "../features/TicketRow";
 import { dayStr, dueState, todayStr, useFmt } from "../core/format";
 import { useLocale, useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useTickets } from "../core/queries";
 
 function Stat({ to, icon: Icon, label, value, tone }: { to: string; icon: LucideIcon; label: string; value: number; tone: "primary" | "danger" | "warn" | "neutral" }) {
   const tones = { primary: "bg-primary-soft text-primary-ink", danger: "bg-danger-soft text-danger", warn: "bg-warn-soft text-warn", neutral: "bg-surface-3 text-fg" };

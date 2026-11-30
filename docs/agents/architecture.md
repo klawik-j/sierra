@@ -35,7 +35,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `actorOf(req)` | `core/context.ts` | `Actor` for the shared ticket and work-day helpers |
 | `pickPresent(parsed, raw)` | `core/context.ts` | PATCH: keep only the keys the client sent |
 | `HttpError`, `notFound()`, `forbidden()`, `badRequest(code)` | `core/errors.ts` | Errors with a stable code |
-| `loadTicket(req, id)`, `touchTicket()` | `lib/tickets.ts` | Load a ticket the caller may see (else 404); bump `updatedAt` |
+| `loadTicket(req, id)`, `touchTicket()` | `features/tickets/access.ts` | Load a ticket the caller may see (else 404); bump `updatedAt` |
 | `findAsset()`, `assertAssetIds()` | `features/assets/routes.ts` | Verify assets belong to the farm |
 | `assertContactIds()` | `features/contacts/routes.ts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `routes/orgs.ts` | Members of the farm |
@@ -100,7 +100,7 @@ Screens that open dialogs, the ticket drawer, forms, translation and styling are
 3. `apps/api/src/routes/<area>.ts`: handlers registered with `orgRoute` that check the capability, validate references against the farm and filter on `req.org.id`. Register the plugin in `app.ts`.
 4. `apps/api/test/`: the happy path, a permission failure and a cross-farm attempt, in the file of that area or a new one.
 5. `apps/web/src/core/queries.ts`: a query hook.
-6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `app/Layout.tsx` (and `app/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/forms.tsx`.
+6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `app/Layout.tsx` (and `app/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/tickets/drawer.tsx`.
 7. Texts in `core/i18n/pl.ts` and `core/i18n/en.ts`.
 8. `e2e/`: a browser test of the new screen's main path, on both layouts.
 9. A context file in `docs/agents/` and a row in `AGENTS.md`.

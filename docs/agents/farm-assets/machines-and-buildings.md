@@ -14,7 +14,7 @@ The farm's registry of things tickets relate to. Both are **assets** of one tabl
 | Web | `apps/web/src/features/assets/AssetPage.tsx` | `/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, readings, contacts |
 | Web | `apps/web/src/features/assets/AssetForm.tsx` | Create and edit dialog |
 | Web | `apps/web/src/features/assets/assetIcons.ts` | Custom icon per asset type, `MachinesIcon`, `BuildingsIcon` |
-| Web | `apps/web/src/core/domain.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
+| Web | `apps/web/src/features/tickets/badges.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
 | Docs | `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
 
 ## Data
@@ -69,7 +69,7 @@ Add it to `assetTypes` in `packages/shared/src/enums.ts`, add `assetType.<type>`
 
 ## Tests
 
-Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/assets-icons.test.ts` and `apps/web/test/domain.test.ts`. In the browser: `e2e/assets.spec.ts`.
+Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/assets-icons.test.ts` and `apps/web/test/badges.test.ts`. In the browser: `e2e/assets.spec.ts`.
 
 ## Not built
 

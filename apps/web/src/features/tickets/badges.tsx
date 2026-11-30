@@ -1,11 +1,9 @@
 import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Equal, type LucideIcon } from "lucide-react";
-import { isOpenStatus, type MemberDto, type Priority, type TicketStatus } from "@sierra/shared";
-import { dueState, useFmt } from "./format";
-import { useT } from "./i18n";
-import { useOrg } from "./org";
-import { Avatar, Badge, cx } from "./ui";
-
-// ---- Tickets ---------------------------------------------------------------
+import { isOpenStatus, type Priority, type TicketStatus } from "@sierra/shared";
+import { dueState, useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { Badge, cx } from "../../core/ui";
 
 export const statusMeta: Record<TicketStatus, { icon: LucideIcon; tone: "neutral" | "info" | "warn" | "primary" | "muted"; dot: string }> = {
   todo: { icon: Circle, tone: "neutral", dot: "bg-line-strong" },
@@ -67,24 +65,6 @@ export function DueBadge({ day, status }: { day: string; status?: TicketStatus }
   );
 }
 
-export function AvatarStack({ userIds, max = 3, size = 26 }: { userIds: string[]; max?: number; size?: number }) {
-  const { member } = useOrg();
-  const people = userIds.map((id) => member(id)).filter((m): m is MemberDto => !!m);
-  if (!people.length) return null;
-  return (
-    <span className="flex shrink-0 items-center -space-x-1.5" aria-label={people.map((p) => p.name).join(", ")}>
-      {people.slice(0, max).map((p) => (
-        <Avatar key={p.userId} name={p.name} size={size} />
-      ))}
-      {people.length > max && (
-        <span className="inline-flex items-center justify-center rounded-full bg-surface-3 text-[0.625rem] font-bold text-muted ring-2 ring-surface" style={{ width: size, height: size }}>
-          +{people.length - max}
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function CategoryTag({ categoryId }: { categoryId: string | null }) {
   const { category } = useOrg();
   const c = category(categoryId);
@@ -96,11 +76,3 @@ export function CategoryTag({ categoryId }: { categoryId: string | null }) {
     </span>
   );
 }
-
-// ---- Assets ----------------------------------------------------------------
-
-// ---- People ----------------------------------------------------------------
-
-// ---- Activity --------------------------------------------------------------
-
-// ---- Leave ------------------------------------------------------------------

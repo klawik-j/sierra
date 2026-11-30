@@ -8,7 +8,7 @@ import { appendText, Button, DictateButton, Field, Group, Input, Modal, Textarea
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
-import { useTicketDrawer } from "../forms";
+import { useTicketDrawer } from "../tickets";
 
 interface Props {
   note?: NoteDto;
