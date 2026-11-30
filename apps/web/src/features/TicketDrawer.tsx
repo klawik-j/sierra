@@ -10,7 +10,8 @@ import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconB
 import { parseHours, todayStr, useFmt } from "../core/format";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useAct, useAssets, useContacts, useOrgApi, useTicket } from "../core/queries";
+import { useAct, useAssets, useOrgApi, useTicket } from "../core/queries";
+import { useContacts } from "./contacts";
 import { useForms } from "../core/forms";
 
 /** Side panel on desktop, full screen on phones. Driven by `?t=<id>` so it works on top of any screen. */

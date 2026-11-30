@@ -15,7 +15,7 @@ import { HttpError } from "./core/errors.js";
 import { storageDriver } from "./core/storage.js";
 import { assetRoutes } from "./routes/assets.js";
 import { authRoutes } from "./routes/auth.js";
-import { contactRoutes } from "./routes/contacts.js";
+import { contactRoutes } from "./features/contacts/index.js";
 import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";
 import { noteRoutes } from "./routes/notes.js";
 import { orgRoutes } from "./routes/orgs.js";

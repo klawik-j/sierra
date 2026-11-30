@@ -5,14 +5,14 @@ import { assetStatuses, isOpenStatus, meterKinds, type AssetDetailDto, type Asse
 import { ContactButtons, MapLink } from "../core/ContactActions";
 import { assetDeadlines, assetIcon, AssetStatusBadge, DueBadge } from "../core/domain";
 import { AddFileButton, DocumentList, Gallery } from "../components/Photos";
-import { useContactItems } from "../core/Pickers";
+import { useContactItems, useContacts } from "../features/contacts";
 import { Button, Card, cx, EmptyState, Field, IconButton, Input, Modal, PageLoader, Section, Select, useConfirm } from "../core/ui";
 import { useForms } from "../core/forms";
 import { smartSort, TicketList } from "../features/TicketRow";
 import { todayStr, useFmt } from "../core/format";
 import { label, useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useAct, useAsset, useContacts, useNotes, useOrgApi, useTickets } from "../core/queries";
+import { useAct, useAsset, useNotes, useOrgApi, useTickets } from "../core/queries";
 
 export function AssetPage() {
   const t = useT();

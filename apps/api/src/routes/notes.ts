@@ -9,7 +9,7 @@ import { allowed, pickPresent, requireCap } from "../core/context.js";
 import { forbidden, notFound } from "../core/errors.js";
 import { loadTicket } from "../lib/tickets.js";
 import { assertAssetIds } from "./assets.js";
-import { assertContactIds } from "./contacts.js";
+import { assertContactIds } from "../features/contacts/index.js";
 import { fileDto, removeOwnerFiles } from "./files.js";
 import { orgRoute } from "../core/route.js";
 

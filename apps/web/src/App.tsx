@@ -13,7 +13,7 @@ import { errorText } from "./core/queries";
 import { AssetPage } from "./pages/AssetPage";
 import { AssetsPage } from "./pages/AssetsPage";
 import { InvitePage, LoginPage, RegisterPage } from "./pages/AuthPages";
-import { ContactsPage } from "./pages/ContactsPage";
+import { ContactsPage } from "./features/contacts";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MorePage } from "./app/MorePage";
 import { NotesPage } from "./pages/NotesPage";

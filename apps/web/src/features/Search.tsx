@@ -5,7 +5,8 @@ import { useNavigate } from "react-router";
 import { assetIcon, StatusBadge } from "../core/domain";
 import { cx, useFocusTrap, useLayer } from "../core/ui";
 import { label, useT } from "../core/i18n";
-import { useAssets, useContacts, useNotes, useTickets } from "../core/queries";
+import { useAssets, useNotes, useTickets } from "../core/queries";
+import { useContacts } from "./contacts";
 import { useTicketDrawer } from "./forms";
 import { useForms } from "../core/forms";
 

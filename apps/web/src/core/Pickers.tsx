@@ -1,9 +1,8 @@
 import { Check, Plus, Search, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { contactCategories } from "@sierra/shared";
 import { label as enumLabel, useT } from "./i18n";
 import { useOrg } from "./org";
-import { useAssets, useContacts } from "./queries";
+import { useAssets } from "./queries";
 import { assetIcon } from "./domain";
 import { Avatar, Button, cx, Group, Input, Modal } from "./ui";
 
@@ -162,17 +161,5 @@ export function useAssetItems(): PickItem[] {
           };
         }),
     [assets.data, t],
-  );
-}
-
-export function useContactItems(): PickItem[] {
-  const contacts = useContacts();
-  const t = useT();
-  return useMemo(
-    () =>
-      [...(contacts.data ?? [])]
-        .sort((a, b) => contactCategories.indexOf(a.category) - contactCategories.indexOf(b.category) || a.name.localeCompare(b.name))
-        .map((c) => ({ id: c.id, label: c.name, sub: c.company ?? c.phone ?? undefined, group: t(`contactCat.${c.category}`), icon: <Avatar name={c.name} size={28} className="ring-0" /> })),
-    [contacts.data, t],
   );
 }

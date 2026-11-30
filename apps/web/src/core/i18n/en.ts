@@ -1,5 +1,6 @@
 import type { pl } from "./pl";
 import { en as worktime } from "../../features/worktime/en";
+import { en as contacts } from "../../features/contacts/en";
 
 /** English. Plurals: "one|other" chosen from the `n` variable. */
 export const en: Record<keyof typeof pl, string> = {
@@ -437,36 +438,6 @@ export const en: Record<keyof typeof pl, string> = {
   "contact.navigate": "Navigate",
   "contact.sms": "Text",
   "contact.website": "Website",
-  "contacts.address": "Address",
-  "contacts.addressHint": "Tapping the address opens navigation in Google Maps.",
-  "contacts.category": "Category",
-  "contacts.company": "Company",
-  "contacts.deleteTitle": "Delete this contact?",
-  "contacts.edit": "Edit contact",
-  "contacts.email": "E-mail",
-  "contacts.empty": "No contacts",
-  "contacts.emptyText": "Add your mechanic, dealer, vet or supplier – then call them with one tap.",
-  "contacts.name": "Name",
-  "contacts.new": "New contact",
-  "contacts.notes": "Notes",
-  "contacts.one": "Contact",
-  "contacts.phone": "Phone",
-  "contacts.phone2": "Second phone",
-  "contacts.searchPlaceholder": "Search contacts…",
-  "contacts.subtitle": "Tap a number, e-mail or address to call, write or navigate.",
-  "contacts.website": "Website",
-
-  "contactCat.mechanic": "Mechanic",
-  "contactCat.dealer": "Dealer",
-  "contactCat.supplier": "Supplier",
-  "contactCat.vet": "Vet",
-  "contactCat.agronomist": "Agronomist",
-  "contactCat.insurer": "Insurer",
-  "contactCat.buyer": "Buyer",
-  "contactCat.contractor": "Contractor",
-  "contactCat.office": "Office / authority",
-  "contactCat.neighbour": "Neighbour",
-  "contactCat.other": "Other",
 
   "team.addAccount": "Create account",
   "team.addAccountText": "You create the account for someone and pass them the e-mail and password. They can change the password in Settings.",
@@ -542,5 +513,6 @@ export const en: Record<keyof typeof pl, string> = {
   "settings.ticketPrefixHint": "2–5 letters. Numbers look like {example}.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
+  ...contacts,
   ...worktime,
 };

@@ -1,4 +1,5 @@
 import { pl as worktime } from "../../features/worktime/pl";
+import { pl as contacts } from "../../features/contacts/pl";
 
 /**
  * Polish (source of truth for the key set).
@@ -439,36 +440,6 @@ export const pl = {
   "contact.navigate": "Nawiguj",
   "contact.sms": "SMS",
   "contact.website": "Strona",
-  "contacts.address": "Adres",
-  "contacts.addressHint": "Dotknięcie adresu otwiera nawigację w Mapach Google.",
-  "contacts.category": "Kategoria",
-  "contacts.company": "Firma",
-  "contacts.deleteTitle": "Usunąć kontakt?",
-  "contacts.edit": "Edycja kontaktu",
-  "contacts.email": "E-mail",
-  "contacts.empty": "Brak kontaktów",
-  "contacts.emptyText": "Dodaj mechanika, dealera, weterynarza czy dostawcę – zadzwonisz jednym dotknięciem.",
-  "contacts.name": "Imię i nazwisko / nazwa",
-  "contacts.new": "Nowy kontakt",
-  "contacts.notes": "Uwagi",
-  "contacts.one": "Kontakt",
-  "contacts.phone": "Telefon",
-  "contacts.phone2": "Drugi telefon",
-  "contacts.searchPlaceholder": "Szukaj kontaktów…",
-  "contacts.subtitle": "Dotknij numeru, e-maila lub adresu, żeby zadzwonić, napisać albo nawigować.",
-  "contacts.website": "Strona WWW",
-
-  "contactCat.mechanic": "Mechanik",
-  "contactCat.dealer": "Dealer",
-  "contactCat.supplier": "Dostawca",
-  "contactCat.vet": "Weterynarz",
-  "contactCat.agronomist": "Agronom",
-  "contactCat.insurer": "Ubezpieczyciel",
-  "contactCat.buyer": "Odbiorca",
-  "contactCat.contractor": "Wykonawca",
-  "contactCat.office": "Urząd",
-  "contactCat.neighbour": "Sąsiad",
-  "contactCat.other": "Inne",
 
   "team.addAccount": "Załóż konto",
   "team.addAccountText": "Zakładasz konto za kogoś i przekazujesz mu e-mail oraz hasło. Hasło zmieni sobie w Ustawieniach.",
@@ -544,5 +515,6 @@ export const pl = {
   "settings.ticketPrefixHint": "2–5 liter. Numery wyglądają tak: {example}.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
+  ...contacts,
   ...worktime,
 } as const;

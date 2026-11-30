@@ -5,7 +5,7 @@ import { Modal } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { AssetForm } from "../features/AssetForm";
-import { ContactForm } from "../features/ContactForm";
+import { ContactForm } from "../features/contacts";
 import { NoteForm } from "../features/NoteForm";
 import { TicketForm } from "../features/TicketForm";
 import { WorkDayForm } from "../features/worktime";

@@ -37,7 +37,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `HttpError`, `notFound()`, `forbidden()`, `badRequest(code)` | `core/errors.ts` | Errors with a stable code |
 | `loadTicket(req, id)`, `touchTicket()` | `lib/tickets.ts` | Load a ticket the caller may see (else 404); bump `updatedAt` |
 | `findAsset()`, `assertAssetIds()` | `routes/assets.ts` | Verify assets belong to the farm |
-| `assertContactIds()` | `routes/contacts.ts` | Verify contacts belong to the farm |
+| `assertContactIds()` | `features/contacts/routes.ts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `routes/orgs.ts` | Members of the farm |
 | `logActivity()`, `notify()` | `core/activity.ts` | History entries and in-app notifications |
 | `storage` | `core/storage.ts` | File storage (local disk or S3) |

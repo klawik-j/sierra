@@ -9,10 +9,10 @@ The farm's directory of outside people and companies: mechanics, dealers, suppli
 | Shared | `packages/shared/src/enums.ts` | `contactCategories` |
 | Shared | `packages/shared/src/schemas.ts` | `contactInput`, `assetContactInput` |
 | Shared | `packages/shared/src/types.ts` | `ContactDto` |
-| API | `apps/api/src/routes/contacts.ts` | Contact endpoints; `assertContactIds()` |
+| API | `apps/api/src/features/contacts/routes.ts` | Contact endpoints; `assertContactIds()` |
 | API | `apps/api/src/routes/assets.ts` | Linking a contact to a machine or building |
-| Web | `apps/web/src/pages/ContactsPage.tsx` | `/contacts`: search, category filter, cards |
-| Web | `apps/web/src/features/ContactForm.tsx` | Create and edit dialog |
+| Web | `apps/web/src/features/contacts/ContactsPage.tsx` | `/contacts`: search, category filter, cards |
+| Web | `apps/web/src/features/contacts/ContactForm.tsx` | Create and edit dialog |
 | Web | `apps/web/src/core/ContactActions.tsx` | `ContactButtons`, `ContactIcons`, `PhoneLink`, `MailLink`, `MapLink` and the `telHref`, `smsHref`, `mailHref`, `mapsHref`, `webHref` builders |
 | Web | `apps/web/src/core/Pickers.tsx` | `useContactItems()` for pickers |
 

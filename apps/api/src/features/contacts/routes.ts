@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { contactInput, type ContactCategory } from "@sierra/shared";
-import { db } from "../db/client.js";
-import { assetContacts, assets, contacts } from "../db/schema.js";
-import { pickPresent, requireCap } from "../core/context.js";
-import { badRequest, notFound } from "../core/errors.js";
-import { orgRoute } from "../core/route.js";
+import { db } from "../../db/client.js";
+import { assetContacts, assets, contacts } from "../../db/schema.js";
+import { pickPresent, requireCap } from "../../core/context.js";
+import { badRequest, notFound } from "../../core/errors.js";
+import { orgRoute } from "../../core/route.js";
 
 /** Throws unless every id is a live contact of the organization. */
 export async function assertContactIds(orgId: string, ids: string[]) {

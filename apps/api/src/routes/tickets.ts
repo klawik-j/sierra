@@ -38,7 +38,7 @@ import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../c
 import { badRequest, forbidden, notFound } from "../core/errors.js";
 import { loadTicket, touchTicket, type TicketRow } from "../lib/tickets.js";
 import { assertAssetIds } from "./assets.js";
-import { assertContactIds } from "./contacts.js";
+import { assertContactIds } from "../features/contacts/index.js";
 import { fileDto } from "./files.js";
 import { activeMemberIds } from "./orgs.js";
 import { orgRoute } from "../core/route.js";
