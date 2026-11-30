@@ -1,5 +1,5 @@
-import { ArrowLeft, AtSign, Check, ChevronDown, CirclePause, Clock, FileText, Hand, History, MessageSquare, Pencil, Play, Plus, RotateCcw, Send, Trash2, X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, ChevronDown, CirclePause, FileText, Hand, History, MessageSquare, Pencil, Play, RotateCcw, Trash2, X } from "lucide-react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { canEditTicket, canWorkOnTicket, isOpenStatus, ticketStatuses, type MemberDto, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
 import { ContactButtons, ContactIcons } from "../../core/ContactActions";
@@ -7,15 +7,18 @@ import { CategoryTag, DueBadge, PriorityMark, statusMeta } from "./badges";
 import { activityText } from "../notifications";
 import { assetIcon, useAssets } from "../assets";
 import { AddFileButton, BeforeAfter, DocumentList } from "../files";
-import { PickerModal, useMemberItems } from "../../core/Pickers";
-import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../../core/ui";
-import { parseHours, todayStr, useFmt } from "../../core/format";
+import { Avatar, Badge, Button, cx, EmptyState, IconButton, optionClass, PageLoader, useConfirm, useFocusTrap, useLayer } from "../../core/ui";
+import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useTicket } from "./queries";
 import { useContacts } from "../contacts";
 import { useForms } from "../../core/forms";
+import { Block } from "./TicketBlock";
+import { Checklist } from "./TicketChecklist";
+import { TimeLogs } from "./TicketTimeLogs";
+import { Comments } from "./TicketComments";
 
 /** Side panel on desktop, full screen on phones. Driven by `?t=<id>` so it works on top of any screen. */
 export function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -41,20 +44,6 @@ export function TicketDrawer({ id, onClose }: { id: string; onClose: () => void 
         )}
       </div>
     </div>
-  );
-}
-
-function Block({ title, icon, count, actions, children }: { title: string; icon?: ReactNode; count?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section>
-      <div className="mb-2 flex min-h-8 items-center gap-2">
-        {icon && <span className="text-muted">{icon}</span>}
-        <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h3>
-        {count !== undefined && <span className="text-sm font-semibold text-muted">{count}</span>}
-        <div className="ml-auto flex items-center gap-1.5">{actions}</div>
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -323,248 +312,5 @@ function TimeSummary({ ticket }: { ticket: TicketDetailDto }) {
         </div>
       )}
     </div>
-  );
-}
-
-function Checklist({ ticket, canWork }: { ticket: TicketDetailDto; canWork: boolean }) {
-  const t = useT();
-  const orgApi = useOrgApi();
-  const act = useAct();
-  const [text, setText] = useState("");
-  const ref = { id: ticket.id };
-  if (!ticket.checklist.length && !canWork) return null;
-  const add = async () => {
-    if (!text.trim()) return;
-    const value = text;
-    setText("");
-    await act(() => orgApi.post("/tickets/:id/checklist", ref, { text: value }));
-  };
-  return (
-    <Block title={t("ticket.checklist")} count={ticket.checklistTotal ? `${ticket.checklistDone}/${ticket.checklistTotal}` : undefined}>
-      {ticket.checklistTotal > 0 && (
-        <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${(ticket.checklistDone / ticket.checklistTotal) * 100}%` }} />
-        </div>
-      )}
-      <ul className="grid grid-cols-1 gap-0.5">
-        {ticket.checklist.map((item) => (
-          <li key={item.id} className="group flex items-center gap-1">
-            <label className={cx("flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-1.5", canWork && "hover:bg-surface-2")}>
-              <input type="checkbox" className="peer sr-only" checked={item.done} disabled={!canWork} onChange={(e) => act(() => orgApi.patch("/tickets/:id/checklist/:subId", { ...ref, subId: item.id }, { done: e.target.checked }))} />
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md border-2 border-line-strong/60 text-transparent transition-colors duration-150 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
-                <Check size={15} strokeWidth={3.5} aria-hidden />
-              </span>
-              <span className={cx("min-w-0 break-words text-[0.9375rem]", item.done && "text-muted line-through")}>{item.text}</span>
-            </label>
-            {canWork && (
-              <IconButton label={`${t("common.remove")}: ${item.text}`} className="size-9 opacity-60 hover:opacity-100" onClick={() => act(() => orgApi.del("/tickets/:id/checklist/:subId", { ...ref, subId: item.id }))}>
-                <X size={16} aria-hidden />
-              </IconButton>
-            )}
-          </li>
-        ))}
-      </ul>
-      {canWork && (
-        <form
-          className="mt-1.5 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("ticket.checklistAdd")} maxLength={300} aria-label={t("ticket.checklistAdd")} />
-          <Button type="submit" icon={<Plus size={18} aria-hidden />} disabled={!text.trim()} aria-label={t("common.add")} />
-        </form>
-      )}
-    </Block>
-  );
-}
-
-function TimeLogs({ ticket, canWork }: { ticket: TicketDetailDto; canWork: boolean }) {
-  const t = useT();
-  const fmt = useFmt();
-  const { member, user, can } = useOrg();
-  const orgApi = useOrgApi();
-  const act = useAct();
-  const [adding, setAdding] = useState(false);
-  const [hours, setHours] = useState("");
-  const [date, setDate] = useState(todayStr());
-  const [note, setNote] = useState("");
-  if (!ticket.timeLogs.length && !canWork) return null;
-  const minutes = parseHours(hours);
-  const save = async () => {
-    if (!minutes) return;
-    if (await act(() => orgApi.post("/tickets/:id/time", { id: ticket.id }, { minutes, date, note }))) {
-      setHours("");
-      setNote("");
-      setAdding(false);
-    }
-  };
-  return (
-    <Block
-      title={t("ticket.timeLog")}
-      icon={<Clock size={16} aria-hidden />}
-      count={ticket.spentMinutes ? fmt.minutes(ticket.spentMinutes) : undefined}
-      actions={
-        canWork &&
-        !adding && (
-          <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>
-            {t("ticket.logTime")}
-          </Button>
-        )
-      }
-    >
-      {adding && (
-        <form
-          className="mb-2 grid grid-cols-2 gap-2 rounded-card border border-line bg-surface p-3 shadow-raise"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <Input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="decimal" placeholder={t("ticket.hoursPlaceholder")} aria-label={t("ticket.hours")} autoFocus />
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} max={todayStr()} aria-label={t("ticket.date")} />
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("ticket.timeNote")} maxLength={300} className="col-span-2" aria-label={t("ticket.timeNote")} />
-          <div className="col-span-2 flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button size="sm" type="submit" variant="primary" disabled={!minutes}>
-              {t("common.save")}
-            </Button>
-          </div>
-        </form>
-      )}
-      {ticket.timeLogs.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-          {ticket.timeLogs.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 py-1.5 pl-3.5 pr-1">
-              <span className="w-20 shrink-0 text-sm font-bold tabular-nums">{fmt.minutes(l.minutes)}</span>
-              <span className="min-w-0 flex-1 text-sm">
-                <span className="font-semibold">{member(l.userId)?.name ?? "—"}</span>
-                <span className="text-muted"> · {fmt.day(l.date)}</span>
-                {l.note && <span className="block truncate text-muted">{l.note}</span>}
-              </span>
-              {l.userId === user.id || can("tickets.editAny") ? (
-                <IconButton label={t("common.delete")} className="size-9" onClick={() => act(() => orgApi.del("/tickets/:id/time/:subId", { id: ticket.id, subId: l.id }))}>
-                  <X size={16} aria-hidden />
-                </IconButton>
-              ) : (
-                <span className="size-9" />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Block>
-  );
-}
-
-function Comments({ ticket, composer }: { ticket: TicketDetailDto; composer: React.RefObject<HTMLTextAreaElement | null> }) {
-  const t = useT();
-  const fmt = useFmt();
-  const { member, activeMembers, user, can } = useOrg();
-  const orgApi = useOrgApi();
-  const act = useAct();
-  const memberItems = useMemberItems();
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [mentioning, setMentioning] = useState(false);
-
-  const send = async () => {
-    if (!text.trim()) return;
-    setBusy(true);
-    const ok = await act(() => orgApi.post("/tickets/:id/comments", { id: ticket.id }, { body: text }));
-    setBusy(false);
-    if (ok) setText("");
-  };
-
-  // Highlight "@Full Name" of current members.
-  const names = activeMembers.map((m) => `@${m.name}`).sort((a, b) => b.length - a.length);
-  const render = (body: string) => {
-    if (!names.length) return body;
-    const pattern = new RegExp(`(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
-    return body.split(pattern).map((part, i) =>
-      names.includes(part) ? (
-        <span key={i} className="rounded-tag bg-primary-soft px-1 font-semibold text-primary-ink">
-          {part}
-        </span>
-      ) : (
-        part
-      ),
-    );
-  };
-
-  return (
-    <Block title={t("ticket.comments")} icon={<MessageSquare size={16} aria-hidden />} count={ticket.comments.length || undefined}>
-      {ticket.comments.length > 0 && (
-        <ul className="mb-3 grid grid-cols-1 gap-3">
-          {ticket.comments.map((c) => {
-            const author = member(c.authorId);
-            return (
-              <li key={c.id} className="group flex gap-2.5">
-                <Avatar name={author?.name ?? "?"} size={32} className="mt-0.5" />
-                <div className="min-w-0 flex-1 rounded-card rounded-tl-md border border-line bg-surface px-3.5 py-2.5 shadow-raise">
-                  <p className="flex items-baseline gap-2 text-sm">
-                    <span className="font-bold">{author?.name ?? "—"}</span>
-                    <span className="text-xs text-muted" title={fmt.dateTime(c.createdAt)}>
-                      {fmt.ago(c.createdAt)}
-                    </span>
-                    {(c.authorId === user.id || can("tickets.editAny")) && (
-                      <button type="button" onClick={() => act(() => orgApi.del("/tickets/:id/comments/:subId", { id: ticket.id, subId: c.id }))} className="ml-auto text-xs font-semibold text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100">
-                        {t("common.delete")}
-                      </button>
-                    )}
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.9375rem] leading-relaxed">{render(c.body)}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <form
-        className="rounded-card border border-line-strong/50 bg-surface shadow-raise focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <Textarea
-          ref={composer}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
-          }}
-          placeholder={t("ticket.commentPlaceholder")}
-          rows={2}
-          aria-label={t("ticket.comment")}
-          className="min-h-16 border-0 bg-transparent shadow-none focus:ring-0"
-        />
-        <div className="flex items-center gap-1.5 px-2 pb-2">
-          <DictateButton onText={(spoken) => setText((p) => appendText(p, spoken))} />
-          <button type="button" onClick={() => setMentioning(true)} className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-muted hover:bg-surface-3 hover:text-fg" aria-label={t("ticket.mention")} title={t("ticket.mention")}>
-            <AtSign size={16} aria-hidden />
-          </button>
-          <Button type="submit" size="sm" variant="primary" busy={busy} disabled={!text.trim()} icon={<Send size={15} aria-hidden />} className="ml-auto">
-            {t("ticket.send")}
-          </Button>
-        </div>
-      </form>
-      <PickerModal
-        open={mentioning}
-        onClose={() => setMentioning(false)}
-        title={t("ticket.mention")}
-        items={memberItems.filter((m) => m.id !== user.id)}
-        selected={[]}
-        multiple={false}
-        onChange={([id]) => {
-          const m = member(id);
-          if (m) setText((p) => `${p}${p && !/\s$/.test(p) ? " " : ""}@${m.name} `);
-          setTimeout(() => composer.current?.focus(), 0);
-        }}
-      />
-    </Block>
   );
 }

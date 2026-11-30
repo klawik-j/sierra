@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Link, useLocation, useNavigate, useSearchParams, type LinkProps } from "react-router";
 
-// ---- Ticket drawer (URL-driven: ?t=<ticketId> on any screen) ----------------
+// The ticket drawer is driven by the URL: `?t=<ticketId>` on any screen opens it, so it works as a deep link too.
 
 const PARAM = "t";
 
