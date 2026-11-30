@@ -54,7 +54,7 @@ Stored settings are merged over `defaultOrgSettings` on read, so a new switch ne
 
 ## Tests
 
-Suites `tenant isolation` and `roles` ("farm settings can stop employees from reporting tickets") in `apps/api/test/api.test.ts`.
+Suites `tenant isolation` and `roles` ("farm settings can stop employees from reporting tickets") in `apps/api/test/api.test.ts`; `more farms` in `apps/api/test/auth.test.ts`. In the browser: farm name, ticket prefix and categories in `e2e/settings.spec.ts`, restricted ticket visibility in `e2e/team.spec.ts`.
 
 ## Not built
 

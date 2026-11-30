@@ -1,0 +1,28 @@
+// Starts the built app for the browser tests: throwaway in-memory database, files in a scratch folder.
+// Run by Playwright (see playwright.config.ts); needs `npm run build` first.
+import { mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const files = path.join(here, ".server", "files");
+rmSync(files, { recursive: true, force: true });
+mkdirSync(files, { recursive: true });
+
+Object.assign(process.env, {
+  HOST: "127.0.0.1",
+  DATABASE_URL: "",
+  PGLITE_DIR: "memory",
+  STORAGE_DRIVER: "fs",
+  FS_STORAGE_DIR: files,
+  NODE_ENV: "production",
+  ALLOW_SIGNUP: "true",
+  // Every test registers its own farm from the same address.
+  AUTH_RATE_LIMIT: "100000",
+  LOG_LEVEL: process.env.LOG_LEVEL || "error",
+});
+
+// Exit normally when Playwright stops the server, so Node writes its coverage data (NODE_V8_COVERAGE).
+for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => process.exit(0));
+
+await import("../apps/api/dist/index.js");

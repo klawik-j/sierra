@@ -57,7 +57,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `work time` in `apps/api/test/api.test.ts`.
+Suite `work time` in `apps/api/test/api.test.ts`. The edit window: `packages/shared/test/permissions.test.ts`; parsing and formatting hours: `apps/web/test/format.test.ts`. In the browser: `e2e/worktime.spec.ts`.
 
 ## Not built
 

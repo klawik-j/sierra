@@ -62,7 +62,12 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 
 ### Tests
 
-`apps/api/test/api.test.ts` is one file using `node:test`. It boots the real app on an in-memory database and drives it over HTTP with `injectClient`. The `before` hook creates farm A (`ownerA`, `adminA`, `workerA`) and farm B (`ownerB`); suites share that state, so do not depend on a clean database. `c.ok(...)` throws on a non-2xx answer, `c.call(...)` returns `{ status, body }` for asserting failures.
+`apps/api/test/*.test.ts` use `node:test`. Each file runs in its own process on its own in-memory database: it boots the real app with `startApp()` from `test/helpers.ts` and drives it over HTTP with `injectClient`. `c.ok(...)` throws on a non-2xx answer, `c.call(...)` returns `{ status, body }` for asserting failures. `helpers.ts` also has `signUp`, `signIn`, `addMember`, `upload`, `png`, `day(offset)` and `daysLater(days, fn)`, which moves the clock (expired sessions and invitations).
+
+- `api.test.ts` holds the original suites. Its `before` hook creates farm A (`ownerA`, `adminA`, `workerA`) and farm B (`ownerB`); suites share that state, so do not depend on a clean database. The other files cover one area each.
+- Tests must pass on any date and in any time zone: take dates from `day(offset)`, never a literal "today".
+- Tests go through the HTTP API only, never the database or the storage folder, because CI runs the same files a second time on PostgreSQL and the S3 storage driver (`TEST_DATABASE_URL`, `TEST_STORAGE=s3`).
+- `packages/shared/test` and `apps/web/test` are unit tests of pure logic; `e2e/` are browser tests of the built app. See [platform/web-app-shell.md](platform/web-app-shell.md).
 
 ## Web (`apps/web/src`)
 
@@ -89,8 +94,9 @@ Screens that open dialogs, the ticket drawer, forms, translation and styling are
 1. `packages/shared`: enum values, input schema, DTO, and a capability in `permissions.ts` if the feature has its own permission.
 2. `apps/api/src/db/schema.ts`: table with `orgId()`, then `npm run db:generate`.
 3. `apps/api/src/routes/<area>.ts`: handlers that check the capability, validate references against the farm and filter on `req.org.id`. Register the plugin in `app.ts`.
-4. `apps/api/test/api.test.ts`: the happy path, a permission failure and a cross-farm attempt.
+4. `apps/api/test/`: the happy path, a permission failure and a cross-farm attempt, in the file of that area or a new one.
 5. `apps/web/src/lib/queries.ts`: a query hook.
 6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `components/Layout.tsx` (and `pages/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/forms.tsx`.
 7. Texts in `i18n/pl.ts` and `i18n/en.ts`.
-8. A context file in `docs/agents/` and a row in `AGENTS.md`.
+8. `e2e/`: a browser test of the new screen's main path, on both layouts.
+9. A context file in `docs/agents/` and a row in `AGENTS.md`.

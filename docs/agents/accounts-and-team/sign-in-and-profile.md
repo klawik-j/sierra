@@ -51,7 +51,7 @@ Accounts are global: one user (e-mail and password) can belong to several farms.
 
 ## Tests
 
-Suite `auth` in `apps/api/test/api.test.ts`.
+Suite `auth` in `apps/api/test/api.test.ts`; `apps/api/test/auth.test.ts` (registration, the sign-up switch, sessions and logout, profile) and `apps/api/test/rate-limit.test.ts`. In the browser: `e2e/auth.spec.ts`, and language, theme and password in `e2e/settings.spec.ts`.
 
 ## Not built
 

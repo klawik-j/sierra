@@ -92,7 +92,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suites `tickets`, `restricted ticket visibility` and `roles` ("employee ticket permissions") in `apps/api/test/api.test.ts`.
+Suites `tickets`, `restricted ticket visibility` and `roles` ("employee ticket permissions") in `apps/api/test/api.test.ts`; `apps/api/test/tickets-more.test.ts` (categories, ticket fields, deleting comments, checklist items and time). List ordering: `apps/web/test/ticket-row.test.ts`. In the browser: `e2e/tickets.spec.ts`.
 
 ## Not built
 

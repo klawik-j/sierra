@@ -37,6 +37,10 @@ A counter that links to the ticket list must use parameters that `TicketsPage` u
 - Picking a hit: a ticket opens the drawer, an asset goes to `/assets/:id`, a contact goes to `/contacts?q=<name>`, a note opens the note dialog.
 - To make a new kind of record searchable, add a loop over its query hook in `hits` with a `run` action.
 
+## Tests
+
+In the browser: `e2e/shell.spec.ts` (dashboard counters and their links, search across tickets, machines and contacts).
+
 ## Not built
 
 Searching team members, comments or ticket descriptions (the ticket list does not carry them); server-side search; a configurable dashboard; reports and charts.

@@ -62,7 +62,7 @@ Not logged: checklist changes, deleting a comment or time entry, deleting an ass
 
 ## Tests
 
-Suite `tickets` ("full lifecycle") asserts history and notifications; `vacation and sick leave` asserts `absence` notifications; `restricted ticket visibility` covers the filtered feed.
+Suite `tickets` ("full lifecycle") in `apps/api/test/api.test.ts` asserts history and notifications; `vacation and sick leave` asserts `absence` notifications; `restricted ticket visibility` covers the filtered feed. `apps/api/test/notifications-activity.test.ts` covers the list, marking as read and the feed's `limit` and `assetId`. History wording: `apps/web/test/domain.test.ts`. In the browser: `e2e/shell.spec.ts`.
 
 ## Not built
 

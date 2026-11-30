@@ -69,7 +69,7 @@ Add it to `assetTypes` in `packages/shared/src/enums.ts`, add `assetType.<type>`
 
 ## Tests
 
-Suite `assets` in `apps/api/test/api.test.ts`.
+Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/asset-icons.test.ts` and `apps/web/test/domain.test.ts`. In the browser: `e2e/assets.spec.ts`.
 
 ## Not built
 

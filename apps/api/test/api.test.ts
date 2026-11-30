@@ -1,61 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import type { FastifyInstance } from "fastify";
-
-process.env.PGLITE_DIR = "memory";
-process.env.DATABASE_URL = "";
-process.env.STORAGE_DRIVER = "fs";
-process.env.FS_STORAGE_DIR = mkdtempSync(path.join(tmpdir(), "sierra-test-"));
-process.env.LOG_LEVEL = "silent";
-process.env.AUTH_RATE_LIMIT = "1000";
-
-const { migrate } = await import("../src/db/client.js");
-const { buildApp } = await import("../src/app.js");
-const { injectClient } = await import("../src/lib/inject-client.js");
-const { default: sharp } = await import("sharp");
-
-type Client = ReturnType<typeof injectClient>;
-let app: FastifyInstance;
+import { app, injectClient, png, signIn, signUp, startApp, stopApp, upload, type Client } from "./helpers.js";
 
 /** Farm A: owner, admin, employee. Farm B: a different owner. */
 let ownerA: Client, adminA: Client, workerA: Client, ownerB: Client;
 let orgA: string, orgB: string;
 let ids: { owner: string; admin: string; worker: string };
 
-async function signUp(email: string, name: string, orgName: string) {
-  const c = injectClient(app);
-  await c.ok("POST", "/api/auth/register", { email, password: "password1", name, orgName });
-  const me = await c.ok("GET", "/api/me");
-  return { c, orgId: me.memberships[0].orgId as string, userId: me.user.id as string };
-}
-
-async function signIn(email: string) {
-  const c = injectClient(app);
-  await c.ok("POST", "/api/auth/login", { email, password: "password1" });
-  return c;
-}
-
-function multipart(fields: Record<string, string>, file: { name: string; type: string; data: Buffer }) {
-  const boundary = "----sierra-test";
-  const parts: Buffer[] = [];
-  for (const [k, v] of Object.entries(fields)) parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
-  parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${file.name}"\r\nContent-Type: ${file.type}\r\n\r\n`), file.data, Buffer.from(`\r\n--${boundary}--\r\n`));
-  return { payload: Buffer.concat(parts), headers: { "content-type": `multipart/form-data; boundary=${boundary}` } };
-}
-
-async function upload(c: Client, orgId: string, fields: Record<string, string>, file: { name: string; type: string; data: Buffer }) {
-  const { payload, headers } = multipart(fields, file);
-  return c.call("POST", `/api/o/${orgId}/files`, payload, headers);
-}
-
-const png = () => sharp({ create: { width: 64, height: 48, channels: 3, background: "#3a7d44" } }).png().toBuffer();
-
 before(async () => {
-  await migrate();
-  app = await buildApp();
+  await startApp();
   const a = await signUp("owner-a@example.com", "Olga Owner", "Alpha Farm");
   ownerA = a.c;
   orgA = a.orgId;
@@ -69,9 +22,7 @@ before(async () => {
   orgB = b.orgId;
 });
 
-after(async () => {
-  await app.close();
-});
+after(stopApp);
 
 describe("auth", () => {
   test("rejects unauthenticated, wrong password and missing CSRF header", async () => {
@@ -517,6 +468,8 @@ describe("work time", () => {
 
   test("employees can change the current and previous month only; nobody records the future", async () => {
     const a = `/api/o/${orgA}`;
+    // Read the date again: if the run crossed midnight into a new month, the day noted above is last month's.
+    const today = day(0);
     const firstOfThisMonth = `${today.slice(0, 8)}01`;
     const prev = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 15);
     const inPreviousMonth = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}-15`;
