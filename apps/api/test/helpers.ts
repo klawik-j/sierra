@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { mock } from "node:test";
@@ -13,13 +15,46 @@ export type Client = ReturnType<typeof injectClient>;
  * The app under test. Every test file runs in its own process with its own database:
  *   default                           throwaway in-memory PostgreSQL (PGlite), files in a temporary folder
  *   TEST_DATABASE_URL=postgres://...  a real PostgreSQL server; a database is created for the file and dropped afterwards
- *   TEST_STORAGE=s3                   files in S3 / MinIO, configured by the S3_* variables (defaults: docker-compose MinIO)
+ *   TEST_STORAGE=s3                   the S3 storage driver; it talks to S3_ENDPOINT when that is set (a real bucket or
+ *                                     S3-compatible server), otherwise to a stand-in that runs inside the test process
  * DATABASE_URL and STORAGE_DRIVER from the shell are ignored on purpose, so tests never touch real data by accident.
  */
 export let app: FastifyInstance;
 
 let filesDir: string | undefined;
 let database: { adminUrl: string; name: string } | undefined;
+let fakeS3: Server | undefined;
+
+/**
+ * A stand-in for S3: keeps objects in memory and answers the three requests the app makes (put, get, delete).
+ * The app's storage driver and the AWS SDK run for real, over HTTP; only the service on the other end is replaced.
+ */
+async function startFakeS3() {
+  const objects = new Map<string, { body: Buffer; type: string }>();
+  fakeS3 = createServer((req, res) => {
+    const key = new URL(req.url ?? "/", "http://s3").pathname;
+    if (req.method === "PUT") {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        objects.set(key, { body: Buffer.concat(chunks), type: String(req.headers["content-type"] ?? "application/octet-stream") });
+        res.writeHead(200, { etag: '"stand-in"' }).end();
+      });
+    } else if (req.method === "GET") {
+      const object = objects.get(key);
+      if (object) res.writeHead(200, { "content-type": object.type, "content-length": object.body.length }).end(object.body);
+      else res.writeHead(404, { "content-type": "application/xml" }).end("<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message></Error>");
+    } else if (req.method === "DELETE") {
+      objects.delete(key);
+      res.writeHead(204).end();
+    } else {
+      res.writeHead(405).end();
+    }
+  });
+  await new Promise<void>((resolve) => fakeS3!.listen(0, "127.0.0.1", resolve));
+  fakeS3.unref();
+  return `http://127.0.0.1:${(fakeS3.address() as AddressInfo).port}`;
+}
 
 async function createDatabase(serverUrl: string) {
   const { default: postgres } = await import("postgres");
@@ -42,7 +77,7 @@ export async function prepareEnv(env: Record<string, string> = {}) {
     process.env.STORAGE_DRIVER = "s3";
     process.env.S3_BUCKET ||= "sierra-files";
     process.env.S3_REGION ||= "eu-central-1";
-    process.env.S3_ENDPOINT ||= "http://localhost:9110";
+    process.env.S3_ENDPOINT ||= await startFakeS3();
     process.env.S3_ACCESS_KEY_ID ||= "sierra";
     process.env.S3_SECRET_ACCESS_KEY ||= "sierra-secret";
     process.env.S3_FORCE_PATH_STYLE ||= "true";
@@ -75,6 +110,7 @@ export async function startApp(env: Record<string, string> = {}) {
 /** Removes what `prepareEnv` created. */
 export async function cleanUp() {
   if (filesDir) rmSync(filesDir, { recursive: true, force: true });
+  fakeS3?.close();
   if (database) {
     const { default: postgres } = await import("postgres");
     const admin = postgres(database.adminUrl, { max: 1, onnotice: () => undefined });

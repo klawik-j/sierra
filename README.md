@@ -99,7 +99,7 @@ Logs: `journalctl -u sierra`. Settings: `/etc/sierra.env`.
 
 | Workflow | Trigger | Role |
 |---|---|---|
-| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL + MinIO | none (no AWS access, no secrets) |
+| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL and the S3 driver | none (no AWS access, no secrets) |
 | `.github/workflows/plan.yaml` | pull request: typecheck, test, build, `terraform plan` posted as a comment | `sierra-gha-plan`: `ReadOnlyAccess` + state |
 | `.github/workflows/deploy.yaml` | push to `master`, manual: typecheck, test, `terraform apply`, deploy, CloudFront invalidation | `sierra-gha-deploy`: scoped to `sierra-*` resources |
 
@@ -129,11 +129,11 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 |---|---|---|---|
 | Unit | the API over HTTP on an in-memory database (tenant isolation, roles, every endpoint, uploads, the seed); permission rules and validation schemas; the web app's date, hours, validation, translation and icon logic | `apps/api/test`, `packages/shared/test`, `apps/web/test` | `npm test` |
 | Browser | the built app in Chromium at phone and desktop size: accounts, tickets with photos, hours and leave, machines and buildings, notes, contacts, team and invitations, settings, both languages | `e2e` | `npm run test:e2e` |
-| Production parity | the API tests again on PostgreSQL and S3 storage | CI | see below |
+| Production parity | the API tests again on PostgreSQL and the S3 storage driver | CI | see below |
 
 - Browser tests need Chromium: `npx playwright install chromium`. Where Playwright has no build for the system (Arch Linux, for one), use an installed browser: `E2E_CHROMIUM=/usr/bin/chromium npm run test:e2e`. They start their own server on port 3102 with a throwaway database, and every test registers a farm of its own, so local data is never touched.
 - `npm run coverage` runs both layers and prints line coverage per area. It fails below the minimum in `scripts/coverage.mjs`; `npm run coverage -- --unit` leaves the browser out.
-- PostgreSQL and MinIO locally: `npm run infra:up`, then `TEST_DATABASE_URL=postgres://sierra:sierra@localhost:54330/sierra TEST_STORAGE=s3 npm test -w @sierra/api`. Each test file creates and drops a database of its own.
+- Production parity locally: `docker compose up -d postgres`, then `TEST_DATABASE_URL=postgres://sierra:sierra@localhost:54330/sierra TEST_STORAGE=s3 npm test -w @sierra/api`. Each test file creates and drops a database of its own. `TEST_STORAGE=s3` runs the S3 driver and the AWS SDK against a stand-in for S3 inside the test process; set `S3_ENDPOINT` (and the other `S3_*` variables) to use a real bucket or S3-compatible server instead.
 
 ## Stack
 

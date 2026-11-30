@@ -66,7 +66,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 
 - `api.test.ts` holds the original suites. Its `before` hook creates farm A (`ownerA`, `adminA`, `workerA`) and farm B (`ownerB`); suites share that state, so do not depend on a clean database. The other files cover one area each.
 - Tests must pass on any date and in any time zone: take dates from `day(offset)`, never a literal "today".
-- Tests go through the HTTP API only, never the database or the storage folder, because CI runs the same files a second time on PostgreSQL and S3 (`TEST_DATABASE_URL`, `TEST_STORAGE=s3`).
+- Tests go through the HTTP API only, never the database or the storage folder, because CI runs the same files a second time on PostgreSQL and the S3 storage driver (`TEST_DATABASE_URL`, `TEST_STORAGE=s3`).
 - `packages/shared/test` and `apps/web/test` are unit tests of pure logic; `e2e/` are browser tests of the built app. See [platform/web-app-shell.md](platform/web-app-shell.md).
 
 ## Web (`apps/web/src`)

@@ -57,7 +57,7 @@ jobs:
           if-no-files-found: ignore
 
   production-parity:
-    name: API tests on PostgreSQL and S3 storage
+    name: API tests on PostgreSQL and the S3 storage driver
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -71,13 +71,12 @@ jobs:
 
       - run: npm ci
 
-      # The same services as local development (docker-compose.yml): PostgreSQL and MinIO with its bucket.
-      - name: Start PostgreSQL and MinIO
-        run: |
-          docker compose up -d --wait postgres minio
-          docker compose up minio-init
+      # The same PostgreSQL as local development (docker-compose.yml).
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait postgres
 
       # Production runs PostgreSQL and S3; the default test run uses the embedded database and local disk.
+      # TEST_STORAGE=s3 runs the S3 driver against a stand-in for S3 inside the test process (apps/api/test/helpers.ts).
       - name: API tests
         run: npm test -w @sierra/api
         env:
