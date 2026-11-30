@@ -4,14 +4,16 @@ Two read-only views over data the web app has already loaded. Neither has an end
 
 ## Code
 
-| File | Holds |
+Feature folders: `dashboard` and `search`, in the web app only.
+
+| Where | Holds |
 |---|---|
-| `apps/web/src/pages/DashboardPage.tsx` | `/`: greeting, counters, ticket sections, `HoursCard`, `AwaySection`, machines needing attention, recent activity |
-| `apps/web/src/features/Search.tsx` | `CommandPalette`: search over tickets, machines, buildings, contacts, notes |
-| `apps/web/src/components/Layout.tsx` | Opens the palette (search button, `Ctrl/⌘ K`) |
-| `apps/web/src/features/TicketRow.tsx` | `TicketList`, `smartSort()` used by the dashboard |
-| `apps/web/src/features/AwayList.tsx` | `useAway()`, `AwayList` |
-| `apps/web/src/components/domain.tsx` | `assetDeadlines()`, `activityText()` |
+| `apps/web/src/features/dashboard/DashboardPage.tsx` | `/`: greeting, counters, ticket sections, `HoursCard`, `AwaySection`, machines needing attention, recent activity |
+| `apps/web/src/features/search/Search.tsx` | `CommandPalette`: search over tickets, machines, buildings, contacts, notes |
+| `apps/web/src/app/Layout.tsx` | Opens the palette (search button, `Ctrl/⌘ K`) |
+| `apps/web/src/features/tickets/TicketRow.tsx` | `TicketList`, `smartSort()` used by the dashboard |
+| `apps/web/src/features/worktime/AwayList.tsx` | `useAway()`, `AwayList` |
+| `apps/web/src/features/assets/badges.tsx`, `apps/web/src/features/notifications/activity.ts` | `assetDeadlines()`, `activityText()` |
 
 ## Dashboard
 

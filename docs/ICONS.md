@@ -1,6 +1,6 @@
 # Icons
 
-Sierra uses [Lucide](https://lucide.dev) for UI icons. Asset types (machines and buildings) use a custom set drawn in [`apps/web/src/components/assetIcons.ts`](../apps/web/src/components/assetIcons.ts).
+Sierra uses [Lucide](https://lucide.dev) for UI icons. Asset types (machines and buildings) use a custom set drawn in [`apps/web/src/features/assets/assetIcons.ts`](../apps/web/src/features/assets/assetIcons.ts).
 
 ![Asset icons](./asset-icons.svg)
 

@@ -1,7 +1,7 @@
 // Draws docs/asset-icons.svg, the specimen sheet of the custom asset icons.
 //   npx tsx scripts/icon-sheet.ts
 import { writeFileSync } from "node:fs";
-import { buildingIconNodes, machineIconNodes } from "../apps/web/src/components/assetIcons";
+import { buildingIconNodes, machineIconNodes } from "../apps/web/src/features/assets/assetIcons";
 
 const CELL = 96;
 const ICON = 48;

@@ -4,32 +4,31 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 
 ## Code
 
-| File | Holds |
+The web's `core/` and `app/` folders, and the `settings` feature.
+
+| Where | Holds |
 |---|---|
 | `apps/web/src/main.tsx` | Providers: query client, locale, toast, confirm, router |
-| `apps/web/src/App.tsx` | Route table, `Authed` gate, loading and error screens |
-| `apps/web/src/components/Layout.tsx` | Desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search |
-| `apps/web/src/pages/MorePage.tsx` | Phone-only hub for sections that do not fit the bottom bar |
-| `apps/web/src/features/forms.tsx` | `FormsProvider`, `useForms()`, quick-add menu, `useTicketDrawer()`, `TicketLink` |
-| `apps/web/src/components/ui.tsx` | UI kit, `cx()`, `Modal`, `useConfirm()`, `DictateButton` |
-| `apps/web/src/components/domain.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
-| `apps/web/src/components/Pickers.tsx` | `PickerModal`, `MultiPick`, `useMemberItems()`, `useAssetItems()`, `useContactItems()` |
+| `apps/web/src/App.tsx` | Route table, `Authed` gate, loading and error screens, `NoFarm` |
+| `apps/web/src/app/` | `Layout.tsx` (desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search), `FormsProvider.tsx` (every create and edit dialog, the quick-add menu), `MorePage.tsx` (phone-only hub for sections that do not fit the bottom bar) |
+| `apps/web/src/core/forms.ts` | `useForms()`, `FormRequest` |
+| `apps/web/src/features/tickets/drawer.tsx` | `useTicketDrawer()`, `TicketLink` |
+| `apps/web/src/core/ui/` | The UI kit, imported as `core/ui`: `buttons.tsx`, `fields.tsx`, `surfaces.tsx`, `layers.tsx` (`Modal`, `useLayer()`, `useFocusTrap()`), `confirm.tsx` (`useConfirm()`), `dictation.tsx` (`DictateButton`), `cx.ts` (`cx()`) |
+| `apps/web/src/core/` | `Pickers.tsx` (`PickerModal`, `MultiPick`, `useMemberItems()`), `AvatarStack.tsx`, `Brand.tsx`, `ContactActions.tsx`, `format.ts` (dates, durations, numbers), `validation.ts` (field errors for forms), `toast.tsx`, `theme.ts` |
+| `apps/web/src/core/i18n/` | `index.tsx` (`useT()`, `label()`), `pl.ts` and `en.ts` (the texts every screen shares, plus each feature's `pl.ts` and `en.ts` spread in) |
+| `apps/web/src/features/settings/` | `SettingsPage.tsx` with `ProfilePanels.tsx`, `FarmPanels.tsx`, `CategoriesPanel.tsx`, `Panel.tsx` |
 | `apps/web/src/index.css` | Design tokens (Tailwind 4 `@theme`), dark theme |
-| `apps/web/src/lib/i18n.tsx`, `apps/web/src/i18n/pl.ts`, `apps/web/src/i18n/en.ts` | Translation |
-| `apps/web/src/lib/format.ts` | Dates, durations, numbers |
-| `apps/web/src/lib/validation.ts` | Field errors for forms |
-| `apps/web/src/lib/toast.tsx`, `apps/web/src/lib/theme.ts` | Toasts, theme preference |
 | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | PWA shell |
 
 ## Navigation
 
 - Desktop (`lg` and wider): fixed sidebar with farm switcher, "New", search, all sections, profile and notifications.
 - Phone and tablet: header (search, notifications), bottom bar with five entries (dashboard, tickets, machines, notes, more) and a floating quick-add button. Everything else is reached through `/more`.
-- **Adding a screen:** a route in `App.tsx`; an entry in `main` in `Layout.tsx`; for phones an entry in `MorePage.tsx` and its path in the `at(...)` list of the "more" tab so the tab highlights; a `nav.*` text.
+- **Adding a screen:** the page in its feature folder, exported from the feature's `index.ts`; a route in `App.tsx`; an entry in `main` in `app/Layout.tsx`; for phones an entry in `app/MorePage.tsx` and its path in the `at(...)` list of the "more" tab so the tab highlights; a `nav.*` text.
 
 ## Dialogs and the ticket drawer
 
-- All create and edit dialogs are owned by `FormsProvider`. Any component opens one with `useForms().open(request)`; `FormRequest` kinds are `ticket`, `note`, `asset`, `contact`, `workday` and `quick` (the quick-add menu). A new dialog gets a kind in `FormRequest`, a render line in `FormsProvider`, and usually an entry in `QuickAdd`.
+- All create and edit dialogs are owned by `FormsProvider`. Any component opens one with `useForms().open(request)`; `FormRequest` kinds are `ticket`, `note`, `asset`, `contact`, `workday` and `quick` (the quick-add menu). A new dialog gets a kind in `FormRequest` (`core/forms.ts`), a render line in `FormsProvider` and usually an entry in `QuickAdd` (both in `app/FormsProvider.tsx`). The split exists so that a feature can open any dialog without importing the feature that owns it.
 - `Modal` is a bottom sheet on phones and a centred dialog on larger screens. With `onSubmit` it is a `<form>`; put the submit button in `footer`.
 - A ticket opens in a drawer driven by the URL parameter `?t=<ticketId>` on whatever screen is showing. Use `useTicketDrawer().open(id)` or `<TicketLink ticketId>`; do not navigate to a ticket page (there is none).
 - Destructive actions ask first: `await confirm({ title, message, confirmLabel, danger: true })` from `useConfirm()`. The confirmation can be asked from any overlay, so it is the one `Modal` with `onTop`; when it closes, focus goes back to the control that asked.
@@ -44,17 +43,17 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 
 ## UI kit and styling
 
-- Use the components in `ui.tsx`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Group`, `Toggle`, `Segmented`, `Chip`, `Card`, `Section`, `PageHeader`, `Badge`, `Avatar`, `EmptyState`, `Spinner`, `PageLoader`, `Skeleton`, `Modal`.
+- Use the components of `core/ui`: `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Group`, `Toggle`, `Segmented`, `Chip`, `Card`, `Section`, `PageHeader`, `Badge`, `Avatar`, `EmptyState`, `Spinner`, `PageLoader`, `Skeleton`, `Modal`.
 - Tailwind CSS 4, utility classes only. Combine classes with `cx()`, which merges conflicting utilities so a later class wins.
 - Use the semantic tokens from `index.css`, never raw colours: `bg`, `surface`, `surface-2`, `surface-3`, `line`, `fg`, `muted`, `accent`, and `primary`, `danger`, `warn`, `info` (each with a `-soft` variant); radii `tag`, `control`, `card`, `sheet`; spacing `tap` (44 px touch target), `nav`, `sidebar`. Category colours are user data and are the only inline colours.
 - Dark colours are defined twice in `index.css`: under `:root[data-theme="dark"]` and under the `prefers-color-scheme: dark` media query. Change both.
-- A new spacing, radius, shadow, container or animation token must also be listed in `extendTailwindMerge` at the top of `ui.tsx`, or `cx()` will not resolve conflicts with it.
-- Icons come from `lucide-react`; machine and building types use the custom set in `components/assetIcons.ts` (rules in `docs/ICONS.md`). Icons that carry no meaning of their own get `aria-hidden`; an icon-only button uses `IconButton` with a `label`.
+- A new spacing, radius, shadow, container or animation token must also be listed in `extendTailwindMerge` in `core/ui/cx.ts`, or `cx()` will not resolve conflicts with it.
+- Icons come from `lucide-react`; machine and building types use the custom set in `features/assets/assetIcons.ts` (rules in `docs/ICONS.md`). Icons that carry no meaning of their own get `aria-hidden`; an icon-only button uses `IconButton` with a `label`.
 - Loading and empty states: `PageLoader` or `Skeleton` while a query is pending, `EmptyState` when a list is empty.
 
 ## Languages
 
-- `pl.ts` defines the key set; `en.ts` is typed as `Record<keyof typeof pl, string>`, so a key missing in English fails `npm run typecheck`. Keys are flat strings grouped by prefix (`ticket.*`, `worktime.*`, `err.*`).
+- A feature's texts are in its folder: `pl.ts` defines the keys and `en.ts` is typed as `Record<keyof typeof pl, string>`, so a key missing in English fails `npm run typecheck`. `core/i18n/pl.ts` and `en.ts` hold the texts every screen shares (`common.*`, `nav.*`, `err.*`, `invalid.*`, ...) and spread each feature's dictionary in; a new feature adds one import and one spread line to each. Keys are flat strings grouped by prefix (`ticket.*`, `worktime.*`), unique across the whole app.
 - `const t = useT(); t("key", { name })` fills `{name}` placeholders. With a numeric `n` and a text containing `|`, a plural form is chosen: Polish has three forms (`one|few|many`), English two (`one|other`).
 - `label(t, group, value)` translates an enum value through the key `group.value` (`status.todo`, `assetType.tractor`) and falls back to the raw value.
 - The language is the user's profile setting, mirrored in `localStorage`.

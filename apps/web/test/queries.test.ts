@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { ValidationIssue } from "@sierra/shared";
-import { en as enDict } from "../src/i18n/en";
-import { pl as plDict } from "../src/i18n/pl";
-import { ApiError } from "../src/lib/api";
-import type { TFn } from "../src/lib/i18n";
-import { errorText } from "../src/lib/queries";
+import { en as enDict } from "../src/core/i18n/en";
+import { pl as plDict } from "../src/core/i18n/pl";
+import { ApiError } from "../src/core/api";
+import type { TFn } from "../src/core/i18n";
+import { errorText } from "../src/core/queries";
 import { fakeT, localeOf } from "./helpers";
 
 /** Like the real `t`: translates only what it knows (here every key but `unknown`) and returns other keys as they are. */

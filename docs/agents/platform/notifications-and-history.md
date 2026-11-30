@@ -1,21 +1,19 @@
 # Notifications and change history
 
-Two cross-cutting records written by other features: **notifications** tell a person that something concerns them; **activity** is the audit trail of what happened to a ticket or an asset. Both are written through two helpers in `apps/api/src/lib/activity.ts`.
+Two cross-cutting records written by other features: **notifications** tell a person that something concerns them; **activity** is the audit trail of what happened to a ticket or an asset. Both are written through two helpers in `apps/api/src/core/activity.ts`.
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| API | `apps/api/src/lib/activity.ts` | `notify()`, `logActivity()` |
-| API | `apps/api/src/routes/orgs.ts` | `GET /notifications`, `POST /notifications/read` |
-| API | `apps/api/src/routes/tickets.ts` | `GET /activity`; most callers of both helpers |
-| Shared | `packages/shared/src/enums.ts` | `notificationTypes` |
-| Shared | `packages/shared/src/types.ts` | `NotificationDto`, `ActivityDto` |
-| Web | `apps/web/src/pages/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
-| Web | `apps/web/src/components/Layout.tsx`, `apps/web/src/pages/MorePage.tsx` | Unread badge |
-| Web | `apps/web/src/components/domain.tsx` | `activityText()`: one sentence per history entry |
-| Web | `apps/web/src/features/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |
-| Web | `apps/web/src/lib/queries.ts` | `useNotifications()`, `useActivity(limit)` |
+Feature folder: `notifications`. Writing is core, because every feature does it; reading is the feature.
+
+| Where | Holds |
+|---|---|
+| `apps/api/src/core/activity.ts` | `notify()`, `logActivity()`, `activityDto()` |
+| `apps/api/src/features/notifications/routes.ts` | `GET /notifications`, `POST /notifications/read`, `GET /activity` |
+| `packages/shared/src/features/notifications/` | `enums.ts` (`notificationTypes`), `types.ts` (`NotificationDto`, `ActivityDto`), `contract.ts` |
+| `apps/web/src/features/notifications/` | `NotificationsPage.tsx` (`/notifications`: icon, text and target per type), `activity.ts` (`activityText()`: one sentence per history entry), `queries.ts` (`useNotifications()`, `useActivity(limit)`) |
+| `apps/web/src/app/Layout.tsx`, `apps/web/src/app/MorePage.tsx` | Unread badge |
+| `apps/web/src/features/tickets/TicketDrawer.tsx`, `apps/web/src/features/dashboard/DashboardPage.tsx` | Where history is shown |
 
 ## Notifications
 
@@ -38,7 +36,7 @@ Table `notifications`: `userId` (recipient), `type`, `ticketId` (optional), `act
 
 The web app polls every 60 seconds (`useNotifications`). Opening a notification marks it read and goes to the ticket drawer, or for `absence` to `/worktime` on the right person and date.
 
-**Adding a type:** add it to `notificationTypes`; call `notify()` where the change is written (ticket handlers do it inside their transaction); in `NotificationsPage.tsx` add the icon (a `Record` over the type, so TypeScript will insist), the text, and where opening it leads; add `notif.<type>` to both i18n files.
+**Adding a type:** add it to `notificationTypes`; call `notify()` where the change is written (ticket handlers do it inside their transaction); in `NotificationsPage.tsx` add the icon (a `Record` over the type, so TypeScript will insist), the text, and where opening it leads; add `notif.<type>` to the feature's `pl.ts` and `en.ts`.
 
 ## Change history (activity)
 
@@ -58,11 +56,11 @@ Not logged: checklist changes, deleting a comment or time entry, deleting an ass
 
 `activityText()` turns an entry into a sentence using the i18n keys `activity.*`; an action it does not know is shown as the raw action name.
 
-**Adding an action:** call `logActivity()` in the transaction that makes the change, add a `case` in `activityText()`, and add the `activity.<key>` texts to both i18n files.
+**Adding an action:** call `logActivity()` in the transaction that makes the change, add a `case` in `activityText()`, and add the `activity.<key>` texts to the feature's `pl.ts` and `en.ts`.
 
 ## Tests
 
-Suite `tickets` ("full lifecycle") in `apps/api/test/api.test.ts` asserts history and notifications; `vacation and sick leave` asserts `absence` notifications; `restricted ticket visibility` covers the filtered feed. `apps/api/test/notifications-activity.test.ts` covers the list, marking as read and the feed's `limit` and `assetId`. History wording: `apps/web/test/domain.test.ts`. In the browser: `e2e/shell.spec.ts`.
+`apps/api/test/notifications.test.ts` covers the list, marking as read and the feed's `limit` and `assetId`. History and notifications written by other features are asserted where they are written: "full lifecycle" and the restricted feed in `apps/api/test/tickets.test.ts`, `absence` notifications in `apps/api/test/worktime-leave.test.ts`. History wording: `apps/web/test/badges.test.ts`. In the browser: `e2e/shell.spec.ts`.
 
 ## Not built
 

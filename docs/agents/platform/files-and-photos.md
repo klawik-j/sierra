@@ -4,16 +4,17 @@ Uploads attached to a ticket, a machine or building, or a note. Images get a pre
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/enums.ts` | `fileOwnerTypes` (`ticket`, `asset`, `note`), `fileTags` (`before`, `after`, `other`, `document`) |
-| Shared | `packages/shared/src/schemas.ts` | `fileUpdateInput` |
-| Shared | `packages/shared/src/types.ts` | `FileDto` |
-| API | `apps/api/src/routes/files.ts` | Upload, serve, update, delete; `checkOwnerAccess()`, `fileDto()`, `removeOwnerFiles()` |
-| API | `apps/api/src/lib/storage.ts` | `storage`: local disk or S3 behind one interface |
-| API | `apps/api/src/app.ts` | Multipart limits |
-| Web | `apps/web/src/components/Photos.tsx` | `AddFileButton`, `Gallery`, `BeforeAfter`, `Lightbox`, `DocumentList` |
-| Web | `apps/web/src/lib/queries.ts` | `useOrgApi().upload()` and `.fileUrl()` |
+Feature folder: `files`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/files/` | `enums.ts` (`fileOwnerTypes`: `ticket`, `asset`, `note`; `fileTags`: `before`, `after`, `other`, `document`), `schemas.ts` (`fileUpdateInput`), `types.ts` (`FileDto`), `contract.ts` |
+| `apps/api/src/features/files/` | `routes.ts` (upload, serve, update, delete; `fileDto()`, `removeOwnerFiles()`), `owners.ts` (`FileOwner`, `registerFileOwner()`) |
+| `apps/api/src/features/tickets/routes.ts`, `apps/api/src/features/assets/routes.ts`, `apps/api/src/features/notes/routes.ts` | Each registers itself as a file owner: `ticketFiles`, `assetFiles`, `noteFiles` |
+| `apps/api/src/core/storage.ts` | `storage`: local disk or S3 behind one interface |
+| `apps/api/src/app.ts` | Multipart limits |
+| `apps/web/src/features/files/Photos.tsx` | `AddFileButton`, `Gallery`, `BeforeAfter`, `Lightbox`, `DocumentList` |
+| `apps/web/src/core/queries.ts` | `useOrgApi().upload()` and `.fileUrl()` |
 
 ## Data
 
@@ -36,7 +37,7 @@ There is no list endpoint: files arrive inside `TicketDetailDto.files`, `AssetDe
 
 ## Rules
 
-- **Access is the owner's.** `checkOwnerAccess(req, ownerType, ownerId, write)` is called on every endpoint.
+- **Access is the owner's.** The files feature knows nothing about tickets, assets or notes. Each of them registers a `FileOwner` with `registerFileOwner(type, owner)` when its routes are set up, and every file endpoint asks `fileOwner(type).access(req, ownerId, write)` first: 404 when the caller may not see the owner, 403 when writing is not permitted.
 
   | Owner | Read | Write (upload, retag, delete) |
   |---|---|---|
@@ -48,7 +49,8 @@ There is no list endpoint: files arrive inside `TicketDetailDto.files`, `AssetDe
 - **Size:** 25 MB (`MAX_UPLOAD_BYTES`), one file per request; larger is 413 `too_large`.
 - **Processing** (sharp): rotate by EXIF, preview within 1600 px, thumbnail within 480 px, both JPEG. The original is kept unchanged. sharp runs with concurrency 1 and no cache because the production server is small; the web app uploads files one at a time.
 - **Text fields must come before the file part** in the multipart body, since the server reads them while streaming the file. `useOrgApi().upload()` does this.
-- **Side effects.** A ticket upload bumps the ticket's `updatedAt` and writes a history entry (`photo` or `file`, with the tag). The first image on an asset becomes its cover; deleting the cover picks the oldest remaining image.
+- **Side effects** are the owner's too, through the optional `uploaded()` and `removed()` of its `FileOwner`. A ticket upload bumps the ticket's `updatedAt` and writes a history entry (`photo` or `file`, with the tag). The first image on an asset becomes its cover; deleting the cover picks the oldest remaining image.
+- **A new kind of owner** (photos on a contact, say): add it to `fileOwnerTypes`, and register a `FileOwner` in that feature's `routes.ts`. Nothing in `features/files` changes.
 - **Clean-up.** Deleting a note removes its files (`removeOwnerFiles`). Soft-deleting a ticket or asset leaves the files in storage, unreachable, because the owner check answers 404.
 - Converting a note to a ticket re-points the note's files to the ticket; storage keys do not change.
 - Served files are cached by the browser for a year (`private, immutable`); a file never changes after upload.
@@ -66,7 +68,7 @@ There is no list endpoint: files arrive inside `TicketDetailDto.files`, `AssetDe
 
 ## Tests
 
-Suite `files` in `apps/api/test/api.test.ts` and `apps/api/test/files.test.ts` (size limit, variants, upload rules, who may attach and remove); uploads also appear in `assets` and `notes`. The helpers `multipart()`, `upload()` and `png()` in `apps/api/test/helpers.ts` build the request. CI runs the API tests a second time with the S3 driver (`TEST_STORAGE=s3`), against a stand-in for S3 inside the test process. In the browser: photos on a ticket in `e2e/tickets.spec.ts`, on a machine in `e2e/assets.spec.ts`.
+`apps/api/test/files.test.ts` (thumbnails, tags, refused types, size limit, variants, upload rules) and `apps/api/test/files-permissions.test.ts` (who may attach and remove); uploads also appear in `apps/api/test/assets.test.ts` and `apps/api/test/notes.test.ts`. The helpers `multipart()`, `upload()` and `png()` in `apps/api/test/helpers.ts` build the request. CI runs the API tests a second time with the S3 driver (`TEST_STORAGE=s3`), against a stand-in for S3 inside the test process. In the browser: photos on a ticket in `e2e/tickets.spec.ts`, on a machine in `e2e/assets.spec.ts`.
 
 ## Not built
 

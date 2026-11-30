@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { mailHref, mapsHref, smsHref, telHref, webHref } from "../src/components/ContactActions";
+import { mailHref, mapsHref, smsHref, telHref, webHref } from "../src/core/ContactActions";
 
 describe("telHref and smsHref", () => {
   const cases: [phone: string, digits: string][] = [

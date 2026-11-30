@@ -1,0 +1,23 @@
+/** Polish texts of this feature. They define its keys; en.ts has to have the same ones. */
+export const pl = {
+  "photos.add": "Dodaj zdjęcie",
+  "photos.add.after": "Zdjęcie po",
+  "photos.add.before": "Zdjęcie przed",
+  "photos.add.other": "Inne",
+  "photos.addDocument": "Dodaj PDF",
+  "photos.cover": "Zdjęcie główne",
+  "photos.deleteFileTitle": "Usunąć plik?",
+  "photos.deleteText": "Tej operacji nie można cofnąć.",
+  "photos.deleteTitle": "Usunąć zdjęcie?",
+  "photos.download": "Pobierz",
+  "photos.next": "Następne",
+  "photos.none": "Brak zdjęć",
+  "photos.prev": "Poprzednie",
+  "photos.setCover": "Ustaw jako główne",
+  "photos.tag": "Rodzaj zdjęcia",
+  "photos.tag.after": "Po",
+  "photos.tag.before": "Przed",
+  "photos.tag.other": "Inne",
+  "photos.title": "Zdjęcia",
+  "photos.viewer": "Podgląd zdjęcia",
+} as const;

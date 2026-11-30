@@ -1,0 +1,31 @@
+import type { pl } from "./pl";
+
+/** English texts of this feature. */
+export const en: Record<keyof typeof pl, string> = {
+  "notes.body": "Note",
+  "notes.bodyPlaceholder": "Type, or tap the microphone and talk…",
+  "notes.convert": "Turn into a ticket",
+  "notes.deleteText": "The note and its photos will be deleted.",
+  "notes.deleteTitle": "Delete this note?",
+  "notes.edit": "Note",
+  "notes.empty": "No notes",
+  "notes.emptyText": "Capture observations in the field – fastest by voice.",
+  "notes.filter": "Note filter",
+  "notes.filter.mine": "Mine",
+  "notes.filter.shared": "Shared",
+  "notes.linkAsset": "Link",
+  "notes.linkedAsset": "About a machine or building",
+  "notes.new": "New note",
+  "notes.privateBadge": "Private",
+  "notes.privateHint": "Only you can see it.",
+  "notes.quickPlaceholder": "Quick note – type or dictate…",
+  "notes.save": "Save note",
+  "notes.saved": "Note saved",
+  "notes.shared": "Visible to the whole farm",
+  "notes.sharedBadge": "Shared",
+  "notes.sharedBadgeHint": "Everyone on the farm can see it.",
+  "notes.sharedHint": "Off: only you can see this note.",
+  "notes.subtitle": "Write or dictate. One tap turns a note into a ticket.",
+  "notes.title": "Title (optional)",
+  "notes.titlePlaceholder": "E.g. To discuss",
+};

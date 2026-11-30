@@ -4,17 +4,15 @@ The farm's directory of outside people and companies: mechanics, dealers, suppli
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/enums.ts` | `contactCategories` |
-| Shared | `packages/shared/src/schemas.ts` | `contactInput`, `assetContactInput` |
-| Shared | `packages/shared/src/types.ts` | `ContactDto` |
-| API | `apps/api/src/routes/contacts.ts` | Contact endpoints; `assertContactIds()` |
-| API | `apps/api/src/routes/assets.ts` | Linking a contact to a machine or building |
-| Web | `apps/web/src/pages/ContactsPage.tsx` | `/contacts`: search, category filter, cards |
-| Web | `apps/web/src/features/ContactForm.tsx` | Create and edit dialog |
-| Web | `apps/web/src/components/ContactActions.tsx` | `ContactButtons`, `ContactIcons`, `PhoneLink`, `MailLink`, `MapLink` and the `telHref`, `smsHref`, `mailHref`, `mapsHref`, `webHref` builders |
-| Web | `apps/web/src/components/Pickers.tsx` | `useContactItems()` for pickers |
+Feature folder: `contacts`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/contacts/` | `enums.ts` (`contactCategories`), `schemas.ts` (`contactInput`), `types.ts` (`ContactDto`), `contract.ts` |
+| `apps/api/src/features/contacts/routes.ts` | Contact endpoints; `assertContactIds()` |
+| `apps/api/src/features/assets/routes.ts` | Linking a contact to a machine or building |
+| `apps/web/src/features/contacts/` | `ContactsPage.tsx` (`/contacts`: search, category filter, cards), `ContactForm.tsx` (create and edit), `items.tsx` (`useContactItems()` for pickers), `queries.ts` (`useContacts()`) |
+| `apps/web/src/core/ContactActions.tsx` | `ContactButtons`, `ContactIcons`, `PhoneLink`, `MailLink`, `MapLink` and the `telHref`, `smsHref`, `mailHref`, `mapsHref`, `webHref` builders; in core because the team, tickets and assets use them too |
 
 ## Data
 
@@ -47,11 +45,11 @@ Links are made from the other side: `PUT` and `DELETE /assets/:id/contacts/:cont
 - Tap-to-act builders: `tel:` and `sms:` with everything but digits and `+` stripped, `mailto:` with an optional subject (the ticket drawer passes the ticket key and title), Google Maps directions for an address.
 - Use `ContactButtons` for the large labelled actions on a card and `ContactIcons` for a compact row. They are used on contact cards, the ticket drawer, the asset page and the team page.
 - `ContactForm` is opened with `useForms().open({ kind: "contact", contact? })`.
-- Adding a category: add it to `contactCategories` and add `contactCat.<category>` to both i18n files.
+- Adding a category: add it to `contactCategories` and add `contactCat.<category>` to the feature's `pl.ts` and `en.ts`.
 
 ## Tests
 
-Suite `contacts` in `apps/api/test/contacts-notes.test.ts`; also `tenant isolation` (foreign ids), `roles` (employees cannot manage contacts), `assets` (contact links) and `tickets` (links) in `apps/api/test/api.test.ts`. Call, text, e-mail and map links: `apps/web/test/contact-actions.test.ts`. In the browser: `e2e/notes-contacts.spec.ts`.
+`apps/api/test/contacts.test.ts`; foreign ids in `apps/api/test/tenancy.test.ts`, contact links in `apps/api/test/assets.test.ts` and `apps/api/test/tickets.test.ts`. Input rules: `packages/shared/test/contacts-schemas.test.ts`. Call, text, e-mail and map links: `apps/web/test/contact-actions.test.ts`. In the browser: `e2e/contacts.spec.ts`.
 
 ## Not built
 

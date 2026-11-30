@@ -1,21 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { roles, type Role } from "../src/enums";
-import {
-  can,
-  canEditTicket,
-  canEditWorkDay,
-  canViewTicket,
-  canWorkOnTicket,
-  capabilities,
-  defaultOrgSettings,
-  manageableRoles,
-  workDayWindowStart,
-  type Actor,
-  type Capability,
-  type OrgSettings,
-  type TicketAccessInfo,
-} from "../src/permissions";
+import { roles, type Role } from "../src/core/enums";
+import { can, capabilities, defaultOrgSettings, type Actor, type Capability, type OrgSettings } from "../src/core/permissions";
+import { canEditWorkDay, workDayWindowStart } from "../src/features/worktime/rules";
+import { manageableRoles } from "../src/features/team/rules";
+import { canEditTicket, canViewTicket, canWorkOnTicket, type TicketAccessInfo } from "../src/features/tickets/rules";
 
 const settingsCombos: OrgSettings[] = [
   { employeesSeeAllTickets: true, employeesCreateTickets: true },

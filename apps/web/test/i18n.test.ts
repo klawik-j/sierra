@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { label, useLocale, useT, type TFn, type TKey } from "../src/lib/i18n";
+import { label, useLocale, useT, type TFn, type TKey } from "../src/core/i18n";
 import { localeOf, renderHook, type BrowserEnv } from "./helpers";
 
 const unknownKey = "nope.missing" as TKey;

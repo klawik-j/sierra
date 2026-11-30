@@ -57,11 +57,11 @@ How the app runs locally and in production, and what an agent may and may not to
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `test.yaml` | Every pull request and every push to `master` | Typecheck, `npm run check:generated`, `npm run coverage` (unit tests, build, browser tests in Chromium, coverage minimum); a second job runs the API tests on PostgreSQL (from `docker-compose.yml`) with the S3 storage driver. Needs no secrets |
+| `test.yaml` | Every pull request and every push to `master` | Typecheck, `npm run lint`, `npm run check:generated`, `npm run coverage` (unit tests, build, browser tests in Chromium, coverage minimum); a second job runs the API tests on PostgreSQL (from `docker-compose.yml`) with the S3 storage driver. Needs no secrets |
 | `plan.yaml` | Pull requests that touch `apps/`, `packages/`, `infra/`, `scripts/`, `package.json` or `package-lock.json` | `npm ci`, typecheck, test, build; `terraform plan` posted as a comment |
 | `deploy.yaml` | Push to `master` touching the same paths, or manual | Typecheck, test, `terraform apply`, `scripts/deploy.sh`, CloudFront invalidation |
 
-Changes limited to `docs/`, `README.md` or `AGENTS.md` trigger neither `plan.yaml` nor `deploy.yaml`. Before opening a pull request run what CI runs: `npm run typecheck && npm run check:generated && npm run coverage`.
+Changes limited to `docs/`, `README.md` or `AGENTS.md` trigger neither `plan.yaml` nor `deploy.yaml`. Before opening a pull request run what CI runs: `npm run typecheck && npm run lint && npm run check:generated && npm run coverage`.
 
 ## Production
 

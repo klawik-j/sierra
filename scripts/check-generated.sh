@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a generated file no longer matches what it is generated from:
 #   apps/api/drizzle      migrations, from apps/api/src/db/schema.ts           npm run db:generate
-#   docs/asset-icons.svg  icon sheet, from apps/web/src/components/assetIcons.ts  npx tsx scripts/icon-sheet.ts
+#   docs/asset-icons.svg  icon sheet, from apps/web/src/features/assets/assetIcons.ts  npx tsx scripts/icon-sheet.ts
 # It runs both generators and compares before and after, so on failure the fresh files are there to commit.
 set -euo pipefail
 cd "$(dirname "$0")/.."

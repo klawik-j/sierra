@@ -9,18 +9,21 @@ import fastifyStatic from "@fastify/static";
 import { ZodError } from "zod";
 import type { ValidationIssue } from "@sierra/shared";
 import { dbKind } from "./db/client.js";
-import { userFromRequest } from "./lib/auth.js";
-import { loadOrgContext } from "./lib/context.js";
-import { HttpError } from "./lib/errors.js";
-import { storageDriver } from "./lib/storage.js";
-import { assetRoutes } from "./routes/assets.js";
-import { authRoutes } from "./routes/auth.js";
-import { contactRoutes } from "./routes/contacts.js";
-import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";
-import { noteRoutes } from "./routes/notes.js";
-import { orgRoutes } from "./routes/orgs.js";
-import { ticketRoutes } from "./routes/tickets.js";
-import { workTimeRoutes } from "./routes/worktime.js";
+import { userFromRequest } from "./core/session.js";
+import { loadOrgContext } from "./core/context.js";
+import { HttpError } from "./core/errors.js";
+import { storageDriver } from "./core/storage.js";
+import { rootRoute } from "./core/route.js";
+import { assetRoutes } from "./features/assets/index.js";
+import { authRoutes } from "./features/auth/index.js";
+import { contactRoutes } from "./features/contacts/index.js";
+import { farmRoutes } from "./features/farms/index.js";
+import { fileRoutes, MAX_UPLOAD_BYTES } from "./features/files/index.js";
+import { noteRoutes } from "./features/notes/index.js";
+import { notificationAndActivityRoutes } from "./features/notifications/index.js";
+import { teamRoutes } from "./features/team/index.js";
+import { ticketRoutes } from "./features/tickets/index.js";
+import { workTimeRoutes } from "./features/worktime/index.js";
 
 const PUBLIC_API = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/config", "/api/invitations/", "/api/health"];
 const ORG_PATH = /^\/api\/o\/([^/]+)(\/|$)/;
@@ -75,15 +78,11 @@ export async function buildApp() {
     return reply.code(status).send({ error: status >= 500 ? "server_error" : "bad_request", message: status >= 500 ? "Server error" : (err as Error).message });
   });
 
-  app.get("/api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
-  await app.register(authRoutes);
-  await app.register(orgRoutes);
-  await app.register(assetRoutes);
-  await app.register(contactRoutes);
-  await app.register(ticketRoutes);
-  await app.register(noteRoutes);
-  await app.register(workTimeRoutes);
-  await app.register(fileRoutes);
+  rootRoute(app, "GET /api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
+  // One plugin per feature (features/<name>/routes.ts).
+  for (const routes of [authRoutes, farmRoutes, teamRoutes, ticketRoutes, assetRoutes, contactRoutes, noteRoutes, workTimeRoutes, fileRoutes, notificationAndActivityRoutes]) {
+    await app.register(routes);
+  }
 
   // In production the API also serves the built web app (single deployable unit).
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");

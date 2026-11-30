@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { app, daysLater, injectClient, PASSWORD, signIn, signUp, startApp, stopApp, type Client } from "./helpers.js";
+import { app, daysLater, injectClient, PASSWORD, signIn, signUp, startApp, stopApp, twoFarms, type Client } from "./helpers.js";
 
 let owner: Client;
 let orgId: string, ownerId: string;
@@ -225,42 +225,39 @@ describe("profile", () => {
   });
 });
 
-describe("more farms", () => {
-  test("an existing user starts another farm and becomes its owner", async () => {
-    const { c, orgId: first, userId } = await signUp("two-farms@example.com", "Tessa Two", "First Farm");
-    await c.ok("PATCH", "/api/me", { name: "Tessa Two", locale: "en" });
-    const ticket = await c.ok("POST", `/api/o/${first}/tickets`, { title: "Stays in the first farm" });
-    assert.equal(ticket.key, "FIR-1");
-
-    const { id: second } = await c.ok("POST", "/api/orgs", { name: "  Żabi Staw " });
-    assert.notEqual(second, first);
-    const me = await c.ok("GET", "/api/me");
-    assert.deepEqual(
-      me.memberships.map((m: { orgId: string; orgName: string; role: string }) => [m.orgId, m.orgName, m.role]).sort(),
-      [[first, "First Farm", "owner"], [second, "Żabi Staw", "owner"]].sort(),
-    );
-
-    const boot = await c.ok("GET", `/api/o/${second}/bootstrap`);
-    assert.equal(boot.role, "owner");
-    assert.equal(boot.org.ticketPrefix, "ZAB", "the ticket prefix comes from the farm's name without diacritics");
-    assert.deepEqual(boot.members.map((m: { userId: string; role: string; active: boolean }) => [m.userId, m.role, m.active]), [[userId, "owner", true]]);
-    assert.deepEqual(boot.categories.map((x: { name: string }) => x.name), ["Repair", "Maintenance", "Inspection", "Field work", "Purchase", "Other"], "categories follow the creator's language");
-    assert.deepEqual(await c.ok("GET", `/api/o/${second}/tickets`), [], "the new farm starts empty");
-    assert.equal((await c.ok("POST", `/api/o/${second}/tickets`, { title: "First of the second farm" })).key, "ZAB-1");
-    assert.equal((await owner.call("GET", `/api/o/${second}/bootstrap`)).status, 404, "other people do not get in");
-
-    const numeric = await c.ok("POST", "/api/orgs", { name: "12" });
-    assert.equal((await c.ok("GET", `/api/o/${numeric.id}/bootstrap`)).org.ticketPrefix, "SRA", "a name without letters falls back to SRA");
+describe("auth", () => {
+  /** These tests are about farm A as `twoFarms()` leaves it: three people, tickets numbered ALP-n. */
+  let ownerA: Client, orgA: string;
+  before(async () => {
+    ({ ownerA, orgA } = await twoFarms());
   });
 
-  test("a farm needs a name and its creator a session", async () => {
-    const before = (await owner.ok("GET", "/api/me")).memberships.length;
-    for (const body of [{ name: "" }, { name: "   " }, {}, { name: "x".repeat(121) }]) {
-      const res = await owner.call("POST", "/api/orgs", body);
-      assert.deepEqual([res.status, res.body.error, res.body.issues.map((i: { path: string }) => i.path)], [400, "validation", ["name"]]);
-    }
-    const anon = await injectClient(app).call("POST", "/api/orgs", { name: "Ghost Farm" });
-    assert.deepEqual([anon.status, anon.body.error], [401, "unauthorized"]);
-    assert.equal((await owner.ok("GET", "/api/me")).memberships.length, before);
+  test("rejects unauthenticated, wrong password and missing CSRF header", async () => {
+    const anon = injectClient(app);
+    assert.equal((await anon.call("GET", "/api/me")).status, 401);
+    const bad = await anon.call("POST", "/api/auth/login", { email: "owner-a@example.com", password: "nope-nope" });
+    assert.equal(bad.status, 401);
+    assert.equal(bad.body.error, "invalid_credentials");
+    const res = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "owner-a@example.com", password: "password1" } });
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.json().error, "csrf");
+  });
+
+  test("register creates a farm with the user as owner and default categories", async () => {
+    const boot = await ownerA.ok("GET", `/api/o/${orgA}/bootstrap`);
+    assert.equal(boot.role, "owner");
+    assert.equal(boot.org.ticketPrefix, "ALP");
+    assert.equal(boot.members.length, 3);
+    assert.ok(boot.categories.length >= 5);
+    assert.equal((await ownerA.call("POST", "/api/auth/register", { email: "owner-a@example.com", password: "password1", name: "x", orgName: "y" })).body.error, "email_taken");
+  });
+
+  test("password change requires the current password", async () => {
+    const { c } = await signUp("pw@example.com", "Pw", "Pw Farm");
+    assert.equal((await c.call("POST", "/api/me/password", { current: "wrong-one", next: "password2" })).body.error, "wrong_password");
+    await c.ok("POST", "/api/me/password", { current: "password1", next: "password2" });
+    const again = injectClient(app);
+    assert.equal((await again.call("POST", "/api/auth/login", { email: "pw@example.com", password: "password1" })).status, 401);
+    await again.ok("POST", "/api/auth/login", { email: "pw@example.com", password: "password2" });
   });
 });

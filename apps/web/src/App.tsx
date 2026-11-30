@@ -2,25 +2,25 @@ import { useQueryClient } from "@tanstack/react-query";
 import { WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { Brand, Layout } from "./components/Layout";
-import { Button, Card, Field, Input, Spinner } from "./components/ui";
-import { FormsProvider } from "./features/forms";
-import { api, ApiError } from "./lib/api";
-import { useLocale, useT } from "./lib/i18n";
-import { OrgProvider, useMe } from "./lib/org";
-import { errorText } from "./lib/queries";
-import { AssetPage } from "./pages/AssetPage";
-import { AssetsPage } from "./pages/AssetsPage";
-import { InvitePage, LoginPage, RegisterPage } from "./pages/AuthPages";
-import { ContactsPage } from "./pages/ContactsPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { MorePage } from "./pages/MorePage";
-import { NotesPage } from "./pages/NotesPage";
-import { NotificationsPage } from "./pages/NotificationsPage";
-import { logout, SettingsPage } from "./pages/SettingsPage";
-import { TeamPage } from "./pages/TeamPage";
-import { TicketsPage } from "./pages/TicketsPage";
-import { WorkTimePage } from "./pages/WorkTimePage";
+import { Layout } from "./app/Layout";
+import { Brand } from "./core/Brand";
+import { Button, Card, Field, Input, Spinner } from "./core/ui";
+import { FormsProvider } from "./app/FormsProvider";
+import { ApiError, rootApi } from "./core/api";
+import { useLocale, useT } from "./core/i18n";
+import { OrgProvider, useMe } from "./core/org";
+import { errorText } from "./core/queries";
+import { AssetPage, AssetsPage } from "./features/assets";
+import { LoginPage, logout, RegisterPage } from "./features/auth";
+import { InvitePage, TeamPage } from "./features/team";
+import { ContactsPage } from "./features/contacts";
+import { DashboardPage } from "./features/dashboard";
+import { MorePage } from "./app/MorePage";
+import { NotesPage } from "./features/notes";
+import { NotificationsPage } from "./features/notifications";
+import { SettingsPage } from "./features/settings";
+import { TicketsPage } from "./features/tickets";
+import { WorkTimePage } from "./features/worktime";
 
 function Splash({ error, retry }: { error?: boolean; retry?: () => void }) {
   const t = useT();
@@ -53,7 +53,7 @@ function NoFarm() {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/orgs", { method: "POST", json: { name } });
+      await rootApi.post("/api/orgs", { name });
       await qc.invalidateQueries({ queryKey: ["me"] });
     } catch (err) {
       setError(err);

@@ -100,7 +100,7 @@ test.describe("settings", () => {
     expect((await farm.api.get("/tickets"))[0].categoryId).toBe(harvest.id);
   });
 
-  test("a person removed from their only farm can set up a new one", async ({ page, farm, isMobile }) => {
+  test("a person removed from their only farm can set up a new one", async ({ farm, isMobile }) => {
     const worker = await farm.addMember("employee");
     const wanda = await farm.signInAs(worker);
     await farm.api.patch(`/members/${worker.id}`, { active: false });

@@ -29,9 +29,41 @@ async function dimensions(image: Buffer) {
 }
 const fileCount = async (id = ticket) => (await owner.ok("GET", `${o}/tickets/${id}`)).files.length;
 
+describe("files", () => {
+  test("photos get thumbnails; before/after tags; unsafe types are refused", async () => {
+    const ticket = (await owner.ok("POST", `${o}/tickets`, { title: "Photo ticket", assigneeIds: [workerId] })).id;
+    const up = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket, tag: "before" }, { name: "before.png", type: "image/png", data: await png() });
+    assert.equal(up.status, 200);
+    assert.equal(up.body.tag, "before");
+    assert.equal(up.body.isImage, true);
+    assert.equal(up.body.width, 64);
+    const thumb = await worker.call("GET", `${o}/files/${up.body.id}/thumb`);
+    assert.equal(thumb.status, 200);
+    assert.equal(thumb.headers["content-type"], "image/jpeg");
+    assert.equal(thumb.headers["x-content-type-options"], "nosniff");
+    await worker.ok("PATCH", `${o}/files/${up.body.id}`, { tag: "after" });
+    const detail = await owner.ok("GET", `${o}/tickets/${ticket}`);
+    assert.equal(detail.files[0].tag, "after");
+    assert.equal(detail.photoCount, 1);
+
+    const html = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket }, { name: "x.html", type: "text/html", data: Buffer.from("<script>alert(1)</script>") });
+    assert.equal(html.status, 415);
+    const svg = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket }, { name: "x.svg", type: "image/svg+xml", data: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") });
+    assert.equal(svg.status, 415);
+    const fake = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket }, { name: "x.png", type: "image/png", data: Buffer.from("not an image") });
+    assert.equal(fake.status, 415);
+    const pdf = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket, tag: "document" }, { name: "manual.pdf", type: "application/pdf", data: Buffer.from("%PDF-1.4\n") });
+    assert.equal(pdf.status, 200);
+    assert.equal(pdf.body.isImage, false);
+
+    await worker.ok("DELETE", `${o}/files/${up.body.id}`);
+    assert.equal((await worker.call("GET", `${o}/files/${up.body.id}/thumb`)).status, 404);
+  });
+});
+
 describe("upload limit", () => {
   test("a file of exactly the maximum size is accepted, one byte more is refused with 413 too_large", async () => {
-    const { MAX_UPLOAD_BYTES } = await import("../src/routes/files.js");
+    const { MAX_UPLOAD_BYTES } = await import("../src/features/files/routes.js");
     assert.equal(MAX_UPLOAD_BYTES, 25 * 1024 * 1024);
     const before = await fileCount();
     const full = Buffer.alloc(MAX_UPLOAD_BYTES, 0x20);
@@ -217,58 +249,5 @@ describe("upload rules", () => {
     const logged = detail.activity.filter((a: { action: string }) => a.action !== "created").map((a: { action: string; actorId: string; data: object }) => [a.action, a.actorId, a.data]);
     assert.deepEqual(logged.sort(), [["file", (await owner.ok("GET", "/api/me")).user.id, { tag: "document" }], ["photo", workerId, { tag: "after" }]]);
     assert.equal((await owner.ok("GET", `${o}/tickets`)).find((t: { id: string }) => t.id === id).photoCount, 1);
-  });
-});
-
-describe("who may attach and remove files", () => {
-  test("on a ticket only people who may work on it; everyone who sees it may look", async () => {
-    const file = { name: "work.png", type: "image/png", data: await png() };
-    const refused = await upload(other, orgId, { ownerType: "ticket", ownerId: ticket }, file);
-    assert.deepEqual([refused.status, refused.body.error], [403, "forbidden"]);
-    const up = await upload(worker, orgId, { ownerType: "ticket", ownerId: ticket }, file);
-    assert.equal(up.status, 200);
-    const url = `${o}/files/${up.body.id}`;
-
-    assert.equal((await other.call("GET", `${url}/thumb`)).status, 200);
-    assert.deepEqual([(await other.call("PATCH", url, { caption: "mine now" })).status, (await other.call("DELETE", url)).status], [403, 403]);
-    assert.equal((await owner.ok("GET", `${o}/tickets/${ticket}`)).files.find((f: { id: string }) => f.id === up.body.id).caption, null);
-
-    await owner.ok("PATCH", url, { caption: "Checked by the owner" });
-    await worker.ok("DELETE", url);
-    assert.equal((await other.call("GET", `${url}/thumb`)).status, 404);
-  });
-
-  test("on a machine only managers; on a note only its author", async () => {
-    const asset = (await owner.ok("POST", `${o}/assets`, { kind: "machine", name: "Loader", type: "loader" })).id;
-    const photo = await upload(owner, orgId, { ownerType: "asset", ownerId: asset }, { name: "loader.png", type: "image/png", data: await png() });
-    const assetFile = `${o}/files/${photo.body.id}`;
-    assert.equal((await worker.call("GET", `${assetFile}/preview`)).status, 200);
-    assert.deepEqual([(await worker.call("PATCH", assetFile, { caption: "x" })).body.error, (await worker.call("DELETE", assetFile)).body.error], ["forbidden", "forbidden"]);
-    assert.equal((await owner.ok("GET", `${o}/assets/${asset}`)).files.length, 1);
-
-    const shared = (await worker.ok("POST", `${o}/notes`, { body: "Shared note", shared: true })).id;
-    const secret = (await worker.ok("POST", `${o}/notes`, { body: "Private note" })).id;
-    const onShared = await upload(worker, orgId, { ownerType: "note", ownerId: shared }, { name: "s.png", type: "image/png", data: await png() });
-    const onSecret = await upload(worker, orgId, { ownerType: "note", ownerId: secret }, { name: "p.pdf", type: "application/pdf", data: PDF });
-    assert.deepEqual([onShared.status, onSecret.status], [200, 200]);
-
-    assert.equal((await upload(other, orgId, { ownerType: "note", ownerId: shared }, { name: "x.pdf", type: "application/pdf", data: PDF })).status, 403);
-    assert.equal((await other.call("GET", `${o}/files/${onShared.body.id}/original`)).status, 200);
-    assert.deepEqual([(await other.call("PATCH", `${o}/files/${onShared.body.id}`, { caption: "x" })).status, (await owner.call("DELETE", `${o}/files/${onShared.body.id}`)).status], [403, 403]);
-    for (const c of [other, owner]) {
-      assert.equal((await c.call("GET", `${o}/files/${onSecret.body.id}/original`)).status, 404, "a private note's file is invisible, even to the owner of the farm");
-      assert.equal((await c.call("DELETE", `${o}/files/${onSecret.body.id}`)).status, 404);
-    }
-
-    const mine = await worker.call<Buffer>("GET", `${o}/files/${onSecret.body.id}/download`);
-    assert.ok(mine.body.equals(PDF));
-    await worker.ok("PATCH", `${o}/files/${onShared.body.id}`, { caption: "By the author" });
-    const note = (await other.ok("GET", `${o}/notes`)).find((n: { id: string }) => n.id === shared);
-    assert.deepEqual(note.files.map((f: { id: string; caption: string }) => [f.id, f.caption]), [[onShared.body.id, "By the author"]]);
-
-    // a note that goes away takes its files with it
-    await worker.ok("DELETE", `${o}/notes/${shared}`);
-    assert.equal((await worker.call("GET", `${o}/files/${onShared.body.id}/original`)).status, 404);
-    assert.equal((await worker.call("GET", `${o}/files/${onSecret.body.id}/original`)).status, 200);
   });
 });

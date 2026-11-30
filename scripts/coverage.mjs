@@ -98,11 +98,13 @@ if (!unitOnly) {
 
 // ---- Summary ----
 
+/** The texts: core/i18n/pl.ts and en.ts, and each feature's own pl.ts and en.ts. */
+const isDictionary = (f) => /^apps\/web\/src\/(core\/i18n|features\/[^/]+)\/(pl|en)\.ts$/.test(f);
 const AREAS = [
   ["API", (f) => f.startsWith("apps/api/")],
   ["Shared rules and schemas", (f) => f.startsWith("packages/shared/")],
-  ["Web app", (f) => f.startsWith("apps/web/") && !f.startsWith("apps/web/src/i18n/")],
-  ["Web translations", (f) => f.startsWith("apps/web/src/i18n/")],
+  ["Web app", (f) => f.startsWith("apps/web/") && !isDictionary(f)],
+  ["Web translations", isDictionary],
 ];
 const sum = (match) => {
   const s = { total: 0, unit: 0, all: 0 };

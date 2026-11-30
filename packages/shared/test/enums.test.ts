@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { absenceKinds, assetKinds, assetTypes, dayKinds, isOpenStatus, openStatuses, ticketStatuses, type TicketStatus } from "../src/enums";
+import { absenceKinds, dayKinds } from "../src/features/worktime/enums";
+import { assetKinds, assetTypes } from "../src/features/assets/enums";
+import { isOpenStatus, openStatuses, ticketStatuses, type TicketStatus } from "../src/features/tickets/enums";
 
 describe("isOpenStatus", () => {
   const expected: Record<TicketStatus, boolean> = { todo: true, in_progress: true, blocked: true, done: false, cancelled: false };

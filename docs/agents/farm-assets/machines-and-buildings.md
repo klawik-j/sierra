@@ -4,18 +4,14 @@ The farm's registry of things tickets relate to. Both are **assets** of one tabl
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/enums.ts` | `assetKinds`, `assetTypes` (allowed types per kind), `assetStatuses`, `meterKinds` |
-| Shared | `packages/shared/src/schemas.ts` | `assetInput`, `assetDetailsInput`, `meterReadingInput`, `assetContactInput` |
-| Shared | `packages/shared/src/types.ts` | `AssetDto` (list), `AssetDetailDto` (one asset) |
-| API | `apps/api/src/routes/assets.ts` | All endpoints; `findAsset()`, `assertAssetIds()` |
-| Web | `apps/web/src/pages/AssetsPage.tsx` | `/machines` and `/buildings` (one component, `kind` prop) |
-| Web | `apps/web/src/pages/AssetPage.tsx` | `/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, readings, contacts |
-| Web | `apps/web/src/features/AssetForm.tsx` | Create and edit dialog |
-| Web | `apps/web/src/components/assetIcons.ts` | Custom icon per asset type, `MachinesIcon`, `BuildingsIcon` |
-| Web | `apps/web/src/components/domain.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
-| Docs | `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
+Feature folder: `assets`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/assets/` | `enums.ts` (`assetKinds`, `assetTypes` (allowed types per kind), `assetStatuses`, `meterKinds`), `schemas.ts` (`assetInput`, `assetDetailsInput`, `meterReadingInput`, `assetContactInput`), `types.ts` (`AssetDto` for lists, `AssetDetailDto` for one asset), `contract.ts` |
+| `apps/api/src/features/assets/` | `routes.ts` (all endpoints; the asset's file rules and cover photo, `assetFiles`), `access.ts` (`findAsset()`, `assertAssetIds()`) |
+| `apps/web/src/features/assets/` | `AssetsPage.tsx` (`/machines` and `/buildings`, one component with a `kind` prop), `AssetPage.tsx` (`/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, contacts) with `AssetReadings.tsx` and `LinkContact.tsx`, `AssetForm.tsx` (create and edit), `assetIcons.ts` (custom icon per asset type, `MachinesIcon`, `BuildingsIcon`), `badges.tsx` (`assetIcon()`, `AssetStatusBadge`, `assetDeadlines()`), `items.tsx` (`useAssetItems()` for pickers), `queries.ts` (`useAssets()`, `useAsset()`) |
+| `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
 
 ## Data
 
@@ -50,7 +46,7 @@ All under `/api/o/:orgId`. Reading is open to every member; writing needs `asset
 
 - `kind` cannot change after creation. `type` is validated against the kind on create and on update.
 - The current meter value is the reading with the latest `recordedAt` per kind, not the highest value. Nothing checks that readings increase.
-- The first photo uploaded to an asset becomes its cover. Deleting the cover photo moves the cover to the oldest remaining photo (both handled in `apps/api/src/routes/files.ts`).
+- The first photo uploaded to an asset becomes its cover. Deleting the cover photo moves the cover to the oldest remaining photo (both in `assetFiles`, the file owner the asset routes register).
 - A deleted asset disappears from ticket and contact links because those queries join on `assets.deletedAt`; the link rows stay.
 - Creating, editing and a status change write a history entry (`entityType: "asset"`), which shows in the dashboard feed. Deleting, readings and contact links are not logged.
 - `parentId` (nesting, such as building, room, equipment) is validated and stored by the API, but no screen sets or shows it.
@@ -65,11 +61,11 @@ All under `/api/o/:orgId`. Reading is open to every member; writing needs `asset
 
 ## Adding an asset type
 
-Add it to `assetTypes` in `packages/shared/src/enums.ts`, add `assetType.<type>` to both i18n files, and add its icon nodes in `apps/web/src/components/assetIcons.ts` (TypeScript fails until every type has an icon). `docs/ICONS.md` has the drawing rules.
+Add it to `assetTypes` in `packages/shared/src/features/assets/enums.ts`, add `assetType.<type>` to `pl.ts` and `en.ts` in `apps/web/src/features/assets/`, and add its icon nodes in `apps/web/src/features/assets/assetIcons.ts` (TypeScript fails until every type has an icon). `docs/ICONS.md` has the drawing rules.
 
 ## Tests
 
-Suite `assets` in `apps/api/test/api.test.ts`; `apps/api/test/assets-more.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Icons and deadlines: `apps/web/test/asset-icons.test.ts` and `apps/web/test/domain.test.ts`. In the browser: `e2e/assets.spec.ts`.
+`apps/api/test/assets.test.ts` and `apps/api/test/assets-rules.test.ts` (cover photo, deleting readings, contact links, parent and child, deleted assets). Input rules: `packages/shared/test/assets-schemas.test.ts`. Icons and deadlines: `apps/web/test/assets-icons.test.ts` and `apps/web/test/badges.test.ts`. In the browser: `e2e/assets.spec.ts`.
 
 ## Not built
 

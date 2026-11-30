@@ -99,7 +99,7 @@ Logs: `journalctl -u sierra`. Settings: `/etc/sierra.env`.
 
 | Workflow | Trigger | Role |
 |---|---|---|
-| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL and the S3 driver | none (no AWS access, no secrets) |
+| `.github/workflows/test.yaml` | every pull request and push to `master`: typecheck, lint, generated files up to date, unit and browser tests with a coverage minimum, API tests on PostgreSQL and the S3 driver | none (no AWS access, no secrets) |
 | `.github/workflows/plan.yaml` | pull request: typecheck, test, build, `terraform plan` posted as a comment | `sierra-gha-plan`: `ReadOnlyAccess` + state |
 | `.github/workflows/deploy.yaml` | push to `master`, manual: typecheck, test, `terraform apply`, deploy, CloudFront invalidation | `sierra-gha-deploy`: scoped to `sierra-*` resources |
 
@@ -114,6 +114,7 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 | `dev` | API (tsx watch) + web (Vite) |
 | `build` / `start` | production build / run |
 | `typecheck` | `tsc` in all workspaces |
+| `lint` | ESLint (`eslint.config.js`), including the import rules between folders |
 | `test` | unit tests: API (in-memory database), shared rules, web logic |
 | `test:e2e` | build, then browser tests against the build |
 | `coverage` | unit and browser tests with line coverage and its minimum |
@@ -141,7 +142,7 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 |---|---|
 | Web | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router |
 | API | Node.js, Fastify 5, TypeScript |
-| Shared | zod schemas, API types, permission rules (`packages/shared`) |
+| Shared | zod schemas, API types, permission rules, the typed route contract (`packages/shared`) |
 | DB | PostgreSQL via PGlite (embedded) or a real server; Drizzle ORM |
 | Files | local disk or S3 / MinIO; `sharp` makes previews and thumbnails |
 
@@ -155,14 +156,18 @@ docs/agents      context files for AI agents, one per feature (start at AGENTS.m
 infra            Terraform (AWS), instance bootstrap, release installer
 infra/bootstrap  GitHub OIDC roles for CI (applied by hand)
 .github          test (every PR and push), plan (PR) and deploy (master) workflows
-scripts          deploy.sh, coverage, check of generated files, icon sheet
+scripts          deploy.sh, coverage, check of generated files, icon sheet, the lint rule for imports
 ```
 
 ## How it is put together
 
+**Layout.** The three workspaces share one shape under `src/`: `core/` (what every feature builds on), `features/<name>/` (one feature, the same folder name in each workspace: `tickets`, `worktime`, `assets`, ...) and a thin layer that wires them together. A feature is imported only through its `index.ts`, and core imports no feature; `npm run lint` enforces both. Details: [docs/agents/architecture.md](docs/agents/architecture.md).
+
+**Contract.** Each feature lists its endpoints, with their body, query and answer, in `packages/shared/src/features/<name>/contract.ts`. The API registers its handlers from those keys and the web app calls them through the same keys, so a mismatch between the two fails the typecheck.
+
 **Tenancy.** Every farm-owned table has `org_id`. All farm data lives under `/api/o/:orgId/…`; a hook resolves the caller's active membership for that farm before any handler runs (non-members get 404), and every query filters on `org_id`. References sent by the client (assignees, machines, contacts, categories) are checked to belong to the same farm. Files are stored under `<orgId>/<fileId>/` and inherit the access rules of the ticket, asset or note they are attached to.
 
-**Permissions.** Roles (`owner`, `admin`, `employee`) map to named capabilities in [`packages/shared/src/permissions.ts`](packages/shared/src/permissions.ts). The API enforces them; the web app uses the same functions to hide what a user cannot do. Two farm settings change what employees may do: see all tickets, and report tickets.
+**Permissions.** Roles (`owner`, `admin`, `employee`) map to named capabilities in [`packages/shared/src/core/permissions.ts`](packages/shared/src/core/permissions.ts). The API enforces them; the web app uses the same functions to hide what a user cannot do. Two farm settings change what employees may do: see all tickets, and report tickets.
 
 | | Owner | Admin | Employee |
 |---|:-:|:-:|:-:|
@@ -176,7 +181,7 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet
 | Working hours | everyone's, any date | everyone's, any date | own only; current and previous month |
 | Vacation, sick leave | enter for anyone; see all | enter for anyone; see all | enter own (also ahead); see everyone's vacation dates, never others' sick leave |
 
-**Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`features/forms.tsx`). Texts are in `apps/web/src/i18n/{pl,en}.ts`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
+**Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`app/FormsProvider.tsx`). Texts are in each feature's `pl.ts` and `en.ts`, assembled in `apps/web/src/core/i18n/`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
 
 ## API
 

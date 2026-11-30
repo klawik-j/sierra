@@ -1,0 +1,35 @@
+import type { pl } from "./pl";
+
+/** English texts of this feature. */
+export const en: Record<keyof typeof pl, string> = {
+  "contacts.address": "Address",
+  "contacts.addressHint": "Tapping the address opens navigation in Google Maps.",
+  "contacts.category": "Category",
+  "contacts.company": "Company",
+  "contacts.deleteTitle": "Delete this contact?",
+  "contacts.edit": "Edit contact",
+  "contacts.email": "E-mail",
+  "contacts.empty": "No contacts",
+  "contacts.emptyText": "Add your mechanic, dealer, vet or supplier – then call them with one tap.",
+  "contacts.name": "Name",
+  "contacts.new": "New contact",
+  "contacts.notes": "Notes",
+  "contacts.one": "Contact",
+  "contacts.phone": "Phone",
+  "contacts.phone2": "Second phone",
+  "contacts.searchPlaceholder": "Search contacts…",
+  "contacts.subtitle": "Tap a number, e-mail or address to call, write or navigate.",
+  "contacts.website": "Website",
+
+  "contactCat.mechanic": "Mechanic",
+  "contactCat.dealer": "Dealer",
+  "contactCat.supplier": "Supplier",
+  "contactCat.vet": "Vet",
+  "contactCat.agronomist": "Agronomist",
+  "contactCat.insurer": "Insurer",
+  "contactCat.buyer": "Buyer",
+  "contactCat.contractor": "Contractor",
+  "contactCat.office": "Office / authority",
+  "contactCat.neighbour": "Neighbour",
+  "contactCat.other": "Other",
+};

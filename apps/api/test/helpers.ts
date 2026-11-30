@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { mock } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { injectClient } from "../src/lib/inject-client.js";
+import { injectClient } from "../src/core/inject-client.js";
 
 export { injectClient };
 export type Client = ReturnType<typeof injectClient>;
@@ -144,6 +144,19 @@ export async function signIn(email: string, password = PASSWORD) {
 export async function addMember(c: Client, orgId: string, email: string, name: string, role: "owner" | "admin" | "employee") {
   const { userId } = await c.ok("POST", `/api/o/${orgId}/members`, { email, name, password: PASSWORD, role });
   return { userId: userId as string, c: await signIn(email) };
+}
+
+/**
+ * The people most suites need: farm A ("Alpha Farm", tickets ALP-n) with an owner, an admin and an employee,
+ * and farm B ("Beta Farm") with a different owner. Call it once per file, after `startApp()`:
+ * every test file runs on its own database, so each one sets up its own farms.
+ */
+export async function twoFarms() {
+  const a = await signUp("owner-a@example.com", "Olga Owner", "Alpha Farm");
+  const admin = await addMember(a.c, a.orgId, "admin-a@example.com", "Adam Admin", "admin");
+  const worker = await addMember(a.c, a.orgId, "worker-a@example.com", "Wanda Worker", "employee");
+  const b = await signUp("owner-b@example.com", "Bob Other", "Beta Farm");
+  return { ownerA: a.c, adminA: admin.c, workerA: worker.c, ownerB: b.c, orgA: a.orgId, orgB: b.orgId, ids: { owner: a.userId, admin: admin.userId, worker: worker.userId } };
 }
 
 /**

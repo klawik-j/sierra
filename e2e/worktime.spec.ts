@@ -47,6 +47,32 @@ test.describe("work time", () => {
     await expect(page.getByRole("button", { name: /^Olga Owner, .+: 7 h 30 min$/ })).toHaveText("7.5");
   });
 
+  test("time on a ticket is added from the day's dialog, listed with the day, and leads to the ticket", async ({ page, farm }) => {
+    const ticket = await farm.api.post("/tickets", { title: "Mend the gate", assigneeIds: [farm.owner.id] });
+    await page.goto("/");
+    await quickAdd(page, "Working hours");
+    const form = dialog(page, "My day");
+    await expect(form.getByText("No time logged on any ticket yet.")).toBeVisible();
+
+    await form.getByRole("button", { name: "Add time on a ticket" }).click();
+    await dialog(page, "Add time on a ticket").getByRole("radio", { name: /Mend the gate/ }).click();
+    await form.getByRole("textbox", { name: "Hours", exact: true }).fill("1,5");
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+
+    const logged = form.getByRole("button", { name: /Mend the gate/ });
+    await expect(logged).toContainText("1 h 30 min");
+    await expect(form.getByText("No time logged on any ticket yet.")).toBeHidden();
+    const saved = await farm.api.get(`/worktime?from=${day(0)}&to=${day(0)}`);
+    expect(saved.ticketTime).toHaveLength(1);
+    expect(saved.ticketTime[0]).toMatchObject({ userId: farm.owner.id, date: day(0), ticketId: ticket.id, minutes: 90 });
+    // Ticket time does not count as the day's hours.
+    expect(saved.days).toHaveLength(0);
+
+    await logged.click();
+    await expect(dialog(page, /Mend the gate/).getByRole("heading", { name: "Mend the gate" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "My day" })).toBeHidden();
+  });
+
   test("a vacation is booked as a range that skips the weekend and the team sees who is away", async ({ page, farm }) => {
     const worker = await farm.addMember("employee");
     const colleague = await farm.addMember("employee", "Marek Mate");
