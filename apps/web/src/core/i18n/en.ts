@@ -5,6 +5,7 @@ import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
+import { en as team } from "../../features/team/en";
 
 /** English. Plurals: "one|other" chosen from the `n` variable. */
 export const en: Record<keyof typeof pl, string> = {
@@ -68,15 +69,6 @@ export const en: Record<keyof typeof pl, string> = {
   "auth.registerText": "You are creating the owner's account. You will invite your team in the next step.",
   "auth.registerTitle": "New farm",
 
-  "invite.invalidTitle": "Invitation no longer valid",
-  "invite.join": "Join",
-  "invite.otherAccount": "Use a different account",
-  "invite.role": "Your role: {role}.",
-  "invite.signedInAs": "Signed in as {name} ({email}).",
-  "invite.text": "You are invited to join {org}.",
-  "invite.textBy": "{who} invites you to join {org}.",
-  "invite.title": "Join {org}",
-
   "nofarm.create": "Set up a farm",
   "nofarm.text": "Your account does not belong to any farm right now. Ask for an invitation link or set up your own.",
   "nofarm.title": "No farm",
@@ -137,9 +129,6 @@ export const en: Record<keyof typeof pl, string> = {
   "priority.normal": "Normal",
   "priority.high": "High",
   "priority.urgent": "Urgent",
-  "role.owner": "Owner",
-  "role.admin": "Admin",
-  "role.employee": "Employee",
 
   "due.inWeek": "In a week",
   "due.overdue": "{n} day overdue|{n} days overdue",
@@ -273,43 +262,6 @@ export const en: Record<keyof typeof pl, string> = {
   "contact.sms": "Text",
   "contact.website": "Website",
 
-  "team.addAccount": "Create account",
-  "team.addAccountText": "You create the account for someone and pass them the e-mail and password. They can change the password in Settings.",
-  "team.added": "Person added to the team",
-  "team.copy": "Copy",
-  "team.copyFailed": "Could not copy. Select the link and copy it manually.",
-  "team.createLink": "Create link",
-  "team.deactivate": "Remove access",
-  "team.deactivateHint": "Removing access keeps the history – this person's tickets and comments stay.",
-  "team.deactivateText": "{name} will lose access to this farm. Ticket history is kept.",
-  "team.deactivateTitle": "Remove access?",
-  "team.former": "No access",
-  "team.inactive": "No access",
-  "team.invite": "Invite by link",
-  "team.inviteExpires": "valid until {date}",
-  "team.inviteLink": "Invitation link",
-  "team.inviteReady": "The link is ready. Send it by text or a messaging app.",
-  "team.inviteReadyHint": "The link works for 14 days and only once. The person sets their own password.",
-  "team.inviteText": "Create a link and send it to the new person. Opening it lets them create an account and join the farm.",
-  "team.linkCopied": "Link copied",
-  "team.manage": "Manage",
-  "team.members": "People",
-  "team.pendingInvites": "Pending invitations",
-  "team.reactivate": "Restore access",
-  "team.passwordSet": "New password set. Pass it on to this person.",
-  "team.resetPassword": "New temporary password",
-  "team.resetPasswordHint": "For when someone forgets their password. Signs them out on all devices.",
-  "team.revoke": "Revoke invitation",
-  "team.role": "Role",
-  "team.roleHint.admin": "Manages tickets, machines, contacts and the team.",
-  "team.roleHint.employee": "Does the work: changes status, adds photos, comments and time.",
-  "team.roleHint.owner": "Full access, including farm settings and roles.",
-  "team.rolesTitle": "Roles on the farm",
-  "team.setPassword": "Set",
-  "team.share": "Share",
-  "team.shareText": "Invitation to {org} on Sierra",
-  "team.tempPassword": "Temporary password",
-
   "settings.appearance": "Appearance",
   "settings.appearanceText": "The light theme is easier to read in sunlight.",
   "settings.categories": "Ticket categories",
@@ -352,5 +304,6 @@ export const en: Record<keyof typeof pl, string> = {
   ...files,
   ...notes,
   ...notifications,
+  ...team,
   ...worktime,
 };

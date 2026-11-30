@@ -1,15 +1,16 @@
 import { Copy, Link2, Share2, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { manageableRoles, type InvitationDto, type MemberDto, type Role } from "@sierra/shared";
-import { ContactIcons, MailLink, PhoneLink } from "../core/ContactActions";
-import { RoleBadge } from "../core/domain";
-import { Avatar, Badge, Button, Card, Field, IconButton, Input, Modal, PageHeader, Section, Select, useConfirm } from "../core/ui";
-import { useFmt } from "../core/format";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useInvitations, useOrgApi } from "../core/queries";
-import { useToast } from "../core/toast";
-import { useFormErrors, type FieldErrors } from "../core/validation";
+import { ContactIcons, MailLink, PhoneLink } from "../../core/ContactActions";
+import { RoleBadge } from "./RoleBadge";
+import { Avatar, Badge, Button, Card, Field, IconButton, Input, Modal, PageHeader, Section, Select, useConfirm } from "../../core/ui";
+import { useFmt } from "../../core/format";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useInvitations } from "./queries";
+import { useToast } from "../../core/toast";
+import { useFormErrors, type FieldErrors } from "../../core/validation";
 
 const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
 

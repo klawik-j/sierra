@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, LogOut, Monitor, Moon, Plus, Sun, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { locales, type CategoryDto, type Locale } from "@sierra/shared";
-import { RoleBadge } from "../core/domain";
+import { RoleBadge } from "../features/team";
 import { Button, Card, cx, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle, useConfirm } from "../core/ui";
 import { rootApi } from "../core/api";
 import { useLocale, useT } from "../core/i18n";

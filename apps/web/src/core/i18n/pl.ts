@@ -4,6 +4,7 @@ import { pl as notes } from "../../features/notes/pl";
 import { pl as assets } from "../../features/assets/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
+import { pl as team } from "../../features/team/pl";
 
 /**
  * Polish (source of truth for the key set).
@@ -70,15 +71,6 @@ export const pl = {
   "auth.registerText": "Zakładasz konto właściciela. Pracowników zaprosisz w następnym kroku.",
   "auth.registerTitle": "Nowe gospodarstwo",
 
-  "invite.invalidTitle": "Zaproszenie nieaktualne",
-  "invite.join": "Dołącz",
-  "invite.otherAccount": "Użyj innego konta",
-  "invite.role": "Twoja rola: {role}.",
-  "invite.signedInAs": "Zalogowano jako {name} ({email}).",
-  "invite.text": "Zaproszenie do zespołu „{org}”.",
-  "invite.textBy": "{who} zaprasza Cię do zespołu „{org}”.",
-  "invite.title": "Dołącz do: {org}",
-
   "nofarm.create": "Załóż gospodarstwo",
   "nofarm.text": "Twoje konto nie należy teraz do żadnego gospodarstwa. Poproś o link z zaproszeniem albo załóż własne.",
   "nofarm.title": "Brak gospodarstwa",
@@ -139,9 +131,6 @@ export const pl = {
   "priority.normal": "Normalny",
   "priority.high": "Wysoki",
   "priority.urgent": "Pilny",
-  "role.owner": "Właściciel",
-  "role.admin": "Administrator",
-  "role.employee": "Pracownik",
 
   "due.inWeek": "Za tydzień",
   "due.overdue": "{n} dzień po terminie|{n} dni po terminie|{n} dni po terminie",
@@ -275,43 +264,6 @@ export const pl = {
   "contact.sms": "SMS",
   "contact.website": "Strona",
 
-  "team.addAccount": "Załóż konto",
-  "team.addAccountText": "Zakładasz konto za kogoś i przekazujesz mu e-mail oraz hasło. Hasło zmieni sobie w Ustawieniach.",
-  "team.added": "Osoba dodana do zespołu",
-  "team.copy": "Kopiuj",
-  "team.copyFailed": "Nie udało się skopiować. Zaznacz link i skopiuj ręcznie.",
-  "team.createLink": "Utwórz link",
-  "team.deactivate": "Odbierz dostęp",
-  "team.deactivateHint": "Odebranie dostępu nie usuwa historii – zadania i komentarze tej osoby zostają.",
-  "team.deactivateText": "{name} straci dostęp do tego gospodarstwa. Historia zadań zostanie zachowana.",
-  "team.deactivateTitle": "Odebrać dostęp?",
-  "team.former": "Bez dostępu",
-  "team.inactive": "Bez dostępu",
-  "team.invite": "Zaproś linkiem",
-  "team.inviteExpires": "ważne do {date}",
-  "team.inviteLink": "Link z zaproszeniem",
-  "team.inviteReady": "Link gotowy. Wyślij go SMS-em lub komunikatorem.",
-  "team.inviteReadyHint": "Link działa 14 dni i tylko raz. Osoba sama ustawi swoje hasło.",
-  "team.inviteText": "Utwórz link i wyślij go nowej osobie. Po otwarciu założy konto i dołączy do gospodarstwa.",
-  "team.linkCopied": "Link skopiowany",
-  "team.manage": "Zarządzaj",
-  "team.members": "Osoby",
-  "team.pendingInvites": "Zaproszenia oczekujące",
-  "team.reactivate": "Przywróć dostęp",
-  "team.passwordSet": "Nowe hasło ustawione. Przekaż je tej osobie.",
-  "team.resetPassword": "Nowe hasło tymczasowe",
-  "team.resetPasswordHint": "Gdy ktoś zapomni hasła. Wyloguje tę osobę ze wszystkich urządzeń.",
-  "team.revoke": "Unieważnij zaproszenie",
-  "team.role": "Rola",
-  "team.roleHint.admin": "Zarządza zadaniami, maszynami, kontaktami i zespołem.",
-  "team.roleHint.employee": "Wykonuje zadania: zmienia status, dodaje zdjęcia, komentarze i czas pracy.",
-  "team.roleHint.owner": "Pełny dostęp, w tym ustawienia gospodarstwa i role.",
-  "team.rolesTitle": "Role w gospodarstwie",
-  "team.setPassword": "Ustaw",
-  "team.share": "Udostępnij",
-  "team.shareText": "Zaproszenie do gospodarstwa {org} w Sierra",
-  "team.tempPassword": "Hasło tymczasowe",
-
   "settings.appearance": "Wygląd",
   "settings.appearanceText": "Jasny motyw jest czytelniejszy w słońcu.",
   "settings.categories": "Kategorie zadań",
@@ -354,5 +306,6 @@ export const pl = {
   ...files,
   ...notes,
   ...notifications,
+  ...team,
   ...worktime,
 } as const;

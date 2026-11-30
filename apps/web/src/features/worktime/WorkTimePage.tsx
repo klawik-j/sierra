@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, Clock, Download, L
 import { useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { canEditWorkDay, type MemberDto, type WorkDayDto, type WorkTicketTimeDto, type WorkTimeDto } from "@sierra/shared";
-import { RoleBadge } from "../../core/domain";
+import { RoleBadge } from "../team";
 import { AbsenceBadge, absenceMeta } from "./badges";
 import { Avatar, Button, Card, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, Segmented } from "../../core/ui";
 import { AwayList, useAway } from "./AwayList";

@@ -1,5 +1,5 @@
-import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Crown, Equal, HardHat, Shield, type LucideIcon } from "lucide-react";
-import { isOpenStatus, type MemberDto, type Priority, type Role, type TicketStatus } from "@sierra/shared";
+import { AlertTriangle, Ban, CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Circle, CircleCheck, CircleDot, CirclePause, Equal, type LucideIcon } from "lucide-react";
+import { isOpenStatus, type MemberDto, type Priority, type TicketStatus } from "@sierra/shared";
 import { dueState, useFmt } from "./format";
 import { useT } from "./i18n";
 import { useOrg } from "./org";
@@ -100,22 +100,6 @@ export function CategoryTag({ categoryId }: { categoryId: string | null }) {
 // ---- Assets ----------------------------------------------------------------
 
 // ---- People ----------------------------------------------------------------
-
-const roleMeta: Record<Role, { icon: LucideIcon; tone: "primary" | "info" | "neutral" }> = {
-  owner: { icon: Crown, tone: "primary" },
-  admin: { icon: Shield, tone: "info" },
-  employee: { icon: HardHat, tone: "neutral" },
-};
-
-export function RoleBadge({ role }: { role: Role }) {
-  const t = useT();
-  const meta = roleMeta[role];
-  return (
-    <Badge tone={meta.tone} icon={<meta.icon size={12} aria-hidden />}>
-      {t(`role.${role}`)}
-    </Badge>
-  );
-}
 
 // ---- Activity --------------------------------------------------------------
 

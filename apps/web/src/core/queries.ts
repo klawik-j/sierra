@@ -23,7 +23,6 @@ export function useOrgQuery<P extends GetPath>(path: P, args: RouteArgs<GetRoute
 
 export const useTickets = () => useOrgQuery("/tickets", []);
 export const useTicket = (id: string | undefined) => useOrgQuery("/tickets/:id", [{ id: id ?? "" }], { enabled: !!id, retry: false });
-export const useInvitations = (enabled: boolean) => useOrgQuery("/invitations", [], { enabled });
 
 /** The current farm's endpoints as typed calls, plus file upload and file URLs. */
 export function useOrgApi() {

@@ -38,7 +38,7 @@ import { loadTicket, touchTicket, type LoadedTicket, type TicketRow } from "../l
 import { assertAssetIds } from "../features/assets/index.js";
 import { assertContactIds } from "../features/contacts/index.js";
 import { fileDto, type FileOwner, registerFileOwner } from "../features/files/index.js";
-import { activeMemberIds } from "./orgs.js";
+import { activeMemberIds } from "../features/team/index.js";
 import { orgRoute } from "../core/route.js";
 
 function groupBy<T extends { ticketId: string }>(items: T[]) {

@@ -10,7 +10,7 @@ Who belongs to a farm, what each role may do, and how people join. Roles are per
 | Shared | `packages/shared/src/enums.ts` | `roles` |
 | Shared | `packages/shared/src/schemas.ts` | `memberCreateInput`, `memberUpdateInput`, `memberPasswordInput`, `invitationInput`, `acceptInviteInput` |
 | API | `apps/api/src/routes/orgs.ts` | Members, invitations, `listMembers()`, `activeMemberIds()` |
-| Web | `apps/web/src/pages/TeamPage.tsx` | Member list, invite, add member, manage member |
+| Web | `apps/web/src/features/team/TeamPage.tsx` | Member list, invite, add member, manage member |
 | Web | `apps/web/src/pages/AuthPages.tsx` | `InvitePage` at `/invite/:token` |
 | Web | `apps/web/src/core/domain.tsx` | `RoleBadge` |
 

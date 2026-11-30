@@ -11,14 +11,14 @@ import { useLocale, useT } from "./core/i18n";
 import { OrgProvider, useMe } from "./core/org";
 import { errorText } from "./core/queries";
 import { AssetPage, AssetsPage } from "./features/assets";
-import { InvitePage, LoginPage, RegisterPage } from "./pages/AuthPages";
+import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import { InvitePage, TeamPage } from "./features/team";
 import { ContactsPage } from "./features/contacts";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MorePage } from "./app/MorePage";
 import { NotesPage } from "./features/notes";
 import { NotificationsPage } from "./features/notifications";
 import { logout, SettingsPage } from "./pages/SettingsPage";
-import { TeamPage } from "./pages/TeamPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { WorkTimePage } from "./features/worktime";
 
