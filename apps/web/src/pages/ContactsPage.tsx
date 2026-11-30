@@ -1,12 +1,12 @@
 import { Contact, Pencil, Plus, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { contactCategories, type ContactCategory, type ContactDto } from "@sierra/shared";
-import { ContactButtons, MailLink, MapLink, PhoneLink } from "../components/ContactActions";
-import { Avatar, Badge, Button, Chip, EmptyState, IconButton, Input, PageHeader, PageLoader } from "../components/ui";
-import { useForms } from "../features/forms";
-import { useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAssets, useContacts } from "../lib/queries";
+import { ContactButtons, MailLink, MapLink, PhoneLink } from "../core/ContactActions";
+import { Avatar, Badge, Button, Chip, EmptyState, IconButton, Input, PageHeader, PageLoader } from "../core/ui";
+import { useForms } from "../core/forms";
+import { useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAssets, useContacts } from "../core/queries";
 
 export function ContactsPage() {
   const t = useT();

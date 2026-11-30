@@ -14,7 +14,7 @@ The farm's registry of things tickets relate to. Both are **assets** of one tabl
 | Web | `apps/web/src/pages/AssetPage.tsx` | `/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, readings, contacts |
 | Web | `apps/web/src/features/AssetForm.tsx` | Create and edit dialog |
 | Web | `apps/web/src/components/assetIcons.ts` | Custom icon per asset type, `MachinesIcon`, `BuildingsIcon` |
-| Web | `apps/web/src/components/domain.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
+| Web | `apps/web/src/core/domain.tsx` | `assetIcon()`, `AssetStatusBadge`, `assetDeadlines()` |
 | Docs | `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
 
 ## Data

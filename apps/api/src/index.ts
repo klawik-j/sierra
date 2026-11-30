@@ -1,6 +1,6 @@
 import { buildApp } from "./app.js";
 import { dbKind, migrate } from "./db/client.js";
-import { storageDriver } from "./lib/storage.js";
+import { storageDriver } from "./core/storage.js";
 
 await migrate();
 const app = await buildApp();

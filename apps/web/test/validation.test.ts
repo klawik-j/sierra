@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { ValidationIssue } from "@sierra/shared";
-import { ApiError } from "../src/lib/api";
-import { describeIssues, issuesOf, issueText, toFieldErrors } from "../src/lib/validation";
+import { ApiError } from "../src/core/api";
+import { describeIssues, issuesOf, issueText, toFieldErrors } from "../src/core/validation";
 import { fakeT } from "./helpers";
 
 describe("issueText", () => {

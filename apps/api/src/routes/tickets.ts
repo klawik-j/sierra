@@ -33,16 +33,15 @@ import {
   timeLogs,
   users,
 } from "../db/schema.js";
-import { logActivity, notify } from "../lib/activity.js";
-import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../lib/context.js";
-import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { logActivity, notify } from "../core/activity.js";
+import { actorOf, allowed, pickPresent, requireCap, type OrgContext } from "../core/context.js";
+import { badRequest, forbidden, notFound } from "../core/errors.js";
 import { loadTicket, touchTicket, type TicketRow } from "../lib/tickets.js";
 import { assertAssetIds } from "./assets.js";
 import { assertContactIds } from "./contacts.js";
 import { fileDto } from "./files.js";
 import { activeMemberIds } from "./orgs.js";
-import { orgRoute } from "../lib/route.js";
-
+import { orgRoute } from "../core/route.js";
 
 function groupBy<T extends { ticketId: string }>(items: T[]) {
   const map = new Map<string, T[]>();

@@ -20,7 +20,7 @@ Photos and documents on a ticket: [../platform/files-and-photos.md](../platform/
 | Web | `apps/web/src/features/TicketForm.tsx` | Create and edit dialog |
 | Web | `apps/web/src/features/TicketRow.tsx` | `TicketRow`, `TicketList`, `TicketCounters`, `smartSort()` |
 | Web | `apps/web/src/features/forms.tsx` | `useTicketDrawer()`, `TicketLink` |
-| Web | `apps/web/src/components/domain.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
+| Web | `apps/web/src/core/domain.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
 | Web | `apps/web/src/pages/SettingsPage.tsx` | `Categories` panel |
 
 ## Data

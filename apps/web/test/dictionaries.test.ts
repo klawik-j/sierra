@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
 import { absenceKinds, assetStatuses, assetTypes, contactCategories, fileTags, meterKinds, notificationTypes, priorities, roles, ticketStatuses } from "@sierra/shared";
-import { en } from "../src/i18n/en";
-import { pl } from "../src/i18n/pl";
+import { en } from "../src/core/i18n/en";
+import { pl } from "../src/core/i18n/pl";
 
 const dictionaries: Record<string, Record<string, string>> = { pl, en };
 const keys = Object.keys(pl);

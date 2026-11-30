@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { defaultOrgSettings, type Locale, type Role } from "@sierra/shared";
 import type { DB, Tx } from "../db/client.js";
 import { categories, memberships, organizations, users } from "../db/schema.js";
-import { hashPassword } from "./auth.js";
+import { hashPassword } from "../core/session.js";
 
 const DEFAULT_CATEGORIES: Record<Locale, [string, string][]> = {
   pl: [

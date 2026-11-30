@@ -2,17 +2,17 @@ import { ArrowLeft, ChevronDown, ClipboardList, FileText, Gauge, Link2, Pencil, 
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { assetStatuses, isOpenStatus, meterKinds, type AssetDetailDto, type AssetStatus, type MeterKind } from "@sierra/shared";
-import { ContactButtons, MapLink } from "../components/ContactActions";
-import { assetDeadlines, assetIcon, AssetStatusBadge, DueBadge } from "../components/domain";
+import { ContactButtons, MapLink } from "../core/ContactActions";
+import { assetDeadlines, assetIcon, AssetStatusBadge, DueBadge } from "../core/domain";
 import { AddFileButton, DocumentList, Gallery } from "../components/Photos";
-import { useContactItems } from "../components/Pickers";
-import { Button, Card, cx, EmptyState, Field, IconButton, Input, Modal, PageLoader, Section, Select, useConfirm } from "../components/ui";
-import { useForms } from "../features/forms";
+import { useContactItems } from "../core/Pickers";
+import { Button, Card, cx, EmptyState, Field, IconButton, Input, Modal, PageLoader, Section, Select, useConfirm } from "../core/ui";
+import { useForms } from "../core/forms";
 import { smartSort, TicketList } from "../features/TicketRow";
-import { todayStr, useFmt } from "../lib/format";
-import { label, useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAct, useAsset, useContacts, useNotes, useOrgApi, useTickets } from "../lib/queries";
+import { todayStr, useFmt } from "../core/format";
+import { label, useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAct, useAsset, useContacts, useNotes, useOrgApi, useTickets } from "../core/queries";
 
 export function AssetPage() {
   const t = useT();

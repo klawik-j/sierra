@@ -1,12 +1,12 @@
 import { AtSign, Bell, CalendarOff, CheckCheck, CircleDot, MessageSquare, UserPlus, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router";
 import type { NotificationDto, NotificationType } from "@sierra/shared";
-import { Button, cx, EmptyState, PageHeader, PageLoader } from "../components/ui";
+import { Button, cx, EmptyState, PageHeader, PageLoader } from "../core/ui";
 import { useTicketDrawer } from "../features/forms";
-import { useFmt } from "../lib/format";
-import { label, useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAct, useNotifications, useOrgApi } from "../lib/queries";
+import { useFmt } from "../core/format";
+import { label, useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAct, useNotifications, useOrgApi } from "../core/queries";
 
 const icons: Record<NotificationType, LucideIcon> = { assigned: UserPlus, comment: MessageSquare, mention: AtSign, status: CircleDot, absence: CalendarOff };
 

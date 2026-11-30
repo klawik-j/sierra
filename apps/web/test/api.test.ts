@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import { api, ApiError, client, fileUrl, orgClient, rootApi } from "../src/lib/api";
+import { api, ApiError, client, fileUrl, orgClient, rootApi } from "../src/core/api";
 
 type FetchArgs = Parameters<typeof fetch>;
 

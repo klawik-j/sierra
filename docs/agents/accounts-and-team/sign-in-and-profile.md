@@ -7,14 +7,14 @@ Accounts are global: one user (e-mail and password) can belong to several farms.
 | Layer | File | Holds |
 |---|---|---|
 | API | `apps/api/src/routes/auth.ts` | Register, login, logout, `/api/me`, own password, `POST /api/orgs` |
-| API | `apps/api/src/lib/auth.ts` | Password hashing, session cookie, `userFromRequest()` |
+| API | `apps/api/src/core/session.ts` | Password hashing, session cookie, `userFromRequest()` |
 | API | `apps/api/src/lib/orgs.ts` | `createUser()`, `createOrganization()` |
 | API | `apps/api/src/app.ts` | The hook that requires a session and the CSRF header |
 | Shared | `packages/shared/src/schemas.ts` | `registerInput`, `loginInput`, `profileInput`, `passwordInput` |
 | Web | `apps/web/src/pages/AuthPages.tsx` | `LoginPage`, `RegisterPage`, `InvitePage` |
 | Web | `apps/web/src/App.tsx` | `Authed`: redirect to `/login`, loading and error screens |
 | Web | `apps/web/src/pages/SettingsPage.tsx` | Profile, appearance and password panels, `logout()` |
-| Web | `apps/web/src/lib/org.tsx` | `useMe()` |
+| Web | `apps/web/src/core/org.tsx` | `useMe()` |
 
 ## Data
 

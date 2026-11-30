@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { buildApp } from "../app.js";
-import { injectClient } from "../lib/inject-client.js";
+import { injectClient } from "../core/inject-client.js";
 import { createOrganization, createUser } from "../lib/orgs.js";
 import { db, dbKind, migrate } from "./client.js";
 import { memberships, organizations, users } from "./schema.js";

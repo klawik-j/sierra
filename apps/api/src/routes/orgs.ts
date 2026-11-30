@@ -17,11 +17,11 @@ import {
 } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { categories, invitations, memberships, notifications, organizations, sessions, tickets, users } from "../db/schema.js";
-import { createSession, hashPassword, token, userFromRequest } from "../lib/auth.js";
-import { pickPresent, requireCap } from "../lib/context.js";
-import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
+import { createSession, hashPassword, token, userFromRequest } from "../core/session.js";
+import { pickPresent, requireCap } from "../core/context.js";
+import { badRequest, forbidden, HttpError, notFound } from "../core/errors.js";
 import { createUser } from "../lib/orgs.js";
-import { orgRoute, rootRoute } from "../lib/route.js";
+import { orgRoute, rootRoute } from "../core/route.js";
 
 const INVITE_DAYS = 14;
 

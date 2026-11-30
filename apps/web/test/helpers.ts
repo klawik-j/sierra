@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import type { Locale } from "@sierra/shared";
-import { useFmt } from "../src/lib/format";
-import { LocaleProvider, useLocale, type TFn } from "../src/lib/i18n";
+import { useFmt } from "../src/core/format";
+import { LocaleProvider, useLocale, type TFn } from "../src/core/i18n";
 
 /** Language-independent `t`: the key, followed by its variables when there are any — `invalid.min{"n":8}`. */
 export const fakeT: TFn = (key, vars) => (vars ? `${key}${JSON.stringify(vars)}` : key);

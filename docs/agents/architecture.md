@@ -31,22 +31,22 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 
 | Helper | File | Use |
 |---|---|---|
-| `requireCap(req, cap)`, `allowed(req, cap)` | `lib/context.ts` | Throw 403 or test a capability |
-| `actorOf(req)` | `lib/context.ts` | `Actor` for the shared ticket and work-day helpers |
-| `pickPresent(parsed, raw)` | `lib/context.ts` | PATCH: keep only the keys the client sent |
-| `HttpError`, `notFound()`, `forbidden()`, `badRequest(code)` | `lib/errors.ts` | Errors with a stable code |
+| `requireCap(req, cap)`, `allowed(req, cap)` | `core/context.ts` | Throw 403 or test a capability |
+| `actorOf(req)` | `core/context.ts` | `Actor` for the shared ticket and work-day helpers |
+| `pickPresent(parsed, raw)` | `core/context.ts` | PATCH: keep only the keys the client sent |
+| `HttpError`, `notFound()`, `forbidden()`, `badRequest(code)` | `core/errors.ts` | Errors with a stable code |
 | `loadTicket(req, id)`, `touchTicket()` | `lib/tickets.ts` | Load a ticket the caller may see (else 404); bump `updatedAt` |
 | `findAsset()`, `assertAssetIds()` | `routes/assets.ts` | Verify assets belong to the farm |
 | `assertContactIds()` | `routes/contacts.ts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `routes/orgs.ts` | Members of the farm |
-| `logActivity()`, `notify()` | `lib/activity.ts` | History entries and in-app notifications |
-| `storage` | `lib/storage.ts` | File storage (local disk or S3) |
-| `injectClient(app)` | `lib/inject-client.ts` | In-process HTTP client with a cookie jar, used by tests and the seed |
+| `logActivity()`, `notify()` | `core/activity.ts` | History entries and in-app notifications |
+| `storage` | `core/storage.ts` | File storage (local disk or S3) |
+| `injectClient(app)` | `core/inject-client.ts` | In-process HTTP client with a cookie jar, used by tests and the seed |
 
 ### Route conventions
 
 - One file per area in `routes/`, exporting `async function xRoutes(app)`, registered in `app.ts`.
-- An endpoint is registered from its key in the contract: `orgRoute(app, "POST /tickets/:id/comments", async (req) => ...)` for `/api/o/:orgId/...`, `rootRoute(app, "POST /api/auth/login", ...)` for the rest (`lib/route.ts`). The key gives the handler its typed `req.params` and `req.query`, and the handler must return what the contract's `res` says. Route options such as a rate limit go between the key and the handler. Only the file download (`GET /files/:id/:variant`, binary) is registered with `app.get` directly.
+- An endpoint is registered from its key in the contract: `orgRoute(app, "POST /tickets/:id/comments", async (req) => ...)` for `/api/o/:orgId/...`, `rootRoute(app, "POST /api/auth/login", ...)` for the rest (`core/route.ts`). The key gives the handler its typed `req.params` and `req.query`, and the handler must return what the contract's `res` says. Route options such as a rate limit go between the key and the handler. Only the file download (`GET /files/:id/:variant`, binary) is registered with `app.get` directly.
 - `req.body` is `unknown` until it is parsed; `req.query` values are optional strings whatever the contract promises, so validate them.
 - Parse the body with the shared schema: `ticketInput.parse(req.body)`. A `ZodError` becomes 400 `validation` with an `issues` array naming each rejected field.
 - PATCH uses `pickPresent(schema.partial().parse(req.body), req.body)`. The schemas turn a missing optional field into `null` or a default, so without `pickPresent` a partial update would wipe fields the client never sent.
@@ -85,11 +85,11 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 
 ### Data flow
 
-- `lib/org.tsx`: `useOrg()` gives the current farm: `orgId`, `org`, `role`, `user`, `members`, `activeMembers`, `categories`, `can(capability)`, `actor`, `member(id)`, `category(id)`, `switchOrg()`. It is loaded once from `GET /bootstrap`.
-- `lib/queries.ts`: `useOrgQuery(path, args)` reads a GET endpoint of the contract, such as `useOrgQuery("/tickets/:id", [{ id }])`, under the query key `["org", orgId, path, ...args]`. Named hooks (`useTickets`, `useAssets`, `useWorkTime`, ...) wrap it.
+- `core/org.tsx`: `useOrg()` gives the current farm: `orgId`, `org`, `role`, `user`, `members`, `activeMembers`, `categories`, `can(capability)`, `actor`, `member(id)`, `category(id)`, `switchOrg()`. It is loaded once from `GET /bootstrap`.
+- `core/queries.ts`: `useOrgQuery(path, args)` reads a GET endpoint of the contract, such as `useOrgQuery("/tickets/:id", [{ id }])`, under the query key `["org", orgId, path, ...args]`. Named hooks (`useTickets`, `useAssets`, `useWorkTime`, ...) wrap it.
 - `useOrgApi()` gives `get`, `post`, `patch`, `put`, `del`, `upload` and `fileUrl` bound to the current farm. A call names the path as the contract writes it, then the path parameters, then the body (or the query, for GET and DELETE): `orgApi.post("/tickets/:id/comments", { id }, { body: text })`, `orgApi.del("/absences", { userId, from, to })`. Endpoints outside a farm go through `rootApi` the same way. The compiler rejects a path, parameter or field the contract does not have.
 - `useAct()` wraps a mutation: `await act(() => orgApi.post(...), okMessage?, form?)`. It invalidates every query of the farm, shows a toast on failure (and on success when a message is given), marks rejected form fields, and resolves to `undefined` on failure. Use it for every write instead of hand-written cache updates.
-- `lib/api.ts`: `api()` is the transport under those clients: it adds the CSRF header and throws `ApiError(status, code, message, issues)`. Do not call it with a hand-written path.
+- `core/api.ts`: `api()` is the transport under those clients: it adds the CSRF header and throws `ApiError(status, code, message, issues)`. Do not call it with a hand-written path.
 
 Screens that open dialogs, the ticket drawer, forms, translation and styling are described in [platform/web-app-shell.md](platform/web-app-shell.md).
 
@@ -99,8 +99,8 @@ Screens that open dialogs, the ticket drawer, forms, translation and styling are
 2. `apps/api/src/db/schema.ts`: table with `orgId()`, then `npm run db:generate`.
 3. `apps/api/src/routes/<area>.ts`: handlers registered with `orgRoute` that check the capability, validate references against the farm and filter on `req.org.id`. Register the plugin in `app.ts`.
 4. `apps/api/test/`: the happy path, a permission failure and a cross-farm attempt, in the file of that area or a new one.
-5. `apps/web/src/lib/queries.ts`: a query hook.
-6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `components/Layout.tsx` (and `pages/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/forms.tsx`.
-7. Texts in `i18n/pl.ts` and `i18n/en.ts`.
+5. `apps/web/src/core/queries.ts`: a query hook.
+6. Page in `pages/` plus a route in `App.tsx` and navigation entries in `app/Layout.tsx` (and `app/MorePage.tsx` for phones). Create and edit dialogs go in `features/` and are opened through `features/forms.tsx`.
+7. Texts in `core/i18n/pl.ts` and `core/i18n/en.ts`.
 8. `e2e/`: a browser test of the new screen's main path, on both layouts.
 9. A context file in `docs/agents/` and a row in `AGENTS.md`.

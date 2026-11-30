@@ -11,7 +11,7 @@ Quick free-form notes, usually dictated on a phone. A note is private to its aut
 | API | `apps/api/src/routes/notes.ts` | All endpoints; `visibleTo()`, `findOwnNote()`, `assertLinks()` |
 | Web | `apps/web/src/pages/NotesPage.tsx` | `/notes`: `QuickNote` capture box, filter (all, mine, shared), cards |
 | Web | `apps/web/src/features/NoteForm.tsx` | Create and edit dialog, photos, "turn into a ticket" |
-| Web | `apps/web/src/components/ui.tsx` | `DictateButton`, `appendText()` |
+| Web | `apps/web/src/core/ui.tsx` | `DictateButton`, `appendText()` |
 | Web | `apps/web/src/pages/AssetPage.tsx` | Notes linked to a machine or building |
 
 ## Data

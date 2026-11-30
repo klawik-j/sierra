@@ -1,38 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { z } from "zod";
-import {
-  absenceInput,
-  acceptInviteInput,
-  assetContactInput,
-  assetDetailsInput,
-  assetInput,
-  categoryInput,
-  checklistItemInput,
-  checklistItemUpdate,
-  commentInput,
-  contactInput,
-  fileUpdateInput,
-  invitationInput,
-  isCalendarDay,
-  loginInput,
-  memberCreateInput,
-  memberPasswordInput,
-  memberUpdateInput,
-  meterReadingInput,
-  noteInput,
-  orgCreateInput,
-  orgInput,
-  orgSettingsInput,
-  passwordInput,
-  profileInput,
-  registerInput,
-  ticketCreateInput,
-  ticketInput,
-  timeLogInput,
-  workDayInput,
-} from "../src/schemas";
-import { assetKinds, assetStatuses, contactCategories, fileTags, locales, meterKinds, priorities, roles, ticketStatuses } from "../src/enums";
+import { isCalendarDay } from "../src/core/schemas";
+import { fileUpdateInput } from "../src/features/files/schemas";
+import { contactInput } from "../src/features/contacts/schemas";
+import { noteInput } from "../src/features/notes/schemas";
+import { absenceInput, workDayInput } from "../src/features/worktime/schemas";
+import { assetContactInput, assetDetailsInput, assetInput, meterReadingInput } from "../src/features/assets/schemas";
+import { categoryInput, checklistItemInput, checklistItemUpdate, commentInput, ticketCreateInput, ticketInput, timeLogInput } from "../src/features/tickets/schemas";
+import { acceptInviteInput, invitationInput, memberCreateInput, memberPasswordInput, memberUpdateInput } from "../src/features/team/schemas";
+import { orgCreateInput, orgInput, orgSettingsInput } from "../src/features/farms/schemas";
+import { loginInput, passwordInput, profileInput, registerInput } from "../src/features/auth/schemas";
+import { locales, roles } from "../src/core/enums";
+import { contactCategories } from "../src/features/contacts/enums";
+import { fileTags } from "../src/features/files/enums";
+import { assetKinds, assetStatuses, meterKinds } from "../src/features/assets/enums";
+import { priorities, ticketStatuses } from "../src/features/tickets/enums";
 
 /** Parses and returns the normalised value; fails the test when the input is rejected. */
 function parsed<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {

@@ -3,14 +3,15 @@ import { AlertTriangle, ClipboardList, Columns3, List, Plus, Search, SlidersHori
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { canWorkOnTicket, isOpenStatus, priorities, type AssetDto, type TicketDto, type TicketStatus } from "@sierra/shared";
-import { AvatarStack, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../components/domain";
-import { Button, Chip, cx, EmptyState, Input, Modal, PageHeader, PageLoader, Segmented, Select } from "../components/ui";
-import { TicketLink, useForms } from "../features/forms";
+import { AvatarStack, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
+import { Button, Chip, cx, EmptyState, Input, Modal, PageHeader, PageLoader, Segmented, Select } from "../core/ui";
+import { TicketLink } from "../features/forms";
+import { useForms } from "../core/forms";
 import { smartSort, TicketCounters, TicketList } from "../features/TicketRow";
-import { dueState } from "../lib/format";
-import { useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAct, useAssets, useOrgApi, useTickets } from "../lib/queries";
+import { dueState } from "../core/format";
+import { useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAct, useAssets, useOrgApi, useTickets } from "../core/queries";
 
 type Scope = "open" | "mine" | "all";
 type View = "list" | "board";

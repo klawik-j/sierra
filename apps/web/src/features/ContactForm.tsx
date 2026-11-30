@@ -1,10 +1,10 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { contactCategories, type ContactCategory, type ContactDto } from "@sierra/shared";
-import { appendText, Button, DictateButton, Field, Input, Modal, Select, Textarea, useConfirm } from "../components/ui";
-import { useT } from "../lib/i18n";
-import { useAct, useOrgApi } from "../lib/queries";
-import { useFormErrors } from "../lib/validation";
+import { appendText, Button, DictateButton, Field, Input, Modal, Select, Textarea, useConfirm } from "../core/ui";
+import { useT } from "../core/i18n";
+import { useAct, useOrgApi } from "../core/queries";
+import { useFormErrors } from "../core/validation";
 
 export function ContactForm({ contact, onClose }: { contact?: ContactDto; onClose: () => void }) {
   const t = useT();

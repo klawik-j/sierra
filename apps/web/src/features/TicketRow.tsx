@@ -1,8 +1,8 @@
 import { Camera, ListChecks, MessageSquare } from "lucide-react";
 import type { AssetDto, TicketDto } from "@sierra/shared";
-import { AvatarStack, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../components/domain";
-import { cx } from "../components/ui";
-import { useT } from "../lib/i18n";
+import { AvatarStack, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
+import { cx } from "../core/ui";
+import { useT } from "../core/i18n";
 import { TicketLink } from "./forms";
 
 const priorityRank = { urgent: 0, high: 1, normal: 2, low: 3 } as const;

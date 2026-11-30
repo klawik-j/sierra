@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { assetStatuses, assetTypes, type AssetDto, type AssetKind, type AssetStatus } from "@sierra/shared";
-import { appendText, Button, DictateButton, Field, Input, Modal, Select, Textarea } from "../components/ui";
-import { useT } from "../lib/i18n";
-import { useAct, useOrgApi } from "../lib/queries";
-import { useFormErrors, type FieldErrors } from "../lib/validation";
+import { appendText, Button, DictateButton, Field, Input, Modal, Select, Textarea } from "../core/ui";
+import { useT } from "../core/i18n";
+import { useAct, useOrgApi } from "../core/queries";
+import { useFormErrors, type FieldErrors } from "../core/validation";
 
 const TOP_LEVEL = ["name", "type", "status", "notes"];
 /** Form key -> field path as the API reports it. */

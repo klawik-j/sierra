@@ -16,8 +16,8 @@ A day is one of three kinds: `work` (hours), `vacation` or `sick`. All three liv
 | Web | `apps/web/src/pages/WorkTimePage.tsx` | `/worktime`: own month (`PersonMonth`), team by day, week or month (`Team`, `Grid`), CSV export |
 | Web | `apps/web/src/features/WorkDayForm.tsx` | The dialog for one day: hours, or leave |
 | Web | `apps/web/src/pages/DashboardPage.tsx` | `HoursCard`: today's hours |
-| Web | `apps/web/src/lib/format.ts` | `parseHours()`, `todayStr()`, `dayStr()`, `useFmt().hours()` |
-| Web | `apps/web/src/lib/queries.ts` | `useWorkTime(from, to, userId?)` |
+| Web | `apps/web/src/core/format.ts` | `parseHours()`, `todayStr()`, `dayStr()`, `useFmt().hours()` |
+| Web | `apps/web/src/core/queries.ts` | `useWorkTime(from, to, userId?)` |
 
 ## Data
 

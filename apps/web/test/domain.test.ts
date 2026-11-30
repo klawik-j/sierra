@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 import type { ActivityDto, AssetDto } from "@sierra/shared";
-import { activityText, assetDeadlines } from "../src/components/domain";
-import { en as enDict } from "../src/i18n/en";
-import { pl as plDict } from "../src/i18n/pl";
-import type { TFn } from "../src/lib/i18n";
+import { activityText, assetDeadlines } from "../src/core/domain";
+import { en as enDict } from "../src/core/i18n/en";
+import { pl as plDict } from "../src/core/i18n/pl";
+import type { TFn } from "../src/core/i18n";
 import { localeOf } from "./helpers";
 
 afterEach(() => mock.timers.reset());

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { mock } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { injectClient } from "../src/lib/inject-client.js";
+import { injectClient } from "../src/core/inject-client.js";
 
 export { injectClient };
 export type Client = ReturnType<typeof injectClient>;

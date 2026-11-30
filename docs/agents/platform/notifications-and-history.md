@@ -1,21 +1,21 @@
 # Notifications and change history
 
-Two cross-cutting records written by other features: **notifications** tell a person that something concerns them; **activity** is the audit trail of what happened to a ticket or an asset. Both are written through two helpers in `apps/api/src/lib/activity.ts`.
+Two cross-cutting records written by other features: **notifications** tell a person that something concerns them; **activity** is the audit trail of what happened to a ticket or an asset. Both are written through two helpers in `apps/api/src/core/activity.ts`.
 
 ## Code
 
 | Layer | File | Holds |
 |---|---|---|
-| API | `apps/api/src/lib/activity.ts` | `notify()`, `logActivity()` |
+| API | `apps/api/src/core/activity.ts` | `notify()`, `logActivity()` |
 | API | `apps/api/src/routes/orgs.ts` | `GET /notifications`, `POST /notifications/read` |
 | API | `apps/api/src/routes/tickets.ts` | `GET /activity`; most callers of both helpers |
 | Shared | `packages/shared/src/enums.ts` | `notificationTypes` |
 | Shared | `packages/shared/src/types.ts` | `NotificationDto`, `ActivityDto` |
 | Web | `apps/web/src/pages/NotificationsPage.tsx` | `/notifications`: icon, text and target per type |
-| Web | `apps/web/src/components/Layout.tsx`, `apps/web/src/pages/MorePage.tsx` | Unread badge |
-| Web | `apps/web/src/components/domain.tsx` | `activityText()`: one sentence per history entry |
+| Web | `apps/web/src/app/Layout.tsx`, `apps/web/src/app/MorePage.tsx` | Unread badge |
+| Web | `apps/web/src/core/domain.tsx` | `activityText()`: one sentence per history entry |
 | Web | `apps/web/src/features/TicketDrawer.tsx`, `apps/web/src/pages/DashboardPage.tsx` | Where history is shown |
-| Web | `apps/web/src/lib/queries.ts` | `useNotifications()`, `useActivity(limit)` |
+| Web | `apps/web/src/core/queries.ts` | `useNotifications()`, `useActivity(limit)` |
 
 ## Notifications
 

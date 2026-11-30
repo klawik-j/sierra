@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { appendText, buttonClass, cx, iconButtonClass } from "../src/components/ui";
+import { appendText, buttonClass, cx, iconButtonClass } from "../src/core/ui";
 
 const classes = (value: string) => value.split(" ");
 

@@ -2,14 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, LogOut, Monitor, Moon, Plus, Sun, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { locales, type CategoryDto, type Locale } from "@sierra/shared";
-import { RoleBadge } from "../components/domain";
-import { Button, Card, cx, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle, useConfirm } from "../components/ui";
-import { rootApi } from "../lib/api";
-import { useLocale, useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { errorText, useAct, useOrgApi } from "../lib/queries";
-import { useTheme, type ThemePref } from "../lib/theme";
-import { useToast } from "../lib/toast";
+import { RoleBadge } from "../core/domain";
+import { Button, Card, cx, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle, useConfirm } from "../core/ui";
+import { rootApi } from "../core/api";
+import { useLocale, useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { errorText, useAct, useOrgApi } from "../core/queries";
+import { useTheme, type ThemePref } from "../core/theme";
+import { useToast } from "../core/toast";
 
 function Panel({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (

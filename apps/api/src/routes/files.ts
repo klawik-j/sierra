@@ -5,13 +5,13 @@ import sharp from "sharp";
 import { canWorkOnTicket, fileOwnerTypes, fileTags, fileUpdateInput, type FileDto, type FileOwnerType, type FileTag } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { assets, files, notes } from "../db/schema.js";
-import { logActivity } from "../lib/activity.js";
-import { actorOf, allowed, pickPresent } from "../lib/context.js";
-import { badRequest, forbidden, HttpError, notFound } from "../lib/errors.js";
-import { storage } from "../lib/storage.js";
+import { logActivity } from "../core/activity.js";
+import { actorOf, allowed, pickPresent } from "../core/context.js";
+import { badRequest, forbidden, HttpError, notFound } from "../core/errors.js";
+import { storage } from "../core/storage.js";
 import { loadTicket, touchTicket } from "../lib/tickets.js";
 import { findAsset } from "./assets.js";
-import { orgRoute } from "../lib/route.js";
+import { orgRoute } from "../core/route.js";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 // No SVG/HTML: uploads are served from the app's origin.

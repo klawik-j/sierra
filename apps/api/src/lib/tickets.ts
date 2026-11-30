@@ -3,8 +3,8 @@ import type { FastifyRequest } from "fastify";
 import { canViewTicket, type TicketAccessInfo } from "@sierra/shared";
 import { db, type DB, type Tx } from "../db/client.js";
 import { ticketAssignees, tickets } from "../db/schema.js";
-import { actorOf } from "./context.js";
-import { notFound } from "./errors.js";
+import { actorOf } from "../core/context.js";
+import { notFound } from "../core/errors.js";
 
 export type TicketRow = typeof tickets.$inferSelect;
 

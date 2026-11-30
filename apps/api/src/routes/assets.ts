@@ -15,11 +15,11 @@ import {
 } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { assetContacts, assets, contacts, files, meterReadings } from "../db/schema.js";
-import { logActivity } from "../lib/activity.js";
-import { allowed, pickPresent, requireCap } from "../lib/context.js";
-import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { logActivity } from "../core/activity.js";
+import { allowed, pickPresent, requireCap } from "../core/context.js";
+import { badRequest, forbidden, notFound } from "../core/errors.js";
 import { fileDto } from "./files.js";
-import { orgRoute } from "../lib/route.js";
+import { orgRoute } from "../core/route.js";
 
 type AssetRow = typeof assets.$inferSelect;
 

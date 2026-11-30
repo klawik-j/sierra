@@ -4,7 +4,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { assetKinds, assetTypes } from "@sierra/shared";
 import { buildingIconNodes, buildingIcons, BuildingsIcon, machineIconNodes, machineIcons, MachinesIcon } from "../src/components/assetIcons";
-import { assetIcon } from "../src/components/domain";
+import { assetIcon } from "../src/core/domain";
 
 type IconNode = (typeof machineIconNodes)["tractor"][number];
 type Point = [x: number, y: number];

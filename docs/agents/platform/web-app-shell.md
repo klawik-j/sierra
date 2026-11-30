@@ -8,17 +8,17 @@ What every screen is built from: navigation, dialogs, the ticket drawer, the UI 
 |---|---|
 | `apps/web/src/main.tsx` | Providers: query client, locale, toast, confirm, router |
 | `apps/web/src/App.tsx` | Route table, `Authed` gate, loading and error screens |
-| `apps/web/src/components/Layout.tsx` | Desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search |
-| `apps/web/src/pages/MorePage.tsx` | Phone-only hub for sections that do not fit the bottom bar |
+| `apps/web/src/app/Layout.tsx` | Desktop sidebar, phone header and bottom bar, quick-add button; mounts the ticket drawer and search |
+| `apps/web/src/app/MorePage.tsx` | Phone-only hub for sections that do not fit the bottom bar |
 | `apps/web/src/features/forms.tsx` | `FormsProvider`, `useForms()`, quick-add menu, `useTicketDrawer()`, `TicketLink` |
-| `apps/web/src/components/ui.tsx` | UI kit, `cx()`, `Modal`, `useConfirm()`, `DictateButton` |
-| `apps/web/src/components/domain.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
-| `apps/web/src/components/Pickers.tsx` | `PickerModal`, `MultiPick`, `useMemberItems()`, `useAssetItems()`, `useContactItems()` |
+| `apps/web/src/core/ui.tsx` | UI kit, `cx()`, `Modal`, `useConfirm()`, `DictateButton` |
+| `apps/web/src/core/domain.tsx` | Badges and marks for statuses, priorities, roles, leave; `activityText()` |
+| `apps/web/src/core/Pickers.tsx` | `PickerModal`, `MultiPick`, `useMemberItems()`, `useAssetItems()`, `useContactItems()` |
 | `apps/web/src/index.css` | Design tokens (Tailwind 4 `@theme`), dark theme |
-| `apps/web/src/lib/i18n.tsx`, `apps/web/src/i18n/pl.ts`, `apps/web/src/i18n/en.ts` | Translation |
-| `apps/web/src/lib/format.ts` | Dates, durations, numbers |
-| `apps/web/src/lib/validation.ts` | Field errors for forms |
-| `apps/web/src/lib/toast.tsx`, `apps/web/src/lib/theme.ts` | Toasts, theme preference |
+| `apps/web/src/core/i18n/index.tsx`, `apps/web/src/core/i18n/pl.ts`, `apps/web/src/core/i18n/en.ts` | Translation |
+| `apps/web/src/core/format.ts` | Dates, durations, numbers |
+| `apps/web/src/core/validation.ts` | Field errors for forms |
+| `apps/web/src/core/toast.tsx`, `apps/web/src/core/theme.ts` | Toasts, theme preference |
 | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | PWA shell |
 
 ## Navigation

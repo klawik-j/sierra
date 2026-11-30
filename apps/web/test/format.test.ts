@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
-import { dayStr, dueState, minutesToHours, parseHours, todayStr } from "../src/lib/format";
+import { dayStr, dueState, minutesToHours, parseHours, todayStr } from "../src/core/format";
 import { localeOf } from "./helpers";
 
 /** Freezes "now" at a wall-clock time in whatever time zone the tests run in. */

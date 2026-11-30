@@ -1,13 +1,14 @@
 import { ClipboardList, Lock, Plus, StickyNote, Users } from "lucide-react";
 import { useState } from "react";
 import type { NoteDto } from "@sierra/shared";
-import { assetIcon } from "../components/domain";
-import { appendText, Avatar, Button, Card, DictateButton, EmptyState, PageHeader, PageLoader, Segmented, Textarea, Toggle } from "../components/ui";
-import { TicketLink, useForms } from "../features/forms";
-import { useFmt } from "../lib/format";
-import { useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAct, useAssets, useNotes, useOrgApi, useTickets } from "../lib/queries";
+import { assetIcon } from "../core/domain";
+import { appendText, Avatar, Button, Card, DictateButton, EmptyState, PageHeader, PageLoader, Segmented, Textarea, Toggle } from "../core/ui";
+import { TicketLink } from "../features/forms";
+import { useForms } from "../core/forms";
+import { useFmt } from "../core/format";
+import { useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAct, useAssets, useNotes, useOrgApi, useTickets } from "../core/queries";
 
 type Filter = "all" | "mine" | "shared";
 

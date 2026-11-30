@@ -2,16 +2,16 @@ import { ArrowLeft, AtSign, Check, ChevronDown, CirclePause, Clock, FileText, Ha
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { canEditTicket, canWorkOnTicket, isOpenStatus, ticketStatuses, type MemberDto, type TicketDetailDto, type TicketStatus } from "@sierra/shared";
-import { ContactButtons, ContactIcons } from "../components/ContactActions";
-import { activityText, assetIcon, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../components/domain";
+import { ContactButtons, ContactIcons } from "../core/ContactActions";
+import { activityText, assetIcon, CategoryTag, DueBadge, PriorityMark, statusMeta } from "../core/domain";
 import { AddFileButton, BeforeAfter, DocumentList } from "../components/Photos";
-import { PickerModal, useMemberItems } from "../components/Pickers";
-import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../components/ui";
-import { parseHours, todayStr, useFmt } from "../lib/format";
-import { useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useAct, useAssets, useContacts, useOrgApi, useTicket } from "../lib/queries";
-import { useForms } from "./forms";
+import { PickerModal, useMemberItems } from "../core/Pickers";
+import { appendText, Avatar, Badge, Button, cx, DictateButton, EmptyState, IconButton, Input, optionClass, PageLoader, Textarea, useConfirm, useFocusTrap, useLayer } from "../core/ui";
+import { parseHours, todayStr, useFmt } from "../core/format";
+import { useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useAct, useAssets, useContacts, useOrgApi, useTicket } from "../core/queries";
+import { useForms } from "../core/forms";
 
 /** Side panel on desktop, full screen on phones. Driven by `?t=<id>` so it works on top of any screen. */
 export function TicketDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -564,4 +564,3 @@ function Comments({ ticket, composer }: { ticket: TicketDetailDto; composer: Rea
     </Block>
   );
 }
-

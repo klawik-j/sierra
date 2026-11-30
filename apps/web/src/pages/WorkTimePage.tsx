@@ -3,15 +3,16 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, Clock, Download, L
 import { useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { canEditWorkDay, type MemberDto, type WorkDayDto, type WorkTicketTimeDto, type WorkTimeDto } from "@sierra/shared";
-import { AbsenceBadge, absenceMeta, RoleBadge } from "../components/domain";
-import { Avatar, Button, Card, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, Segmented } from "../components/ui";
+import { AbsenceBadge, absenceMeta, RoleBadge } from "../core/domain";
+import { Avatar, Button, Card, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, Segmented } from "../core/ui";
 import { AwayList, useAway } from "../features/AwayList";
-import { TicketLink, useForms } from "../features/forms";
+import { TicketLink } from "../features/forms";
+import { useForms } from "../core/forms";
 import { shiftDay } from "../lib/absences";
-import { dayStr, todayStr, useFmt } from "../lib/format";
-import { useLocale, useT } from "../lib/i18n";
-import { useOrg } from "../lib/org";
-import { useWorkTime } from "../lib/queries";
+import { dayStr, todayStr, useFmt } from "../core/format";
+import { useLocale, useT } from "../core/i18n";
+import { useOrg } from "../core/org";
+import { useWorkTime } from "../core/queries";
 
 type Period = "day" | "week" | "month";
 type Tab = "team" | "mine";

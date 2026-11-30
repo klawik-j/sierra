@@ -4,10 +4,10 @@ import { z } from "zod";
 import { locales, loginInput, orgCreateInput, passwordInput, profileInput, registerInput, type Role } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { memberships, organizations, sessions, users } from "../db/schema.js";
-import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../lib/auth.js";
-import { HttpError } from "../lib/errors.js";
+import { createSession, hashPassword, SESSION_COOKIE, verifyPassword } from "../core/session.js";
+import { HttpError } from "../core/errors.js";
 import { createOrganization, createUser } from "../lib/orgs.js";
-import { rootRoute } from "../lib/route.js";
+import { rootRoute } from "../core/route.js";
 
 const authLimit = { config: { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT || 20), timeWindow: "1 minute" } } };
 export const signupAllowed = () => process.env.ALLOW_SIGNUP !== "false";

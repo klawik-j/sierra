@@ -4,15 +4,14 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { noteInput } from "@sierra/shared";
 import { db } from "../db/client.js";
 import { files, notes, organizations, ticketAssets, tickets } from "../db/schema.js";
-import { logActivity } from "../lib/activity.js";
-import { allowed, pickPresent, requireCap } from "../lib/context.js";
-import { forbidden, notFound } from "../lib/errors.js";
+import { logActivity } from "../core/activity.js";
+import { allowed, pickPresent, requireCap } from "../core/context.js";
+import { forbidden, notFound } from "../core/errors.js";
 import { loadTicket } from "../lib/tickets.js";
 import { assertAssetIds } from "./assets.js";
 import { assertContactIds } from "./contacts.js";
 import { fileDto, removeOwnerFiles } from "./files.js";
-import { orgRoute } from "../lib/route.js";
-
+import { orgRoute } from "../core/route.js";
 
 /** A member sees their own notes plus notes shared with the farm. */
 const visibleTo = (req: FastifyRequest) =>
