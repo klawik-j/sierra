@@ -6,18 +6,15 @@ A day is one of three kinds: `work` (hours), `vacation` or `sick`. All three liv
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/enums.ts` | `dayKinds`, `absenceKinds`, `ABSENCE_MAX_DAYS_AHEAD` |
-| Shared | `packages/shared/src/permissions.ts` | `canEditWorkDay()`, `workDayWindowStart()` |
-| Shared | `packages/shared/src/schemas.ts` | `workDayInput`, `absenceInput` |
-| Shared | `packages/shared/src/types.ts` | `WorkTimeDto`, `WorkDayDto`, `WorkTicketTimeDto`, `AbsenceDto` |
-| API | `apps/api/src/features/worktime/routes.ts` | All endpoints; `assertEditable()`, `localDay()` |
-| Web | `apps/web/src/features/worktime/WorkTimePage.tsx` | `/worktime`: own month (`PersonMonth`), team by day, week or month (`Team`, `Grid`), CSV export |
-| Web | `apps/web/src/features/worktime/WorkDayForm.tsx` | The dialog for one day: hours, or leave |
-| Web | `apps/web/src/features/dashboard/DashboardPage.tsx` | `HoursCard`: today's hours |
-| Web | `apps/web/src/core/format.ts` | `parseHours()`, `todayStr()`, `dayStr()`, `useFmt().hours()` |
-| Web | `apps/web/src/core/queries.ts` | `useWorkTime(from, to, userId?)` |
+Feature folder: `worktime` (hours and leave together).
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/worktime/` | `enums.ts` (`dayKinds`, `absenceKinds`, `ABSENCE_MAX_DAYS_AHEAD`), `rules.ts` (`canEditWorkDay()`, `workDayWindowStart()`), `schemas.ts` (`workDayInput`, `absenceInput`), `types.ts` (`WorkTimeDto`, `WorkDayDto`, `WorkTicketTimeDto`, `AbsenceDto`), `contract.ts` |
+| `apps/api/src/features/worktime/routes.ts` | All endpoints; `assertEditable()`, `localDay()` |
+| `apps/web/src/features/worktime/` | `WorkTimePage.tsx` (`/worktime`), `PersonMonth.tsx` (one person's month), `TeamOverview.tsx` (the team by day, week or month; CSV export), `overviewParts.tsx`, `WorkDayForm.tsx` (the dialog for one day: hours, or leave), `queries.ts` (`useWorkTime(from, to, userId?)`) |
+| `apps/web/src/features/dashboard/DashboardPage.tsx` | `HoursCard`: today's hours |
+| `apps/web/src/core/format.ts` | `parseHours()`, `todayStr()`, `dayStr()`, `useFmt().hours()` |
 
 ## Data
 
@@ -57,7 +54,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `work time` in `apps/api/test/api.test.ts`. The edit window: `packages/shared/test/permissions.test.ts`; parsing and formatting hours: `apps/web/test/format.test.ts`. In the browser: `e2e/worktime.spec.ts`.
+`apps/api/test/worktime.test.ts`. The edit window: `packages/shared/test/permissions.test.ts`; input rules: `packages/shared/test/worktime-schemas.test.ts`; parsing and formatting hours: `apps/web/test/format.test.ts`. In the browser: `e2e/worktime.spec.ts`.
 
 ## Not built
 

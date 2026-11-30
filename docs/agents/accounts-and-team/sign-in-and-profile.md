@@ -4,17 +4,18 @@ Accounts are global: one user (e-mail and password) can belong to several farms.
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| API | `apps/api/src/features/auth/routes.ts` | Register, login, logout, `/api/me`, own password, `POST /api/orgs` |
-| API | `apps/api/src/core/session.ts` | Password hashing, session cookie, `userFromRequest()` |
-| API | `apps/api/src/features/farms/create.ts` | `createUser()`, `createOrganization()` |
-| API | `apps/api/src/app.ts` | The hook that requires a session and the CSRF header |
-| Shared | `packages/shared/src/schemas.ts` | `registerInput`, `loginInput`, `profileInput`, `passwordInput` |
-| Web | `apps/web/src/features/auth/AuthPages.tsx` | `LoginPage`, `RegisterPage`, `InvitePage` |
-| Web | `apps/web/src/App.tsx` | `Authed`: redirect to `/login`, loading and error screens |
-| Web | `apps/web/src/features/settings/SettingsPage.tsx` | Profile, appearance and password panels, `logout()` |
-| Web | `apps/web/src/core/org.tsx` | `useMe()` |
+Feature folder: `auth`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/auth/` | `schemas.ts` (`registerInput`, `loginInput`, `profileInput`, `passwordInput`), `types.ts` (`UserDto`, `MeDto`), `contract.ts` |
+| `apps/api/src/features/auth/` | `routes.ts` (register, login, logout, `/api/me`, own password), `users.ts` (`createUser()`) |
+| `apps/api/src/core/session.ts` | Password hashing, session cookie, `userFromRequest()` |
+| `apps/api/src/app.ts` | The hook that requires a session and the CSRF header |
+| `apps/web/src/features/auth/` | `AuthPages.tsx` (`LoginPage`, `RegisterPage`, `AuthShell`, `useAuthAction()`), `logout.ts` |
+| `apps/web/src/features/settings/ProfilePanels.tsx` | Profile, appearance and password panels |
+| `apps/web/src/App.tsx` | `Authed`: redirect to `/login`, loading and error screens |
+| `apps/web/src/core/org.tsx` | `useMe()` |
 
 ## Data
 
@@ -51,7 +52,7 @@ Accounts are global: one user (e-mail and password) can belong to several farms.
 
 ## Tests
 
-Suite `auth` in `apps/api/test/api.test.ts`; `apps/api/test/auth.test.ts` (registration, the sign-up switch, sessions and logout, profile) and `apps/api/test/rate-limit.test.ts`. In the browser: `e2e/auth.spec.ts`, and language, theme and password in `e2e/settings.spec.ts`.
+`apps/api/test/auth.test.ts` (registration, the sign-up switch, sessions and logout, profile, password) and `apps/api/test/rate-limit.test.ts`. Input rules: `packages/shared/test/auth-schemas.test.ts`. In the browser: `e2e/auth.spec.ts`, and language, theme and password in `e2e/settings.spec.ts`.
 
 ## Not built
 

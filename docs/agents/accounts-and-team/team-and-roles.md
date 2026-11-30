@@ -4,15 +4,14 @@ Who belongs to a farm, what each role may do, and how people join. Roles are per
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/permissions.ts` | `capabilities`, `can()`, `manageableRoles()` |
-| Shared | `packages/shared/src/enums.ts` | `roles` |
-| Shared | `packages/shared/src/schemas.ts` | `memberCreateInput`, `memberUpdateInput`, `memberPasswordInput`, `invitationInput`, `acceptInviteInput` |
-| API | `apps/api/src/routes/orgs.ts` | Members, invitations, `listMembers()`, `activeMemberIds()` |
-| Web | `apps/web/src/features/team/TeamPage.tsx` | Member list, invite, add member, manage member |
-| Web | `apps/web/src/features/auth/AuthPages.tsx` | `InvitePage` at `/invite/:token` |
-| Web | `apps/web/src/features/tickets/badges.tsx` | `RoleBadge` |
+Feature folder: `team`. The roles and `can()` are core, because every feature asks them.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/core/` | `permissions.ts` (`capabilities`, `can()`), `enums.ts` (`roles`) |
+| `packages/shared/src/features/team/` | `rules.ts` (`manageableRoles()`), `schemas.ts` (`memberCreateInput`, `memberUpdateInput`, `memberPasswordInput`, `invitationInput`, `acceptInviteInput`), `types.ts` (`MemberDto`, `InvitationDto`, `InvitationInfoDto`), `contract.ts` |
+| `apps/api/src/features/team/` | `routes.ts` (members, invitations), `members.ts` (`listMembers()`, `activeMemberIds()`) |
+| `apps/web/src/features/team/` | `TeamPage.tsx` (member list), `MemberDialogs.tsx` (add member, manage member), `Invitations.tsx` (invite, share the link), `InvitePage.tsx` (`/invite/:token`), `RoleBadge.tsx`, `queries.ts` (`useInvitations()`) |
 
 ## Roles and capabilities
 
@@ -66,7 +65,7 @@ All under `/api/o/:orgId` and requiring `members.manage`, except the two public 
 
 ## Tests
 
-Suites `roles` and `invitations` in `apps/api/test/api.test.ts`; `apps/api/test/members-invitations.test.ts`. The capability table itself: `packages/shared/test/permissions.test.ts`. In the browser: `e2e/team.spec.ts`.
+`apps/api/test/team.test.ts` (what each role may do, joining by invitation), `apps/api/test/team-members.test.ts`, `apps/api/test/team-invitations.test.ts`. The capability table itself: `packages/shared/test/permissions.test.ts`; input rules: `packages/shared/test/team-schemas.test.ts`. In the browser: `e2e/team.spec.ts`.
 
 ## Not built
 

@@ -4,17 +4,15 @@ A day of leave is a `work_days` row with `kind` `vacation` or `sick` and 0 minut
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| API | `apps/api/src/features/worktime/routes.ts` | `POST /absences`, `DELETE /absences`, `notifyAbsence()`, the `absences` part of `GET /worktime` |
-| Shared | `packages/shared/src/schemas.ts` | `absenceInput` |
-| Shared | `packages/shared/src/types.ts` | `AbsenceDto`, `AbsenceResultDto` |
-| Web | `apps/web/src/features/worktime/WorkDayForm.tsx` | Range entry, editing a whole period |
-| Web | `apps/web/src/features/worktime/absences.ts` | `toPeriods()`, `countDays()`, `shiftDay()` |
-| Web | `apps/web/src/features/worktime/AwayList.tsx` | `useAway(daysAhead)`, `AwayList`: "who is away" |
-| Web | `apps/web/src/features/tickets/badges.tsx` | `AbsenceBadge`, `absenceMeta` |
-| Web | `apps/web/src/features/worktime/WorkTimePage.tsx`, `apps/web/src/features/dashboard/DashboardPage.tsx` | Where leave is shown and counted |
-| Web | `apps/web/src/features/notifications/NotificationsPage.tsx` | Text and target of `absence` notifications |
+Feature folder: `worktime`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/worktime/` | `schemas.ts` (`absenceInput`), `types.ts` (`AbsenceDto`, `AbsenceResultDto`) |
+| `apps/api/src/features/worktime/routes.ts` | `POST /absences`, `DELETE /absences`, `notifyAbsence()`, the `absences` part of `GET /worktime` |
+| `apps/web/src/features/worktime/` | `WorkDayForm.tsx` (range entry, editing a whole period), `absences.ts` (`toPeriods()`, `countDays()`, `shiftDay()`), `AwayList.tsx` (`useAway(daysAhead)`, `AwayList`: "who is away"), `badges.tsx` (`AbsenceBadge`, `absenceMeta`), `PersonMonth.tsx` and `TeamOverview.tsx` (where leave is shown and counted) |
+| `apps/web/src/features/dashboard/DashboardPage.tsx` | `AwaySection` |
+| `apps/web/src/features/notifications/NotificationsPage.tsx` | Text and target of `absence` notifications |
 
 ## API
 
@@ -47,7 +45,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `vacation and sick leave` in `apps/api/test/api.test.ts`. Grouping days into periods: `apps/web/test/worktime-absences.test.ts`. In the browser: `e2e/worktime.spec.ts`.
+`apps/api/test/worktime-leave.test.ts`. Grouping days into periods: `apps/web/test/worktime-absences.test.ts`. In the browser: `e2e/worktime.spec.ts`.
 
 ## Not built
 

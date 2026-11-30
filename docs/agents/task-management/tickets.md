@@ -6,22 +6,15 @@ Photos and documents on a ticket: [../platform/files-and-photos.md](../platform/
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/enums.ts` | `ticketStatuses`, `openStatuses`, `isOpenStatus()`, `priorities` |
-| Shared | `packages/shared/src/permissions.ts` | `canViewTicket()`, `canWorkOnTicket()`, `canEditTicket()` |
-| Shared | `packages/shared/src/schemas.ts` | `ticketInput`, `ticketCreateInput`, `commentInput`, `checklistItemInput`, `checklistItemUpdate`, `timeLogInput`, `categoryInput` |
-| Shared | `packages/shared/src/types.ts` | `TicketDto` (list), `TicketDetailDto` (one ticket) |
-| API | `apps/api/src/routes/tickets.ts` | All ticket endpoints and `GET /activity` |
-| API | `apps/api/src/features/tickets/access.ts` | `loadTicket()`, `touchTicket()` |
-| API | `apps/api/src/routes/orgs.ts` | Category endpoints |
-| Web | `apps/web/src/features/tickets/TicketsPage.tsx` | `/tickets`: list, board, filters |
-| Web | `apps/web/src/features/tickets/TicketDrawer.tsx` | One ticket: status, people, checklist, photos, time, comments, history |
-| Web | `apps/web/src/features/tickets/TicketForm.tsx` | Create and edit dialog |
-| Web | `apps/web/src/features/tickets/TicketRow.tsx` | `TicketRow`, `TicketList`, `TicketCounters`, `smartSort()` |
-| Web | `apps/web/src/features/tickets/drawer.tsx` | `useTicketDrawer()`, `TicketLink` |
-| Web | `apps/web/src/features/tickets/badges.tsx` | `StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`, `AvatarStack` |
-| Web | `apps/web/src/features/settings/SettingsPage.tsx` | `Categories` panel |
+Feature folder: `tickets`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/tickets/` | `enums.ts` (`ticketStatuses`, `openStatuses`, `isOpenStatus()`, `priorities`), `rules.ts` (`canViewTicket()`, `canWorkOnTicket()`, `canEditTicket()`), `schemas.ts` (`ticketInput`, `ticketCreateInput`, `commentInput`, `checklistItemInput`, `checklistItemUpdate`, `timeLogInput`, `categoryInput`), `types.ts` (`TicketDto` for lists, `TicketDetailDto` for one ticket, `CategoryDto`), `contract.ts` |
+| `apps/api/src/features/tickets/` | `routes.ts` (list, read, create, update, delete; the ticket's file rules, `ticketFiles`), `comments.ts`, `checklist.ts`, `time.ts`, `categories.ts` (their endpoints), `access.ts` (`loadTicket()`, `touchTicket()`, `visibleTicketIds()`), `dto.ts` (`toDtos()`), `refs.ts` (`assertMembers()`, `assertCategory()`), `numbering.ts` (`nextTicketNumber()`) |
+| `apps/web/src/features/tickets/` | `TicketsPage.tsx` (`/tickets`: list, filters), `TicketBoard.tsx`, `TicketDrawer.tsx` (one ticket: status, people, photos, history) with `TicketChecklist.tsx`, `TicketTimeLogs.tsx`, `TicketComments.tsx` and `TicketBlock.tsx`, `TicketForm.tsx` (create and edit), `TicketRow.tsx` (`TicketRow`, `TicketList`, `TicketCounters`, `smartSort()`), `drawer.tsx` (`useTicketDrawer()`, `TicketLink`), `badges.tsx` (`StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`), `queries.ts` (`useTickets()`, `useTicket()`) |
+| `apps/web/src/features/settings/CategoriesPanel.tsx` | Managing categories |
+| `apps/web/src/core/AvatarStack.tsx` | `AvatarStack` |
 
 ## Data
 
@@ -70,7 +63,7 @@ All under `/api/o/:orgId`.
 
 ## Rules
 
-- **Numbering.** `POST /tickets` increments `organizations.ticketSeq` and inserts the ticket in one transaction; the row lock on the farm keeps numbers unique per farm. Anything else that creates tickets must do the same (`POST /notes/:id/convert` does).
+- **Numbering.** `nextTicketNumber(tx, orgId)` increments `organizations.ticketSeq`; `POST /tickets` calls it and inserts the ticket in one transaction, and the row lock on the farm keeps numbers unique per farm. Anything else that creates tickets must do the same (`POST /notes/:id/convert` does).
 - **References.** `assigneeIds` must be active members, `assetIds` and `contactIds` live rows of the same farm, `categoryId` a category of the farm; otherwise 400 `invalid_reference`.
 - **PATCH semantics.** `assetIds` and `contactIds` replace the whole set. `assigneeIds` is diffed against the current assignees. Only keys present in the body are touched. An id listed twice in any of the three counts once, on create and on edit.
 - **Status.** Any status can follow any other. `completedAt` is set when the status becomes `done` and cleared otherwise.
@@ -92,7 +85,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suites `tickets`, `restricted ticket visibility` and `roles` ("employee ticket permissions") in `apps/api/test/api.test.ts`; `apps/api/test/tickets-more.test.ts` (categories, ticket fields, deleting comments, checklist items and time). List ordering: `apps/web/test/tickets-row.test.ts`. In the browser: `e2e/tickets.spec.ts`.
+`apps/api/test/tickets.test.ts` (lifecycle, employee permissions, restricted visibility), `apps/api/test/tickets-fields.test.ts` (categories, ticket fields), `apps/api/test/tickets-items.test.ts` (deleting comments, checklist items and time). Input rules: `packages/shared/test/tickets-schemas.test.ts`. List ordering: `apps/web/test/tickets-row.test.ts`. In the browser: `e2e/tickets.spec.ts`.
 
 ## Not built
 

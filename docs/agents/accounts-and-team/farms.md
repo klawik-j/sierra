@@ -4,19 +4,19 @@ A farm is an organization: the tenant that owns all data. In code it is `organiz
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| API | `apps/api/src/app.ts` | Resolves `/api/o/:orgId/` to `req.org` |
-| API | `apps/api/src/core/context.ts` | `OrgContext`, `loadOrgContext()`, `requireCap()`, `allowed()` |
-| API | `apps/api/src/routes/orgs.ts` | `GET /bootstrap`, `PATCH /o/:orgId` |
-| API | `apps/api/src/features/auth/routes.ts` | `POST /api/orgs` |
-| API | `apps/api/src/features/farms/create.ts` | `createOrganization()`, `ticketPrefixFor()`, default categories |
-| Shared | `packages/shared/src/permissions.ts` | `OrgSettings`, `defaultOrgSettings` |
-| Shared | `packages/shared/src/schemas.ts` | `orgInput`, `orgSettingsInput`, `orgCreateInput` |
-| Web | `apps/web/src/core/org.tsx` | `OrgProvider`, `useOrg()` |
-| Web | `apps/web/src/features/settings/SettingsPage.tsx` | `Farm` panel (settings), `Farms` panel (switch, create) |
-| Web | `apps/web/src/app/Layout.tsx` | `OrgSwitcher` in the desktop sidebar |
-| Web | `apps/web/src/App.tsx` | `NoFarm`: signed in but member of no farm |
+Feature folder: `farms` in the shared package and the API. The web app has no `features/farms`: the current farm is part of its core, and its settings are panels of the settings screen.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/farms/` | `schemas.ts` (`orgInput`, `orgSettingsInput`, `orgCreateInput`), `types.ts` (`OrgDto`, `BootstrapDto`), `contract.ts` |
+| `packages/shared/src/core/permissions.ts` | `OrgSettings`, `defaultOrgSettings` |
+| `apps/api/src/features/farms/` | `routes.ts` (`GET /bootstrap`, `PATCH /api/o/:orgId`, `POST /api/orgs`), `create.ts` (`createOrganization()`, `ticketPrefixFor()`, default categories, `signupAllowed()`) |
+| `apps/api/src/app.ts` | Resolves `/api/o/:orgId/` to `req.org` |
+| `apps/api/src/core/context.ts` | `OrgContext`, `loadOrgContext()`, `requireCap()`, `allowed()` |
+| `apps/web/src/core/org.tsx` | `OrgProvider`, `useOrg()` |
+| `apps/web/src/features/settings/FarmPanels.tsx` | `Farm` (settings), `Farms` (switch, create) |
+| `apps/web/src/app/Layout.tsx` | `OrgSwitcher` in the desktop sidebar |
+| `apps/web/src/App.tsx` | `NoFarm`: signed in but member of no farm |
 
 ## Data
 
@@ -54,7 +54,7 @@ Stored settings are merged over `defaultOrgSettings` on read, so a new switch ne
 
 ## Tests
 
-Suites `tenant isolation` and `roles` ("farm settings can stop employees from reporting tickets") in `apps/api/test/api.test.ts`; `more farms` in `apps/api/test/auth.test.ts`. In the browser: farm name, ticket prefix and categories in `e2e/settings.spec.ts`, restricted ticket visibility in `e2e/team.spec.ts`.
+`apps/api/test/farms.test.ts` (starting more farms, farm settings) and `apps/api/test/tenancy.test.ts` (one farm never reaches another's data). Input rules: `packages/shared/test/farms-schemas.test.ts`. In the browser: farm name, ticket prefix and categories in `e2e/settings.spec.ts`, restricted ticket visibility in `e2e/team.spec.ts`.
 
 ## Not built
 

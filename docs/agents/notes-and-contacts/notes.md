@@ -4,15 +4,15 @@ Quick free-form notes, usually dictated on a phone. A note is private to its aut
 
 ## Code
 
-| Layer | File | Holds |
-|---|---|---|
-| Shared | `packages/shared/src/schemas.ts` | `noteInput` |
-| Shared | `packages/shared/src/types.ts` | `NoteDto` |
-| API | `apps/api/src/features/notes/routes.ts` | All endpoints; `visibleTo()`, `findOwnNote()`, `assertLinks()` |
-| Web | `apps/web/src/features/notes/NotesPage.tsx` | `/notes`: `QuickNote` capture box, filter (all, mine, shared), cards |
-| Web | `apps/web/src/features/notes/NoteForm.tsx` | Create and edit dialog, photos, "turn into a ticket" |
-| Web | `apps/web/src/core/ui.tsx` | `DictateButton`, `appendText()` |
-| Web | `apps/web/src/features/assets/AssetPage.tsx` | Notes linked to a machine or building |
+Feature folder: `notes`.
+
+| Where | Holds |
+|---|---|
+| `packages/shared/src/features/notes/` | `schemas.ts` (`noteInput`), `types.ts` (`NoteDto`), `contract.ts` |
+| `apps/api/src/features/notes/routes.ts` | All endpoints; `visibleTo()`, `findOwnNote()`, `assertLinks()`; the note's file rules (`noteFiles`) |
+| `apps/web/src/features/notes/` | `NotesPage.tsx` (`/notes`: `QuickNote` capture box, filter (all, mine, shared), cards), `NoteForm.tsx` (create and edit, photos, "turn into a ticket"), `queries.ts` (`useNotes()`) |
+| `apps/web/src/core/ui/dictation.tsx` | `DictateButton`, `appendText()` |
+| `apps/web/src/features/assets/AssetPage.tsx` | Notes linked to a machine or building |
 
 ## Data
 
@@ -49,7 +49,7 @@ All under `/api/o/:orgId`.
 
 ## Tests
 
-Suite `notes` in `apps/api/test/api.test.ts` and in `apps/api/test/contacts-notes.test.ts`. In the browser: `e2e/notes-contacts.spec.ts`.
+`apps/api/test/notes.test.ts`. Input rules: `packages/shared/test/notes-schemas.test.ts`. In the browser: `e2e/notes.spec.ts`.
 
 ## Not built
 
