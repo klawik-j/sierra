@@ -162,6 +162,24 @@ describe("ticket fields", () => {
     const assigned = ((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").map((x) => x.data);
     assert.deepEqual(assigned, [{ added: [], removed: [ids.worker] }]);
   });
+
+  test("an assignee listed twice is assigned once, when editing a ticket as when creating it", async () => {
+    const id = await newTicket({ title: "Listed twice", assigneeIds: [ids.worker, ids.worker] });
+    assert.deepEqual((await ticket(id)).assigneeIds, [ids.worker]);
+
+    const edit = await owner.call("PATCH", `${a}/tickets/${id}`, { assigneeIds: [ids.helper, ids.worker, ids.helper] });
+    assert.deepEqual([edit.status, edit.body], [200, { ok: true }]);
+    assert.deepEqual((await ticket(id)).assigneeIds.sort(), [ids.helper, ids.worker].sort());
+    const assigned = ((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").map((x) => x.data);
+    assert.deepEqual(assigned, [{ added: [ids.helper], removed: [] }], "the history names the new person once");
+    const told = (await helper.ok("GET", `${a}/notifications`)).filter((n: { type: string; ticketId: string }) => n.type === "assigned" && n.ticketId === id);
+    assert.equal(told.length, 1, "and they are told once");
+
+    // the same list again, still with the duplicate, changes nothing
+    await owner.ok("PATCH", `${a}/tickets/${id}`, { assigneeIds: [ids.helper, ids.worker, ids.helper] });
+    assert.deepEqual((await ticket(id)).assigneeIds.sort(), [ids.helper, ids.worker].sort());
+    assert.equal(((await ticket(id)).activity as Activity[]).filter((x) => x.action === "assigned").length, 1);
+  });
 });
 
 describe("comments, checklist and time", () => {

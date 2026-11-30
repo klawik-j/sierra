@@ -264,7 +264,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     const statusChanged = status !== undefined && status !== row.status;
     if (statusChanged && !canWorkOnTicket(actor, info)) throw forbidden();
 
-    const added = assigneeIds?.filter((u) => !info.assigneeIds.includes(u)) ?? [];
+    const added = [...new Set(assigneeIds)].filter((u) => !info.assigneeIds.includes(u));
     const removed = assigneeIds ? info.assigneeIds.filter((u) => !assigneeIds.includes(u)) : [];
     if (added.length || removed.length) {
       // Without the assign permission a member may only take or drop the ticket themselves.
