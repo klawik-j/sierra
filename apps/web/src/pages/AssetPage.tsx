@@ -12,7 +12,8 @@ import { smartSort, TicketList } from "../features/TicketRow";
 import { todayStr, useFmt } from "../core/format";
 import { label, useT } from "../core/i18n";
 import { useOrg } from "../core/org";
-import { useAct, useAsset, useNotes, useOrgApi, useTickets } from "../core/queries";
+import { useAct, useAsset, useOrgApi, useTickets } from "../core/queries";
+import { useNotes } from "../features/notes";
 
 export function AssetPage() {
   const t = useT();

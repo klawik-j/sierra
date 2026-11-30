@@ -6,7 +6,7 @@ import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { AssetForm } from "../features/AssetForm";
 import { ContactForm } from "../features/contacts";
-import { NoteForm } from "../features/NoteForm";
+import { NoteForm } from "../features/notes";
 import { TicketForm } from "../features/TicketForm";
 import { WorkDayForm } from "../features/worktime";
 import { FormsContext, type FormRequest } from "../core/forms";

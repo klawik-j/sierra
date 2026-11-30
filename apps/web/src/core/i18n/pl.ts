@@ -1,5 +1,6 @@
 import { pl as worktime } from "../../features/worktime/pl";
 import { pl as contacts } from "../../features/contacts/pl";
+import { pl as notes } from "../../features/notes/pl";
 
 /**
  * Polish (source of truth for the key set).
@@ -408,33 +409,6 @@ export const pl = {
   "assetType.house": "Dom",
   "assetType.greenhouse": "Szklarnia",
 
-  "notes.body": "Treść",
-  "notes.bodyPlaceholder": "Pisz albo dotknij mikrofonu i mów…",
-  "notes.convert": "Zrób z tego zadanie",
-  "notes.deleteText": "Notatka i jej zdjęcia zostaną usunięte.",
-  "notes.deleteTitle": "Usunąć notatkę?",
-  "notes.edit": "Notatka",
-  "notes.empty": "Brak notatek",
-  "notes.emptyText": "Zapisuj spostrzeżenia w terenie – najszybciej głosem.",
-  "notes.filter": "Filtr notatek",
-  "notes.filter.mine": "Moje",
-  "notes.filter.shared": "Wspólne",
-  "notes.linkAsset": "Powiąż",
-  "notes.linkedAsset": "Dotyczy maszyny lub budynku",
-  "notes.new": "Nowa notatka",
-  "notes.privateBadge": "Prywatna",
-  "notes.privateHint": "Widzisz ją tylko Ty.",
-  "notes.quickPlaceholder": "Szybka notatka – napisz lub podyktuj…",
-  "notes.save": "Zapisz notatkę",
-  "notes.saved": "Notatka zapisana",
-  "notes.shared": "Widoczna dla całego gospodarstwa",
-  "notes.sharedBadge": "Wspólna",
-  "notes.sharedBadgeHint": "Widzi ją całe gospodarstwo.",
-  "notes.sharedHint": "Wyłączone: notatkę widzisz tylko Ty.",
-  "notes.subtitle": "Zapisuj albo dyktuj. Z notatki jednym dotknięciem zrobisz zadanie.",
-  "notes.title": "Tytuł (opcjonalnie)",
-  "notes.titlePlaceholder": "Np. Do omówienia",
-
   "contact.call": "Zadzwoń",
   "contact.email": "E-mail",
   "contact.navigate": "Nawiguj",
@@ -516,5 +490,6 @@ export const pl = {
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...contacts,
+  ...notes,
   ...worktime,
 } as const;

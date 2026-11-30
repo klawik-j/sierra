@@ -17,7 +17,7 @@ import { assetRoutes } from "./routes/assets.js";
 import { authRoutes } from "./routes/auth.js";
 import { contactRoutes } from "./features/contacts/index.js";
 import { fileRoutes, MAX_UPLOAD_BYTES } from "./routes/files.js";
-import { noteRoutes } from "./routes/notes.js";
+import { noteRoutes } from "./features/notes/index.js";
 import { orgRoutes } from "./routes/orgs.js";
 import { ticketRoutes } from "./routes/tickets.js";
 import { workTimeRoutes } from "./features/worktime/index.js";

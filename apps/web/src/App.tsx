@@ -16,7 +16,7 @@ import { InvitePage, LoginPage, RegisterPage } from "./pages/AuthPages";
 import { ContactsPage } from "./features/contacts";
 import { DashboardPage } from "./pages/DashboardPage";
 import { MorePage } from "./app/MorePage";
-import { NotesPage } from "./pages/NotesPage";
+import { NotesPage } from "./features/notes";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { logout, SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";

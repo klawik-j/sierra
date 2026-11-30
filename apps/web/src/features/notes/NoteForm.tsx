@@ -1,13 +1,13 @@
 import { ClipboardList, ImagePlus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NoteDto } from "@sierra/shared";
-import { Gallery } from "../components/Photos";
-import { MultiPick, useAssetItems } from "../core/Pickers";
-import { appendText, Button, DictateButton, Field, Group, Input, Modal, Textarea, Toggle, useConfirm } from "../core/ui";
-import { useT } from "../core/i18n";
-import { useOrg } from "../core/org";
-import { useAct, useOrgApi } from "../core/queries";
-import { useTicketDrawer } from "./forms";
+import { Gallery } from "../../components/Photos";
+import { MultiPick, useAssetItems } from "../../core/Pickers";
+import { appendText, Button, DictateButton, Field, Group, Input, Modal, Textarea, Toggle, useConfirm } from "../../core/ui";
+import { useT } from "../../core/i18n";
+import { useOrg } from "../../core/org";
+import { useAct, useOrgApi } from "../../core/queries";
+import { useTicketDrawer } from "../forms";
 
 interface Props {
   note?: NoteDto;
