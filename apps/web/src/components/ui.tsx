@@ -311,13 +311,16 @@ export function Skeleton({ className }: { className?: string }) {
 const layers: symbol[] = [];
 let scrollLocks = 0;
 
-/** Registers an open overlay: locks page scroll and routes Escape to the top-most layer only. */
+/**
+ * Registers an open overlay: locks page scroll and routes Escape to the top-most layer only.
+ * Returns a check for "is this the top-most layer", for an overlay with keys of its own besides Escape.
+ */
 export function useLayer(open: boolean, onClose: () => void) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const [id] = useState(() => Symbol());
   useEffect(() => {
     if (!open) return;
-    const id = Symbol();
     layers.push(id);
     if (scrollLocks++ === 0) document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
@@ -332,7 +335,8 @@ export function useLayer(open: boolean, onClose: () => void) {
       layers.splice(layers.indexOf(id), 1);
       if (--scrollLocks === 0) document.body.style.overflow = "";
     };
-  }, [open]);
+  }, [open, id]);
+  return useCallback(() => layers[layers.length - 1] === id, [id]);
 }
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -377,10 +381,12 @@ interface ModalProps {
   /** When set the panel is a <form>; put a submit button in `footer`. */
   onSubmit?: () => void;
   size?: "md" | "lg";
+  /** Stack above every other overlay, the full-screen photo viewer included: for a dialog anything on screen may open. */
+  onTop?: boolean;
 }
 
 /** Bottom sheet on phones, centred dialog on larger screens. */
-export function Modal({ open, onClose, title, children, footer, onSubmit, size = "md" }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, onSubmit, size = "md", onTop }: ModalProps) {
   const t = useT();
   useLayer(open, onClose);
   const ref = useFocusTrap<HTMLDivElement>(open);
@@ -399,7 +405,7 @@ export function Modal({ open, onClose, title, children, footer, onSubmit, size =
   );
   const panelClass = "flex max-h-[92dvh] min-h-0 w-full flex-col";
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
+    <div className={cx("fixed inset-0 flex items-end justify-center sm:items-center sm:p-6", onTop ? "z-[90]" : "z-[70]")}>
       <div className="absolute inset-0 animate-fade-in bg-scrim" onClick={onClose} aria-hidden />
       <div
         ref={ref}
@@ -440,9 +446,12 @@ const ConfirmCtx = createContext<(o: ConfirmOptions) => Promise<boolean>>(async 
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const t = useT();
-  const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null);
-  const confirm = useCallback((o: ConfirmOptions) => new Promise<boolean>((resolve) => setState({ ...o, resolve })), []);
+  const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void; opener: HTMLElement | null }) | null>(null);
+  const confirm = useCallback((o: ConfirmOptions) => new Promise<boolean>((resolve) => setState({ ...o, resolve, opener: document.activeElement as HTMLElement | null })), []);
   const finish = (v: boolean) => {
+    // Focus goes back to what asked the question, so the overlay it sits in (the photo viewer) keeps the keyboard.
+    // The Modal's focus trap cannot do this: by the time it looks, the confirm button has already taken focus.
+    state?.opener?.focus({ preventScroll: true });
     state?.resolve(v);
     setState(null);
   };
@@ -453,6 +462,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         open={!!state}
         onClose={() => finish(false)}
         title={state?.title ?? ""}
+        onTop
         footer={
           <>
             <Button variant="ghost" onClick={() => finish(false)}>
