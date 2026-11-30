@@ -120,6 +120,24 @@ describe("meter readings", () => {
     await worker.ok("POST", `${a}/assets/${id}/readings`, { kind: "hours", value: 0, recordedAt: "2030-01-01" });
     assert.equal((await asset(id)).hours, 0);
   });
+
+  test("a deadline and the day of a reading must be days that exist", async () => {
+    const id = await machine("Dated tractor", { details: { inspectionDue: "2028-02-29" } });
+    const count = async () => (await owner.ok("GET", `${a}/assets`)).length;
+    const before = await count();
+    for (const impossible of ["2026-02-31", "2027-02-29", "2026-04-31", "2026-13-01", "2026-01-00", "2026-99-99"]) {
+      for (const field of ["inspectionDue", "insuranceDue", "serviceDue"]) {
+        for (const res of [await owner.call("POST", `${a}/assets`, { kind: "machine", name: "Due never", type: "tractor", details: { [field]: impossible } }), await owner.call("PATCH", `${a}/assets/${id}`, { name: "Changed anyway", details: { [field]: impossible } })]) {
+          assert.deepEqual([res.status, res.body.error, res.body.issues?.map((i: { path: string }) => i.path)], [400, "validation", [`details.${field}`]], `${field} ${impossible}`);
+        }
+      }
+      const reading = await worker.call("POST", `${a}/assets/${id}/readings`, { kind: "hours", value: 5, recordedAt: impossible });
+      assert.deepEqual([reading.status, reading.body.error, reading.body.issues?.map((i: { path: string }) => i.path)], [400, "validation", ["recordedAt"]], impossible);
+    }
+    assert.equal(await count(), before);
+    const now = await asset(id);
+    assert.deepEqual([now.name, now.details.inspectionDue, now.details.insuranceDue, now.readings], ["Dated tractor", "2028-02-29", null, []], "29 February of a leap year is a day; nothing else was stored");
+  });
 });
 
 describe("contacts of an asset", () => {

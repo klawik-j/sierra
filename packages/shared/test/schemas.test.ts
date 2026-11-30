@@ -14,6 +14,7 @@ import {
   contactInput,
   fileUpdateInput,
   invitationInput,
+  isCalendarDay,
   loginInput,
   memberCreateInput,
   memberPasswordInput,
@@ -469,5 +470,37 @@ describe("fileUpdateInput", () => {
   test("rejects a missing or unknown tag", () => {
     assert.deepEqual(issues(fileUpdateInput, { tag: "cover" }), ["tag:invalid_value"]);
     assert.deepEqual(issues(fileUpdateInput, { caption: "x" }), ["tag:invalid_value"]);
+  });
+});
+
+describe("calendar days", () => {
+  const impossible = ["2026-02-29", "2026-02-30", "2026-02-31", "2026-04-31", "1900-02-29", "2026-13-01", "2026-00-10", "2026-01-00", "2026-01-32", "2026-99-99"];
+  const real = ["2026-01-31", "2026-02-28", "2026-04-30", "2028-02-29", "2000-02-29", "2026-12-31"];
+
+  test("isCalendarDay accepts a day that exists, written as YYYY-MM-DD, and nothing else", () => {
+    for (const day of real) assert.equal(isCalendarDay(day), true, day);
+    for (const day of impossible) assert.equal(isCalendarDay(day), false, day);
+    for (const other of ["2026-1-5", "05.01.2026", "2026-01-05T00:00:00Z", " 2026-01-05", "2026-01-05\n", "", "today", null, undefined, 20260105, new Date()]) assert.equal(isCalendarDay(other), false, String(other));
+  });
+
+  test("every date field refuses a day that does not exist, such as 31 February or month 13", () => {
+    for (const day of impossible) {
+      assert.deepEqual(issues(ticketInput, { title: "Fix", dueDate: day }), ["dueDate:invalid_format"], day);
+      assert.deepEqual(issues(assetDetailsInput, { inspectionDue: day, insuranceDue: day, serviceDue: day }), ["inspectionDue:invalid_format", "insuranceDue:invalid_format", "serviceDue:invalid_format"], day);
+      assert.deepEqual(issues(assetInput, { kind: "machine", name: "Tractor", type: "tractor", details: { serviceDue: day } }), ["details.serviceDue:invalid_format"], day);
+      assert.deepEqual(issues(meterReadingInput, { kind: "hours", value: 1, recordedAt: day }), ["recordedAt:invalid_format"], day);
+      assert.deepEqual(issues(timeLogInput, { minutes: 60, date: day }), ["date:invalid_format"], day);
+      assert.deepEqual(issues(absenceInput, { userId: "u1", kind: "vacation", from: day, to: day }), ["from:invalid_format", "to:invalid_format"], day);
+    }
+  });
+
+  test("every date field keeps a day that exists, 29 February of a leap year included", () => {
+    for (const day of real) {
+      assert.equal(parsed(ticketInput, { title: "Fix", dueDate: day }).dueDate, day);
+      assert.deepEqual(parsed(assetDetailsInput, { inspectionDue: day, insuranceDue: day, serviceDue: day }), { ...emptyDetails, inspectionDue: day, insuranceDue: day, serviceDue: day });
+      assert.equal(parsed(meterReadingInput, { kind: "hours", value: 1, recordedAt: day }).recordedAt, day);
+      assert.equal(parsed(timeLogInput, { minutes: 60, date: day }).date, day);
+      assert.deepEqual([parsed(absenceInput, { userId: "u1", kind: "vacation", from: day, to: day }).from, parsed(absenceInput, { userId: "u1", kind: "vacation", from: day, to: day }).to], [day, day]);
+    }
   });
 });

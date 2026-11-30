@@ -503,6 +503,24 @@ describe("work time", () => {
     assert.equal(inB.days.length, 0);
     assert.equal(inB.ticketTime.length, 0);
   });
+
+  test("a day that does not exist is refused as invalid input, wherever it is sent", async () => {
+    const a = `/api/o/${orgA}`;
+    const mine = `${a}/worktime/${ids.worker}`;
+    for (const impossible of ["2026-02-31", "2027-02-29", "2026-04-31", "2026-13-01", "2026-01-00", "2026-99-99"]) {
+      const attempts = [
+        await workerA.call("PUT", `${mine}/${impossible}`, { minutes: 60 }),
+        await workerA.call("PUT", `${mine}/${impossible}`, { kind: "vacation" }),
+        await workerA.call("DELETE", `${mine}/${impossible}`),
+        await workerA.call("GET", `${a}/worktime?from=${impossible}&to=${impossible}`),
+        await workerA.call("GET", `${a}/worktime?from=2026-01-01&to=${impossible}`),
+        await workerA.call("POST", `${a}/absences`, { userId: ids.worker, kind: "vacation", from: impossible, to: impossible, weekdaysOnly: false }),
+        await workerA.call("DELETE", `${a}/absences?userId=${ids.worker}&from=${impossible}&to=${impossible}`),
+      ];
+      assert.deepEqual(attempts.map((res) => [res.status, res.body.error]), attempts.map(() => [400, "validation"]), impossible);
+      assert.deepEqual(attempts[5].body.issues.map((i: { path: string }) => i.path), ["from", "to"], "leave names both days");
+    }
+  });
 });
 
 describe("vacation and sick leave", () => {

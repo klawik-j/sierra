@@ -10,7 +10,7 @@ Imported as `@sierra/shared` by both apps, straight from source (no build step).
 |---|---|
 | `enums.ts` | Value lists and their types: roles, ticket statuses, priorities, asset kinds and types, file tags, contact categories, day kinds, notification types |
 | `permissions.ts` | `capabilities`, `can()`, `OrgSettings`, ticket access helpers, `manageableRoles()`, `canEditWorkDay()` |
-| `schemas.ts` | zod schemas for every request body |
+| `schemas.ts` | zod schemas for every request body; `isCalendarDay()` |
 | `types.ts` | Response shapes (`*Dto`), `ValidationIssue`, `ApiErrorBody` |
 
 ## API (`apps/api/src`)
@@ -55,7 +55,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 
 - Drizzle ORM. Production runs PostgreSQL; local development and tests run PGlite (embedded PostgreSQL), chosen in `db/client.ts` by `DATABASE_URL` and `PGLITE_DIR`.
 - `db/schema.ts` is the source of truth. Columns are written in camelCase and stored in snake_case (`casing: "snake_case"`).
-- Ids are `randomUUID()` strings. Timestamps are `timestamptz`. Calendar days (`dueDate`, `work_days.date`, `time_logs.date`, `meter_readings.recordedAt`) are `YYYY-MM-DD` text, compared as strings.
+- Ids are `randomUUID()` strings. Timestamps are `timestamptz`. Calendar days (`dueDate`, `work_days.date`, `time_logs.date`, `meter_readings.recordedAt`) are `YYYY-MM-DD` text, compared as strings. A day must exist in the calendar: the schemas refuse `2026-02-31` and `2026-13-01` as `invalid_format`. A day that arrives in the URL or query string instead of the body is checked with `isCalendarDay()` from `@sierra/shared`.
 - Farm-owned tables declare the tenant column with the `orgId()` helper (cascade on farm deletion).
 - Tickets, assets and contacts are soft-deleted (`deletedAt`); queries add `isNull(table.deletedAt)`. Members are deactivated (`memberships.active`), never removed. Other rows are deleted for real.
 - Enum-like columns (`status`, `role`, `kind`) are plain text; the allowed values are enforced by the zod schemas, not the database.
