@@ -1,8 +1,8 @@
-import { Loader2, RefreshCw, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, RefreshCw, Search, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { PARCEL_TERYT_PATTERN, type FieldDetailDto, type ParcelLookupDto, type ParcelRefDto } from "@sierra/shared";
 import { LandMap, type MapShape } from "./LandMap";
-import { Badge, Button, Field, Input, Modal, Segmented } from "../../core/ui";
+import { Badge, Button, Field, IconButton, Input, Modal, Segmented } from "../../core/ui";
 import { useFmt } from "../../core/format";
 import { useT, type TFn } from "../../core/i18n";
 import { errorText, useAct, useOrgApi } from "../../core/queries";
@@ -82,13 +82,19 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
     setNumber("");
   };
 
-  // Switching the way of adding starts over.
-  useEffect(() => {
+  /** Forgets the last answer, and any answer still on its way. */
+  const dismiss = () => {
     latest.current++;
     setPreview(null);
     setError(null);
     setBusy(null);
-  }, [mode]);
+  };
+
+  // Switching the way of adding starts over. In the same render, so the map never opens with an old preview on it.
+  const switchMode = (next: "number" | "map") => {
+    dismiss();
+    setMode(next);
+  };
 
   const shapes = useMemo(() => {
     const out: MapShape[] = [];
@@ -100,8 +106,9 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
     return out;
   }, [fields.data, land, fieldId, preview]);
 
-  // The map opens on this field; without land yet, on the rest of the farm.
-  const [openOn] = useState(() => (land.parcels.length ? land.parcels.map((p) => p.id) : undefined));
+  // The map opens on this field's parcels as they are now (some may have been added since the dialog opened);
+  // without any, on the rest of the farm.
+  const openOn = land.parcels.length ? land.parcels.map((p) => p.id) : undefined;
   // Next to the search result only this field matters: a parcel that turns out to be far from the others is the wrong one.
   const nearby = useMemo(() => shapes.filter((s) => s.tone !== "field" || s.id === fieldId), [shapes, fieldId]);
   const already = !!preview && land.parcels.some((p) => p.teryt === preview.teryt);
@@ -156,7 +163,7 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
         <Segmented
           label={t("fields.add.title")}
           value={mode}
-          onChange={setMode}
+          onChange={switchMode}
           options={[
             { value: "number", label: t("fields.add.byNumber") },
             { value: "map", label: t("fields.add.byMap") },
@@ -188,8 +195,18 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
             <p className="text-sm text-muted">{t("fields.add.mapHint")}</p>
             <div className="relative">
               <LandMap shapes={shapes} fitKey="open" fitIds={openOn} onPick={pick} zoomHint={!preview && !busy} interaction="full" className="h-[46dvh] min-h-64" />
-              {/* Over the map, not under it: on a phone the answer to a tap has to be visible without scrolling. */}
-              {result && <div className="absolute inset-x-2 bottom-6 z-10 max-h-[70%] overflow-y-auto overscroll-contain rounded-card shadow-pop">{result}</div>}
+              {/*
+                On a phone over the map, so the answer to a tap is seen without scrolling, and closable, so it does not hide
+                the parcels below it. On larger screens under the map, out of the way.
+              */}
+              {result && (
+                <div className="absolute inset-x-2 bottom-6 z-10 max-h-[60%] overflow-y-auto overscroll-contain rounded-card shadow-pop [&>*:first-child]:pr-11 sm:relative sm:inset-auto sm:mt-2 sm:max-h-none sm:shadow-none">
+                  {result}
+                  <IconButton label={t("common.close")} className="absolute right-1 top-1 size-9" onClick={dismiss}>
+                    <X size={16} aria-hidden />
+                  </IconButton>
+                </div>
+              )}
             </div>
           </div>
         )}
