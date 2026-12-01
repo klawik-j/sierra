@@ -90,6 +90,42 @@ test.describe("fields", () => {
     expect(detail.parcels).toMatchObject([{ teryt: "300303_2.0006.64", otherFieldIds: [first] }]);
   });
 
+  test("after adding a parcel by number, the map opens on the field, and a tap's answer can be put away", async ({ page, farm, isMobile }) => {
+    const { id } = await farm.api.post("/assets", { kind: "field", name: "Corner field", type: "arable" });
+    await page.goto(`/assets/${id}`);
+    await page.getByRole("main").getByRole("button", { name: "Add parcel" }).click();
+    const add = dialog(page, "Add parcel");
+    await add.getByRole("textbox", { name: precinct }).fill("Goślinowo");
+    await add.getByRole("textbox", { name: parcelNumber }).fill("64");
+    await add.getByRole("button", { name: "Search" }).click();
+    await add.getByRole("button", { name: "Add to field" }).click();
+    await expect(toast(page).filter({ hasText: "Parcel 64 added" })).toBeVisible();
+    // Look at a parcel far away, then go to the map: it opens on the field's parcel, not on what was looked at last.
+    await add.getByRole("textbox", { name: precinct }).fill("");
+    await add.getByRole("textbox", { name: parcelNumber }).fill("120612_5.0009.500");
+    await add.getByRole("button", { name: "Search" }).click();
+    await expect(add.getByText("Parcel 500 · Muniakowice")).toBeVisible();
+    await add.getByRole("radio", { name: "On the map" }).click();
+    await expect(add.getByText("Parcel 500 · Muniakowice")).toHaveCount(0);
+    const map = add.locator(".leaflet-container");
+    await expect(map.locator("path").first()).toBeAttached();
+    await map.click();
+    const answer = add.getByText("This parcel is already in this field.");
+    await expect(answer).toBeVisible();
+
+    // On a larger screen the answer sits under the map; on a phone over it, and it can be closed to reach what is below.
+    const card = add.getByText("Parcel 64 · Goślinowo");
+    if (!isMobile) {
+      const [cardBox, mapBox] = [await card.boundingBox(), await map.boundingBox()];
+      expect(cardBox!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height);
+    }
+    await add.getByRole("button", { name: "Close" }).last().click();
+    await expect(answer).toHaveCount(0);
+    await expect(add).toBeVisible();
+    await map.click();
+    await expect(answer).toBeVisible();
+  });
+
   test("a parcel the land register has no figures for keeps its boundary and is marked as computed", async ({ page, farm }) => {
     const { id } = await farm.api.post("/assets", { kind: "field", name: "Hill field", type: "meadow" });
     await page.goto(`/assets/${id}`);
