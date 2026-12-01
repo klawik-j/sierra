@@ -7,6 +7,7 @@ import { DueBadge, smartSort, TicketList, useTickets } from "../tickets";
 import { assetDeadlines, assetIcon, AssetStatusBadge } from "./badges";
 import { assetKindMeta } from "./kinds";
 import { BoundaryShape, FieldLand, useField } from "../fields";
+import { FieldSeasons } from "../fieldwork";
 import { AddFileButton, DocumentList, Gallery } from "../files";
 import { useContacts } from "../contacts";
 import { Button, Card, cx, EmptyState, Field, IconButton, PageLoader, Section, Select, useConfirm } from "../../core/ui";
@@ -137,6 +138,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         <div className="grid grid-cols-1 content-start gap-6">
           {field && <FieldLand asset={asset} land={land} />}
+          {field && <FieldSeasons field={asset} />}
 
           <Section title={t("assets.tickets")} count={open.length}>
             {open.length ? <TicketList tickets={open} hideAssets /> : <EmptyState icon={<ClipboardList size={22} aria-hidden />} title={t("assets.noOpenTickets")} />}

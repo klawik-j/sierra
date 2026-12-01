@@ -1,6 +1,6 @@
 # Sierra
 
-Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, fields on a map with parcels imported from Geoportal, notes you can dictate, and contacts you can call with one tap.
+Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, fields on a map with parcels imported from Geoportal, crops, treatments (with products and doses) and yields per field and season, notes you can dictate, and contacts you can call with one tap.
 
 Built for one family farm, structured for many: every farm is a separate organization (tenant), so it can later be offered as a service. Phone first, with dedicated desktop layouts. UI in Polish and English.
 
@@ -177,6 +177,8 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet, the 
 | Farm settings | ✅ | | |
 | Team, machines, buildings, fields, contacts, categories | ✅ | ✅ | view |
 | Look up parcels in Geoportal, add them to a field | ✅ | ✅ | |
+| Record treatments and yields, add a missing product | ✅ | ✅ | ✅ (change own only) |
+| Set crops per season, keep the product list | ✅ | ✅ | |
 | Create tickets | ✅ | ✅ | setting |
 | See all tickets | ✅ | ✅ | setting (else: reported by / assigned to them) |
 | Edit any ticket, assign people, delete | ✅ | ✅ | own reports; may take a ticket themselves |
@@ -201,6 +203,8 @@ flowchart LR
 - Boundaries are GeoJSON (WGS84) in JSON columns, so PGlite and PostgreSQL behave the same and no extension is needed. A field's boundary is separate from its parcels' and is, for now, their merged outline.
 - The map is one component ([`apps/web/src/features/fields/LandMap.tsx`](apps/web/src/features/fields/LandMap.tsx)) that takes GeoJSON; Leaflet and the tile addresses are named only in `LandMapLeaflet.tsx`, which loads when a map is shown.
 
+**Crops and treatments.** A season is a harvest year. `crops` say what a field grows in a season; `treatments` record what was done on it, with `treatment_products` (dose per hectare and total, in the product's unit, from the farm's own `products` list) and `treatment_machines`; `yields` what it gave. A treatment can link the ticket it came from, and a finished field ticket asks for it. Details: [docs/agents/farm-assets/crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md).
+
 **Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`app/FormsProvider.tsx`). Texts are in each feature's `pl.ts` and `en.ts`, assembled in `apps/web/src/core/i18n/`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
 
 ## API
@@ -220,6 +224,7 @@ All under `/api`. Mutating requests need the `X-Requested-With` header (CSRF pro
 | | `/o/:orgId/assets` (+ `/:id/readings`, `/contacts/:contactId`, `/cover`) | machines, buildings and fields |
 | GET | `/o/:orgId/fields`, `/fields/:id` | land data of fields: boundary, areas, soil classes; one field with its parcels |
 | POST, DELETE | `/o/:orgId/fields/:id/parcels` `{ teryt }`, `/parcels/:parcelId`, `/parcels/:parcelId/refresh` | add a parcel from Geoportal, remove it, fetch its data again |
+| GET, POST, PUT, DELETE | `/o/:orgId/crops`, `/treatments`, `/yields` (`?season=&fieldId=`), `/products` | crops per field and season, treatment log, yields, the product list |
 | GET | `/o/:orgId/geoportal/parcels?precinct&number`, `/geoportal/parcel?teryt`, `/geoportal/parcel-at?lon&lat` | find parcels by precinct name and number; one parcel with boundary, area and soil classes; the parcel under a point |
 | | `/o/:orgId/contacts`, `/notes` (+ `/:id/convert`) | contacts, notes |
 | GET | `/o/:orgId/worktime?from&to[&userId]` | daily records + time per ticket for a date range, plus who is away across the team |

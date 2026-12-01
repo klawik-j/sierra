@@ -1,6 +1,6 @@
-# Sierra — Requirements (v0.6)
+# Sierra — Requirements (v0.7)
 
-Status: **MVP implemented**, plus fields with a map and Geoportal import (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-11-30
+Status: **MVP implemented**, plus fields with a map and Geoportal import, and crops, treatments and yields per field (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-12-01
 
 ## 1. Vision
 
@@ -26,6 +26,11 @@ Design goals: visually pleasant, fast, simple enough for non-technical users.
 | Ticket | A unit of work (repair, task, inspection, chore). |
 | Asset | Something tickets can relate to: a **Machine**, a **Building** or a **Field**; designed to be extended (e.g. silo, livestock group). |
 | Field | A piece of land farmed as one unit. An asset, so it has tickets, photos, notes and history. It lies on one or more parcels and has its own boundary. |
+| Season | A crop year, named by its harvest year: winter wheat sown in autumn 2026 belongs to season 2027 ("Zbiór 2027"). |
+| Crop (uprawa) | What a field grows in a season. Usually one per field and season; a catch crop or a split field adds more. |
+| Treatment (zabieg) | One operation on a field: tillage, sowing, fertilizing, spraying, harvest, other; with the products used and their doses. |
+| Product (środek) | Something the farm applies to fields: fertilizer, plant protection product, seed, other. The farm keeps its own list. |
+| Yield (plon) | What a field gave in a season, in total, in a unit (t, dt, kg, pieces). |
 | Parcel | A cadastral parcel (działka ewidencyjna) from the land register, identified by its TERYT-based number (e.g. `300303_2.0006.64`). It has an official registered area. One parcel can hold several fields. |
 
 ## 3. Users and roles
@@ -48,6 +53,9 @@ Roles are per organization (a person may be an owner on one farm and an employee
 | Create / edit / delete assets | ✅ | ✅ | ❌ | ❌ |
 | Look up parcels in Geoportal, add them to a field or remove them | ✅ | ✅ | ❌ | ❌ |
 | View assets | ✅ | ✅ | ✅ | only linked to their tickets |
+| Record treatments and yields; add a missing product to the list | ✅ | ✅ | ✅ | ❌ |
+| Change or delete treatments and yields | ✅ | ✅ | own only | ❌ |
+| Set crops per field and season; edit, archive or delete products | ✅ | ✅ | ❌ | ❌ |
 | Create tickets | ✅ | ✅ | ✅ (configurable) | ❌ |
 | Assign tickets to others | ✅ | ✅ | ❌ (configurable) | ❌ |
 | View all tickets | ✅ | ✅ | configurable (own only / all) | own only |
@@ -225,7 +233,23 @@ Decisions (2026-11-30): Leaflet for the map; GUGiK aerial photos as the base map
 - FR-F7 **Map**: every field on one map (list and map side by side on desktop, switched on a phone) and each field with its parcels on its own page. Base map: aerial photos, or a street map with place names (always the street map when zoomed far out). Overlays: parcel boundaries and soil class contours.
 - FR-F8 **Soil quality classes (view only)**: the class contours as a map overlay, and the list of land use / class codes the register gives for each parcel (e.g. `RIIIb`, `RIVa`, `W`), also summed up per field. The register does not give the area of each class through this service.
 - FR-F9 **Third-party services**: parcel lookups are made by the server (cached; a shared budget keeps Sierra inside ULDK's limits of 200 requests a minute by day, 40 at night, 10 000 a day). The land register's terms forbid harvesting, so it is only asked about a parcel a user is looking at or adding. The source (GUGiK) is named wherever its data is shown. Only map tiles are loaded by the browser directly.
-- *(Later, see FEATURE-RESEARCH.md)* seasons and crops per field, treatment log, yield records, economics, drawing and editing a field's boundary, the area of each soil class (county WFS), satellite layers, soil test and yield maps, fertilizing maps and export to the tractor.
+- *(Later, see FEATURE-RESEARCH.md)* economics, drawing and editing a field's boundary, the area of each soil class (county WFS), satellite layers, soil test and yield maps, fertilizing maps and export to the tractor.
+
+### 4.13 Crops, treatments and yields
+
+The record of what was grown, done and harvested on each field, which the economics (step 3) will price. Step 2 of [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md).
+
+Decisions (2026-12-01): a season is the harvest year; crops come from a fixed, translated list plus "other" with a name; the product list is the farm's own and entered by hand; no money in this step.
+
+- FR-C1 **Crops per field and season**: crop from the list (winter and spring forms separate), the farm's own name, variety, main crop or catch crop (międzyplon / poplon), area if it covers only part of the field. Several crops per field and season are allowed.
+- FR-C2 **Product list**: name, kind (fertilizer, plant protection product, seed, other), unit (l, ml, kg, g, t, seed units), authorisation number and active substance for plant protection products. A product used in a treatment keeps its unit and is archived instead of deleted.
+- FR-C3 **Treatment log**: field, kind (tillage, sowing, fertilizing, spraying, harvest, other), date, crop, treated area (the whole field by default), products with dose per hectare and total (either one is worked out from the other), machines, who did it, notes (dictation). A spraying also holds what the plant protection record requires: reason, start time, BBCH stage, spray volume.
+- FR-C4 **The right season**: the form suggests the crop a treatment belongs to (autumn work on a winter crop goes to next year's harvest) and shows it, so the user can change it.
+- FR-C5 **From a ticket**: a ticket linked to a field offers "record the treatment", with the field, the ticket and the completion day filled in; once the ticket is done it asks for it. The treatment stays linked to the ticket, whose logged time is the labour.
+- FR-C6 **Yields**: field, crop, date, harvested area, quantity in total or per hectare, unit (t, dt, kg, pieces), main crop or straw, moisture.
+- FR-C7 **Views**: the farm's season (fields with their crops, the treatment log, the yields) and each field's history by season on its page; phone and desktop.
+- FR-C8 **History is kept**: records of a deleted field stay readable; a crop with records cannot be deleted; an employee changes only their own records.
+- *(Later)* prices, purchases, costs and revenue (step 3); KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); EPPO crop codes; one treatment on several fields at once.
 
 ## 5. User experience (mobile + desktop)
 
@@ -305,6 +329,12 @@ assets(id, organization_id, kind[machine|building|field|…], parent_id, name, t
 fields(asset_id, organization_id, boundary (GeoJSON), boundary_source[parcels|manual], boundary_area_ha)   -- land side of a field asset
 parcels(id, organization_id, teryt, number, precinct, commune, county, voivodeship, geometry (GeoJSON), area_ha, area_source[registry|computed], computed_area_ha, soil_classes[], fetched_at)
 field_parcels(field_id, parcel_id)   -- many to many
+crops(id, organization_id, field_id, season, crop, name, variety, role[main|catch], area_ha)   -- season = harvest year
+products(id, organization_id, name, kind, unit, registration_no, active_substance, deleted_at)
+treatments(id, organization_id, field_id, crop_id, season, kind, date, start_time, area_ha, ticket_id, performed_by, reason, bbch, water_l_per_ha, notes)
+treatment_products(treatment_id, product_id, dose, quantity)   -- per ha and total, in the product's unit
+treatment_machines(treatment_id, asset_id)
+yields(id, organization_id, field_id, crop_id, season, date, area_ha, quantity, unit, output, moisture_pct, ticket_id)
 meter_readings(asset_id, kind[hours|km], value, recorded_at, recorded_by)
 
 tickets(id, organization_id, number, title, description, status, priority, category_id,
@@ -344,7 +374,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Next: seasons, crops, treatments and yields per field.
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Next: the economics report.
 
 **Ideas for later:** fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
 
@@ -392,6 +422,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Tickets: all fields from §4.2, per-farm numbering (`GZD-12`), list and Kanban board (drag & drop), filters, sorting, search, checklist, comments with @mentions, time log vs. estimate, before / after / other photos, PDF attachments, full history, in-app notifications.
 - Machines and buildings: registry with photos and cover, details, deadlines (inspection, insurance, service), meter readings (engine hours, km), documents, linked contacts, related open and closed tickets.
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
+- Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".
 - Work time: one total per person and day with a note, the day's ticket time next to it, own month view, team view by day / week / month, spreadsheet export; employees can change the current and previous month, owner and admin anything.
 - Vacation and sick leave: entered as a range (also ahead), never overwriting logged hours; vacation visible to the team, sick leave only to the person and managers; notifications to owner and admin; "who is away" list; shown and counted in the work-time views and the export.
@@ -411,5 +442,5 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Offline mode, push / e-mail notifications, recurring maintenance, cost tracking, voice memos (Phase 2).
 - PostgreSQL row-level security as a second line of defence (NFR-1); a custom domain.
 - Work time and leave extras: pay rates and pay calculation, overtime rules, monthly approval, leave approval and balances, half days, reminders (§4.10 and §4.11 "Later").
-- Fields: drawing or editing a boundary by hand, splitting a parcel between fields by area, the area of each soil class, everything from step 2 on in FEATURE-RESEARCH.md (§4.12 "Later").
+- Fields: drawing or editing a boundary by hand, splitting a parcel between fields by area, the area of each soil class, everything from step 3 on in FEATURE-RESEARCH.md (§4.12 and §4.13 "Later").
 - Self-service plans and billing (Phase 3).

@@ -1,4 +1,4 @@
-import { Bell, ClipboardList, Clock, Contact, LayoutDashboard, Menu, Plus, Search, Settings, StickyNote, Users, type LucideIcon } from "lucide-react";
+import { Bell, ClipboardList, Clock, Contact, FlaskConical, LayoutDashboard, Menu, Plus, Search, Settings, Sprout, StickyNote, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { TicketDrawer, useTicketDrawer } from "../features/tickets";
@@ -61,6 +61,8 @@ export function Layout() {
     { to: "/machines", label: t("nav.machines"), icon: MachinesIcon, active: at("/machines") },
     { to: "/buildings", label: t("nav.buildings"), icon: BuildingsIcon, active: at("/buildings") },
     { to: "/fields", label: t("nav.fields"), icon: FieldsIcon, active: at("/fields") },
+    { to: "/crops", label: t("nav.crops"), icon: Sprout, active: at("/crops") },
+    { to: "/products", label: t("nav.products"), icon: FlaskConical, active: at("/products") },
     { to: "/notes", label: t("nav.notes"), icon: StickyNote, active: at("/notes") },
     { to: "/contacts", label: t("nav.contacts"), icon: Contact, active: at("/contacts") },
     { to: "/team", label: t("nav.team"), icon: Users, active: at("/team") },
@@ -70,7 +72,7 @@ export function Layout() {
     main[1]!,
     { to: "/machines", label: t("nav.assets"), icon: MachinesIcon, active: at("/machines", "/buildings", "/fields", "/assets") },
     main.find((n) => n.to === "/notes")!,
-    { to: "/more", label: t("nav.more"), icon: Menu, active: at("/more", "/worktime", "/contacts", "/team", "/settings", "/notifications") },
+    { to: "/more", label: t("nav.more"), icon: Menu, active: at("/more", "/worktime", "/contacts", "/team", "/settings", "/notifications", "/crops", "/products") },
   ];
   const quickAdd = () => forms.open({ kind: "quick" });
   const bell = (size: number) => (

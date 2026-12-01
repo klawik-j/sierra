@@ -4,11 +4,15 @@ import { label, type TFn } from "../../core/i18n";
 /** Human sentence for a history entry, without the actor ("changed status: To do → Done"). */
 export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) => string, day: (d: string) => string, minutes: (m: number) => string): string {
   const d = a.data as Record<string, any>;
+  // Recorded on both the field and the ticket it came from.
+  if (a.action === "treatmentAdded") return t("activity.treatmentAdded", { kind: label(t, "treatmentKind", String(d.kind)), date: day(String(d.date)) });
   if (a.entityType === "asset") {
     if (a.action === "created") return t("activity.assetCreated");
     if (a.action === "status") return t("activity.assetStatus", { to: label(t, "assetStatus", String(d.to)) });
     if (a.action === "parcelAdded") return t("activity.parcelAdded", { number: String(d.number ?? "") });
     if (a.action === "parcelRemoved") return t("activity.parcelRemoved", { number: String(d.number ?? "") });
+    if (a.action === "treatmentRemoved") return t("activity.treatmentRemoved", { kind: label(t, "treatmentKind", String(d.kind)), date: day(String(d.date)) });
+    if (a.action === "yieldAdded") return t("activity.yieldAdded", { quantity: `${d.quantity} ${label(t, "yieldUnit", String(d.unit))}` });
     return t("activity.assetEdited");
   }
   switch (a.action) {

@@ -7,6 +7,7 @@ import { CategoryTag, DueBadge, PriorityMark, statusMeta } from "./badges";
 import { activityText } from "../notifications";
 import { assetIcon, useAssets } from "../assets";
 import { AddFileButton, BeforeAfter, DocumentList } from "../files";
+import { TicketTreatments } from "../fieldwork";
 import { Avatar, Badge, Button, cx, EmptyState, IconButton, optionClass, PageLoader, useConfirm, useFocusTrap, useLayer } from "../../core/ui";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -205,6 +206,8 @@ function TicketView({ ticket, onClose }: { ticket: TicketDetailDto; onClose: () 
               )}
             </div>
           )}
+
+          <TicketTreatments ticket={ticket} />
 
           <Checklist ticket={ticket} canWork={canWork} />
 

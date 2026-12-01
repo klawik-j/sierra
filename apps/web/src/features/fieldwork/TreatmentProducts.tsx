@@ -1,0 +1,115 @@
+import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { lineAmounts, type ProductDto, type TreatmentKind } from "@sierra/shared";
+import { Button, Group, IconButton, Input, Select } from "../../core/ui";
+import { useLocale, useT } from "../../core/i18n";
+import { ProductForm } from "../products";
+import { inputNumber, parseNumber, productOrder } from "./labels";
+
+/** One product in the form. The amount the user typed (`from`) is kept; the other is worked out from the area. */
+export interface Line {
+  key: string;
+  productId: string;
+  dose: string;
+  quantity: string;
+  from: "dose" | "quantity";
+}
+
+let nextKey = 0;
+export const newLine = (productId: string, init: Partial<Line> = {}): Line => ({ key: `l${nextKey++}`, productId, dose: "", quantity: "", from: "dose", ...init });
+
+/** The other amount of a line, worked out from the one typed and the area; null when it cannot be. */
+export function derived(line: Line, areaHa: number | null) {
+  const typed = parseNumber(line.from === "dose" ? line.dose : line.quantity);
+  if (typed === null || typed <= 0 || !areaHa || areaHa <= 0) return null;
+  const amounts = line.from === "dose" ? lineAmounts(typed, null, areaHa) : lineAmounts(null, typed, areaHa);
+  return line.from === "dose" ? amounts.quantity : amounts.dose;
+}
+
+export function TreatmentProducts({ lines, onChange, areaHa, kind, products, error }: { lines: Line[]; onChange: (lines: Line[]) => void; areaHa: number | null; kind: TreatmentKind; products: ProductDto[]; error?: string }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const [adding, setAdding] = useState(false);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const offered = products.filter((p) => !p.archived);
+  const order = productOrder(kind);
+  const add = (productId: string) => onChange([...lines, newLine(productId)]);
+  const update = (key: string, patch: Partial<Line>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+
+  return (
+    <Group label={t("treatment.products")}>
+      {lines.length > 0 && (
+        <ul className="mb-2.5 grid grid-cols-1 gap-2">
+          {lines.map((line) => {
+            const product = byId.get(line.productId);
+            const unit = product ? t(`unit.${product.unit}`) : "";
+            const other = derived(line, areaHa);
+            const shown = (which: "dose" | "quantity") => (line.from === which ? line[which] : inputNumber(other, locale));
+            return (
+              <li key={line.key} className="rounded-card border border-line bg-surface-2 p-3">
+                <div className="flex items-start gap-2">
+                  <p className="min-w-0 flex-1 pt-1.5 text-[0.9375rem] font-bold break-words">{product?.name ?? "…"}</p>
+                  <IconButton label={t("treatment.removeProduct")} className="-mr-1.5 -mt-1" onClick={() => onChange(lines.filter((l) => l.key !== line.key))}>
+                    <X size={18} aria-hidden />
+                  </IconButton>
+                </div>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <label className="grid gap-1">
+                    <span className="text-xs font-semibold text-muted">
+                      {t("treatment.dose")} ({unit}/ha)
+                    </span>
+                    <Input inputMode="decimal" value={shown("dose")} onChange={(e) => update(line.key, { dose: e.target.value, from: "dose" })} aria-label={`${product?.name ?? ""}: ${t("treatment.dose")}`} />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className="text-xs font-semibold text-muted">
+                      {t("treatment.total")} ({unit})
+                    </span>
+                    <Input inputMode="decimal" value={shown("quantity")} onChange={(e) => update(line.key, { quantity: e.target.value, from: "quantity" })} aria-label={`${product?.name ?? ""}: ${t("treatment.total")}`} />
+                  </label>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="mb-2 text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        {offered.length > 0 ? (
+          <Select
+            value=""
+            aria-label={t("treatment.addProduct")}
+            onChange={(e) => {
+              if (e.target.value) add(e.target.value);
+            }}
+          >
+            <option value="">{t("treatment.pickProduct")}</option>
+            {order.map((k) => {
+              const group = offered.filter((p) => p.kind === k);
+              return (
+                group.length > 0 && (
+                  <optgroup key={k} label={t(`productKind.${k}`)}>
+                    {group.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {`${p.name} (${t(`unit.${p.unit}`)})`}
+                      </option>
+                    ))}
+                  </optgroup>
+                )
+              );
+            })}
+          </Select>
+        ) : (
+          <p className="flex items-center text-sm text-muted">{t("treatment.noProducts")}</p>
+        )}
+        <Button icon={<Plus size={17} aria-hidden />} onClick={() => setAdding(true)}>
+          {t("treatment.newProduct")}
+        </Button>
+      </div>
+      {adding && <ProductForm onTop kind={order[0]} onClose={() => setAdding(false)} onSaved={add} />}
+    </Group>
+  );
+}

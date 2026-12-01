@@ -427,3 +427,136 @@ export const notifications = pgTable(
   },
   (t) => [index().on(t.orgId, t.userId, t.createdAt)],
 );
+
+/**
+ * What the farm applies to its fields (fertilizers, plant protection products, seed). Quantities and, later, purchase
+ * prices are in `unit`, so it is fixed once a treatment uses the product. A used product is archived, never deleted.
+ */
+export const products = pgTable(
+  "products",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    name: text().notNull(),
+    kind: text().notNull(),
+    unit: text().notNull(),
+    registrationNo: text(),
+    activeSubstance: text(),
+    notes: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/** What a field grows in a season. A season is its harvest year; a field can carry a main crop and catch crops, or be split. */
+export const crops = pgTable(
+  "crops",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id),
+    season: integer().notNull(),
+    crop: text().notNull(),
+    name: text(),
+    variety: text(),
+    role: text().notNull().default("main"),
+    /** Null: the whole field. */
+    areaHa: doublePrecision(),
+    notes: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId, t.season), index().on(t.fieldId)],
+);
+
+/** One operation on a field: tillage, sowing, fertilizing, spraying, harvest. `season` follows its crop when it has one. */
+export const treatments = pgTable(
+  "treatments",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id),
+    cropId: text().references(() => crops.id),
+    season: integer().notNull(),
+    kind: text().notNull(),
+    date: text().notNull(),
+    startTime: text(),
+    areaHa: doublePrecision().notNull(),
+    ticketId: text().references(() => tickets.id, { onDelete: "set null" }),
+    performedBy: userRef(),
+    reason: text(),
+    bbch: integer(),
+    waterLPerHa: doublePrecision(),
+    notes: text(),
+    createdBy: userRef(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId, t.season), index().on(t.fieldId), index().on(t.ticketId), index().on(t.cropId)],
+);
+
+/** Products used in a treatment: dose per hectare and total quantity, both in the product's unit. */
+export const treatmentProducts = pgTable(
+  "treatment_products",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    treatmentId: text()
+      .notNull()
+      .references(() => treatments.id, { onDelete: "cascade" }),
+    productId: text()
+      .notNull()
+      .references(() => products.id),
+    dose: doublePrecision().notNull(),
+    quantity: doublePrecision().notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [index().on(t.treatmentId), index().on(t.productId)],
+);
+
+/** Machines used in a treatment. */
+export const treatmentMachines = pgTable(
+  "treatment_machines",
+  {
+    orgId: orgId(),
+    treatmentId: text()
+      .notNull()
+      .references(() => treatments.id, { onDelete: "cascade" }),
+    assetId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.treatmentId, t.assetId] }), index().on(t.assetId)],
+);
+
+/** What was harvested from a field in a season: `quantity` in total, in `unit`. */
+export const yields = pgTable(
+  "yields",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id),
+    cropId: text().references(() => crops.id),
+    season: integer().notNull(),
+    date: text(),
+    areaHa: doublePrecision().notNull(),
+    quantity: doublePrecision().notNull(),
+    unit: text().notNull(),
+    output: text().notNull().default("main"),
+    moisturePct: doublePrecision(),
+    ticketId: text().references(() => tickets.id, { onDelete: "set null" }),
+    notes: text(),
+    createdBy: userRef(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId, t.season), index().on(t.fieldId), index().on(t.cropId)],
+);

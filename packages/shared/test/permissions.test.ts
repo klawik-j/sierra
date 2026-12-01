@@ -25,7 +25,7 @@ describe("can", () => {
     for (const settings of settingsCombos) for (const capability of capabilities) assert.equal(can("admin", capability, settings), capability !== "org.manage", `${capability} (${describeSettings(settings)})`);
   });
 
-  test("an employee only reads shared notes, plus what the farm settings allow", () => {
+  test("an employee only reads shared notes and records field work, plus what the farm settings allow", () => {
     for (const settings of settingsCombos) {
       const expected: Record<Capability, boolean> = {
         "org.manage": false,
@@ -40,6 +40,8 @@ describe("can", () => {
         "tickets.delete": false,
         "notes.viewShared": true,
         "worktime.manage": false,
+        "fieldwork.record": true,
+        "fieldwork.manage": false,
       };
       for (const capability of capabilities) assert.equal(can("employee", capability, settings), expected[capability], `${capability} (${describeSettings(settings)})`);
     }

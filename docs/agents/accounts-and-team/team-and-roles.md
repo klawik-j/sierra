@@ -23,9 +23,11 @@ Feature folder: `team`. The roles and `can()` are core, because every feature as
 | `members.manage`, `assets.manage`, `categories.manage`, `contacts.manage` | yes | yes | |
 | `tickets.editAny`, `tickets.assign`, `tickets.delete` | yes | yes | |
 | `worktime.manage` | yes | yes | |
+| `fieldwork.manage` (crops, product list, anyone's treatments and yields) | yes | yes | |
 | `tickets.create` | yes | yes | farm setting `employeesCreateTickets` |
 | `tickets.viewAll` | yes | yes | farm setting `employeesSeeAllTickets` |
 | `notes.viewShared` | yes | yes | yes |
+| `fieldwork.record` (treatments, yields, adding a missing product) | yes | yes | yes |
 
 An admin gets every capability except `org.manage`, so a new capability is granted to admins automatically. To give it to employees, add a `case` in `can()`.
 

@@ -4,6 +4,8 @@ import { en as contacts } from "../../features/contacts/en";
 import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
 import { en as fields } from "../../features/fields/en";
+import { en as fieldwork } from "../../features/fieldwork/en";
+import { en as products } from "../../features/products/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
 import { en as team } from "../../features/team/en";
@@ -147,6 +149,14 @@ export const en: Record<keyof typeof pl, string> = {
   "err.parcel_not_found": "No parcel found.",
   "err.too_many_parcels": "The field already has the maximum number of parcels.",
   "invalid.area": "Enter an area in hectares, e.g. 4.25.",
+  "nav.crops": "Crops",
+  "nav.products": "Products",
+  "more.crops": "Seasons, treatments, yields",
+  "more.products": "Fertilizers, plant protection, seed",
+  "quick.treatment": "Treatment",
+  "quick.treatmentHint": "Spraying, fertilizing, sowing – which field and with what",
+  "err.crop_in_use": "Treatments or yields are recorded for this crop, so it cannot be deleted. It can be corrected.",
+  "err.product_unit_locked": "Treatments already use this product, so its unit cannot change.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
@@ -154,9 +164,11 @@ export const en: Record<keyof typeof pl, string> = {
   ...contacts,
   ...dashboard,
   ...fields,
+  ...fieldwork,
   ...files,
   ...notes,
   ...notifications,
+  ...products,
   ...search,
   ...settings,
   ...team,

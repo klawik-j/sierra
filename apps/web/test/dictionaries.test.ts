@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { absenceKinds, assetStatuses, assetTypes, contactCategories, fileTags, meterKinds, notificationTypes, priorities, roles, ticketStatuses } from "@sierra/shared";
+import { absenceKinds, assetStatuses, assetTypes, contactCategories, cropCodes, cropRoles, fileTags, meterKinds, notificationTypes, priorities, productKinds, productUnits, roles, ticketStatuses, treatmentKinds, yieldOutputs, yieldUnits } from "@sierra/shared";
 import { en } from "../src/core/i18n/en";
 import { pl } from "../src/core/i18n/pl";
 
@@ -74,6 +74,14 @@ describe("enum labels", () => {
     ["meter kind", meterKinds.map((v) => `assets.meter.${v}`)],
     ["notification type (except absence)", notificationTypes.filter((v) => v !== "absence").map((v) => `notif.${v}`)],
     ["absence notification, per audience and kind", ["own", "forYou", "other"].flatMap((audience) => absenceKinds.map((kind) => `notif.absence.${audience}.${kind}`))],
+    ["crop", cropCodes.map((v) => `crop.${v}`)],
+    ["crop role", cropRoles.map((v) => `cropRole.${v}`)],
+    ["treatment kind", treatmentKinds.map((v) => `treatmentKind.${v}`)],
+    ["yield unit", yieldUnits.map((v) => `yieldUnit.${v}`)],
+    ["yield output", yieldOutputs.map((v) => `yieldOutput.${v}`)],
+    ["product kind", productKinds.map((v) => `productKind.${v}`)],
+    ["product unit", productUnits.map((v) => `unit.${v}`)],
+    ["product unit name", productUnits.map((v) => `unitName.${v}`)],
     ["photo tag (except document)", fileTags.filter((v) => v !== "document").map((v) => `photos.tag.${v}`)],
   ];
 
