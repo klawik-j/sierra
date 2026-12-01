@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
-import type { AssetDetails, OrgSettings } from "@sierra/shared";
+import type { AreaGeometry, AssetDetails, OrgSettings } from "@sierra/shared";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
@@ -107,6 +107,70 @@ export const assets = pgTable(
     deletedAt: ts("deleted_at"),
   },
   (t) => [index().on(t.orgId, t.kind)],
+);
+
+/**
+ * Land side of an asset of kind "field". The asset row is the field's identity (name, tickets, photos, and later
+ * seasons and crops); this row holds its outline, which is kept apart from the parcels the field lies on:
+ * one parcel can hold two fields and one field can span several parcels.
+ */
+export const fields = pgTable(
+  "fields",
+  {
+    assetId: text()
+      .primaryKey()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    orgId: orgId(),
+    /** GeoJSON Polygon or MultiPolygon, WGS84. */
+    boundary: jsonb().$type<AreaGeometry>(),
+    /** "parcels": merged from the linked parcels and rebuilt when they change. "manual": drawn by the user, left alone. */
+    boundarySource: text().notNull().default("parcels"),
+    /** Hectares, measured from `boundary`. */
+    boundaryAreaHa: doublePrecision(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/** A cadastral parcel (działka ewidencyjna) imported from Geoportal; one row per parcel and farm. */
+export const parcels = pgTable(
+  "parcels",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    /** Full identifier built on TERYT codes, e.g. `022602_1.0003.59`. */
+    teryt: text().notNull(),
+    number: text().notNull(),
+    precinct: text(),
+    commune: text(),
+    county: text(),
+    voivodeship: text(),
+    /** GeoJSON Polygon or MultiPolygon, WGS84. */
+    geometry: jsonb().$type<AreaGeometry>().notNull(),
+    /** Hectares: registered when `areaSource` is "registry", otherwise equal to `computedAreaHa`. */
+    areaHa: doublePrecision().notNull(),
+    areaSource: text().notNull(),
+    computedAreaHa: doublePrecision().notNull(),
+    soilClasses: jsonb().$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    fetchedAt: ts("fetched_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.orgId, t.teryt)],
+);
+
+export const fieldParcels = pgTable(
+  "field_parcels",
+  {
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    parcelId: text()
+      .notNull()
+      .references(() => parcels.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.fieldId, t.parcelId] }), index().on(t.orgId), index().on(t.parcelId)],
 );
 
 export const meterReadings = pgTable(

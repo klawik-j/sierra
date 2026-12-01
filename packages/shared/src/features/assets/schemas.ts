@@ -13,6 +13,8 @@ export const assetDetailsInput = z.object({
   serviceDue: isoDate,
   address: opt(300),
   areaM2: z.number().min(0).max(1e7).nullish().transform((v) => v ?? null),
+  /** Fields: hectares actually cropped. Empty means "what the parcels add up to". */
+  usableAreaHa: z.number().min(0.01).max(100000).nullish().transform((v) => v ?? null),
 });
 
 export const assetInput = z.object({

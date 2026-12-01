@@ -16,6 +16,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
   const act = useAct();
   const navigate = useNavigate();
   const machine = kind === "machine";
+  const field = kind === "field";
   const d = asset?.details;
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(() => ({
@@ -33,6 +34,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
     serviceDue: d?.serviceDue ?? "",
     address: d?.address ?? "",
     areaM2: d?.areaM2 ? String(d.areaM2) : "",
+    usableAreaHa: d?.usableAreaHa ? String(d.usableAreaHa) : "",
   }));
   const form = useFormErrors({
     name: t("assets.name"),
@@ -49,6 +51,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
     "details.serviceDue": t("assets.serviceDue"),
     "details.address": t("assets.address"),
     "details.areaM2": t("assets.area"),
+    "details.usableAreaHa": t("assets.usableArea"),
   });
   const err = (key: keyof typeof f) => form.of(pathOf(key));
   const bind = (key: keyof typeof f) => ({
@@ -67,7 +70,9 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
     const year = num(f.year);
     if (year !== null && !(Number.isInteger(year) && year >= 1900 && year <= 2100)) found["details.year"] = t("invalid.year");
     const area = num(f.areaM2);
-    if (!machine && area !== null && !(Number.isFinite(area) && area >= 0)) found["details.areaM2"] = t("invalid.number");
+    if (!machine && !field && area !== null && !(Number.isFinite(area) && area >= 0)) found["details.areaM2"] = t("invalid.number");
+    const usable = num(f.usableAreaHa);
+    if (field && usable !== null && !(Number.isFinite(usable) && usable >= 0.01)) found["details.usableAreaHa"] = t("invalid.area");
     if (!form.check(found)) return;
     const body = {
       kind,
@@ -77,7 +82,9 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
       notes: f.notes,
       details: machine
         ? { make: f.make, model: f.model, year: num(f.year), plate: f.plate, vin: f.vin, inspectionDue: f.inspectionDue || null, insuranceDue: f.insuranceDue || null, serviceDue: f.serviceDue || null }
-        : { address: f.address, areaM2: num(f.areaM2), year: num(f.year) },
+        : field
+          ? { usableAreaHa: usable }
+          : { address: f.address, areaM2: num(f.areaM2), year: num(f.year) },
     };
     setBusy(true);
     const result = asset ? await act(() => orgApi.patch("/assets/:id", { id: asset.id }, body), t("common.saved"), form) : await act(() => orgApi.post("/assets", body), undefined, form);
@@ -93,7 +100,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
       onClose={onClose}
       onSubmit={submit}
       size="lg"
-      title={asset ? t("assets.edit") : t(machine ? "assets.newMachine" : "assets.newBuilding")}
+      title={asset ? t("assets.edit") : t(machine ? "assets.newMachine" : field ? "assets.newField" : "assets.newBuilding")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -107,7 +114,7 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t("assets.name")} className="sm:col-span-2" error={err("name")}>
-          <Input {...bind("name")} placeholder={t(machine ? "assets.namePlaceholderMachine" : "assets.namePlaceholderBuilding")} maxLength={120} />
+          <Input {...bind("name")} placeholder={t(machine ? "assets.namePlaceholderMachine" : field ? "assets.namePlaceholderField" : "assets.namePlaceholderBuilding")} maxLength={120} />
         </Field>
         <Field label={t("assets.type")}>
           <Select {...bind("type")}>
@@ -118,16 +125,23 @@ export function AssetForm({ asset, kind, onClose }: { asset?: AssetDto; kind: As
             ))}
           </Select>
         </Field>
-        <Field label={t("assets.status")}>
-          <Select {...bind("status")}>
-            {assetStatuses.map((s) => (
-              <option key={s} value={s}>
-                {t(`assetStatus.${s}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {machine ? (
+        {/* A field is not "operational" or "out of service"; the condition is for machines and buildings. */}
+        {!field && (
+          <Field label={t("assets.status")}>
+            <Select {...bind("status")}>
+              {assetStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {t(`assetStatus.${s}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {field ? (
+          <Field label={t("assets.usableArea")} hint={t("assets.usableAreaHint")} error={err("usableAreaHa")}>
+            <Input {...bind("usableAreaHa")} inputMode="decimal" />
+          </Field>
+        ) : machine ? (
           <>
             <Field label={t("assets.make")} error={err("make")}>
               <Input {...bind("make")} maxLength={80} />

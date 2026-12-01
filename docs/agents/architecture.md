@@ -12,7 +12,7 @@ How the code is laid out, how a request travels through it, and the patterns eve
 | Feature | `features/<name>/` | One feature: its endpoints, screens, rules and texts | Core, its own files, and other features through their `index.ts` |
 | App | everything else in `src/` | Wiring: `app.ts` and `index.ts` (API), `App.tsx`, `main.tsx` and `app/` (web), `contract.ts` and `index.ts` (shared) | Core, and features through their `index.ts` |
 
-A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
+A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `fields`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
 
 The rules are enforced by `npm run lint` (rule `sierra/boundaries`, in `scripts/eslint/boundaries.js`):
 
@@ -81,6 +81,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `injectClient(app)` | `core/inject-client.ts` | In-process HTTP client with a cookie jar, used by tests and the seed |
 | `loadTicket(req, id)`, `visibleTicketIds(req)`, `nextTicketNumber(tx, orgId)` | `features/tickets` | Load a ticket the caller may see (else 404); which tickets a restricted employee sees; the next ticket number |
 | `findAsset()`, `assertAssetIds()` | `features/assets` | Verify assets belong to the farm |
+| `attachParcel()` | `features/fields` | Save a parcel in the farm and put it on a field (the seed uses it) |
 | `assertContactIds()` | `features/contacts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `features/team` | Members of the farm |
 | `fileDto()`, `removeOwnerFiles()`, `registerFileOwner()` | `features/files` | Files of a ticket, asset or note |

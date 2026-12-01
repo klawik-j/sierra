@@ -5,6 +5,8 @@ import { assetStatuses, isOpenStatus, type AssetDetailDto, type AssetStatus } fr
 import { ContactButtons, MapLink } from "../../core/ContactActions";
 import { DueBadge, smartSort, TicketList, useTickets } from "../tickets";
 import { assetDeadlines, assetIcon, AssetStatusBadge } from "./badges";
+import { assetKindMeta } from "./kinds";
+import { BoundaryShape, FieldLand, useField } from "../fields";
 import { AddFileButton, DocumentList, Gallery } from "../files";
 import { useContacts } from "../contacts";
 import { Button, Card, cx, EmptyState, Field, IconButton, PageLoader, Section, Select, useConfirm } from "../../core/ui";
@@ -63,10 +65,13 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
 
   const manage = can("assets.manage");
   const machine = asset.kind === "machine";
+  const field = asset.kind === "field";
+  const kind = assetKindMeta[asset.kind];
+  const land = useField(field ? asset.id : undefined).data;
   const Icon = assetIcon(asset);
   const d = asset.details;
   const owner = { ownerType: "asset" as const, ownerId: asset.id };
-  const listPath = machine ? "/machines" : "/buildings";
+  const listPath = kind.path;
 
   const related = useMemo(() => (tickets.data ?? []).filter((x) => x.assetIds.includes(asset.id)).sort(smartSort), [tickets.data, asset.id]);
   const open = related.filter((x) => isOpenStatus(x.status));
@@ -85,13 +90,15 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
     <>
       <Link to={listPath} className="-ml-1 mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-control px-1 text-sm font-bold text-muted hover:text-fg">
         <ArrowLeft size={17} aria-hidden />
-        {t(machine ? "nav.machines" : "nav.buildings")}
+        {t(kind.nav)}
       </Link>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center lg:mb-8">
         <div className="aspect-[16/9] w-full overflow-hidden rounded-card border border-line bg-surface-2 sm:aspect-square sm:w-36 lg:w-44">
           {asset.coverFileId ? (
             <img src={orgApi.fileUrl(asset.coverFileId, "preview")} alt="" className="size-full object-cover" />
+          ) : land?.boundary ? (
+            <BoundaryShape geometry={land.boundary} className="size-full bg-gradient-to-br from-primary-soft to-surface-2" />
           ) : (
             <div className="flex size-full items-center justify-center bg-gradient-to-br from-primary-soft to-surface-2 text-primary-ink/50">
               <Icon size={64} strokeWidth={1.25} aria-hidden />
@@ -100,7 +107,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <AssetStatusBadge status={asset.status} />
+            {!field && <AssetStatusBadge status={asset.status} />}
             <span className="text-sm font-semibold text-muted">{label(t, "assetType", asset.type)}</span>
           </div>
           <h1 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight lg:text-3xl">{asset.name}</h1>
@@ -129,6 +136,8 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         <div className="grid grid-cols-1 content-start gap-6">
+          {field && <FieldLand asset={asset} land={land} />}
+
           <Section title={t("assets.tickets")} count={open.length}>
             {open.length ? <TicketList tickets={open} hideAssets /> : <EmptyState icon={<ClipboardList size={22} aria-hidden />} title={t("assets.noOpenTickets")} />}
             {closed.length > 0 && (
@@ -201,6 +210,10 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
                       </div>
                     )}
                   </>
+                ) : field ? (
+                  <div className="col-span-2">
+                    <Fact label={t("assets.usableAreaFact")}>{d.usableAreaHa ? fmt.ha(d.usableAreaHa) : "—"}</Fact>
+                  </div>
                 ) : (
                   <>
                     {d.areaM2 && <Fact label={t("assets.area")}>{fmt.number(d.areaM2)} m²</Fact>}
@@ -214,7 +227,7 @@ function AssetView({ asset }: { asset: AssetDetailDto }) {
                     )}
                   </>
                 )}
-                {manage && (
+                {manage && !field && (
                   <div className="col-span-2">
                     <Field label={t("assets.status")}>
                       <Select value={asset.status} onChange={(e) => act(() => orgApi.patch("/assets/:id", { id: asset.id }, { status: e.target.value as AssetStatus }))}>

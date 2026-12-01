@@ -3,13 +3,13 @@ import { describe, test } from "node:test";
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { assetKinds, assetTypes } from "@sierra/shared";
-import { buildingIconNodes, buildingIcons, BuildingsIcon, machineIconNodes, machineIcons, MachinesIcon } from "../src/features/assets/assetIcons";
+import { buildingIconNodes, buildingIcons, BuildingsIcon, fieldIconNodes, fieldIcons, FieldsIcon, machineIconNodes, machineIcons, MachinesIcon } from "../src/features/assets/assetIcons";
 import { assetIcon } from "../src/features/assets/badges";
 
 type IconNode = (typeof machineIconNodes)["tractor"][number];
 type Point = [x: number, y: number];
 
-const iconSets = { machine: { nodes: machineIconNodes, icons: machineIcons }, building: { nodes: buildingIconNodes, icons: buildingIcons } };
+const iconSets = { machine: { nodes: machineIconNodes, icons: machineIcons }, building: { nodes: buildingIconNodes, icons: buildingIcons }, field: { nodes: fieldIconNodes, icons: fieldIcons } };
 const allIcons: [name: string, nodes: IconNode[]][] = assetKinds.flatMap((kind) => Object.entries(iconSets[kind].nodes).map(([type, nodes]): [string, IconNode[]] => [`${kind} ${type}`, nodes]));
 
 const num = (attrs: Record<string, string>, name: string) => {
@@ -135,9 +135,10 @@ describe("asset icon sets", () => {
     assert.equal(new Set(drawings).size, drawings.length);
   });
 
-  test("section icons are the tractor and the barn", () => {
+  test("section icons are the tractor, the barn and the arable field", () => {
     assert.equal(MachinesIcon, machineIcons.tractor);
     assert.equal(BuildingsIcon, buildingIcons.barn);
+    assert.equal(FieldsIcon, fieldIcons.arable);
   });
 
   test("icons render like Lucide icons: 24×24 grid, 2px round stroke, no fill, current colour", () => {
@@ -183,6 +184,7 @@ describe("assetIcon", () => {
     assert.equal(assetIcon({ kind: "building", type: "castle" }), buildingIcons.other);
     assert.equal(assetIcon({ kind: "machine", type: "" }), machineIcons.other);
     assert.equal(assetIcon({ kind: "building", type: "Barn" }), buildingIcons.other);
+    assert.equal(assetIcon({ kind: "field", type: "vineyard" }), fieldIcons.other);
   });
 
   test("never crosses kinds: a type of the other kind gets the fallback of its own kind", () => {
@@ -191,10 +193,15 @@ describe("assetIcon", () => {
     assert.ok(machineOnly.length > 0 && buildingOnly.length > 0);
     for (const type of buildingOnly) assert.equal(assetIcon({ kind: "machine", type }), machineIcons.other, type);
     for (const type of machineOnly) assert.equal(assetIcon({ kind: "building", type }), buildingIcons.other, type);
+    for (const type of [...machineOnly, ...buildingOnly]) assert.equal(assetIcon({ kind: "field", type }), fieldIcons.other, type);
+    for (const type of assetTypes.field.filter((type) => type !== "other")) {
+      assert.equal(assetIcon({ kind: "machine", type }), machineIcons.other, type);
+      assert.equal(assetIcon({ kind: "building", type }), buildingIcons.other, type);
+    }
   });
 
-  test("the two fallback icons are different", () => {
-    assert.notEqual(machineIcons.other, buildingIcons.other);
+  test("the fallback icons of the kinds are all different", () => {
+    assert.equal(new Set([machineIcons.other, buildingIcons.other, fieldIcons.other]).size, 3);
   });
 });
 
@@ -268,6 +275,25 @@ describe("icon drawing rules (docs/ICONS.md)", () => {
       [20, 20],
       [20, 9],
     ]);
+  });
+
+  test("fields share one plot and differ only by what grows on it, drawn inside the plot", () => {
+    const plot = fieldIconNodes.arable[0]!;
+    assert.deepEqual(pathVertices(plot[1].d!), [
+      [7, 6],
+      [17, 6],
+      [22, 20],
+      [2, 20],
+    ]);
+    for (const [type, nodes] of Object.entries(fieldIconNodes)) {
+      assert.deepEqual(nodes[0], plot, type);
+      assert.ok(nodes.length > 1, `${type} has no emblem`);
+      // Inside the plot (the furrows of arable land run from its far edge to its near edge).
+      for (const [x, y] of nodes.slice(1).flatMap(extents)) {
+        const spread = ((y - 6) * 5) / 14;
+        assert.ok(y >= 6 && y <= 20 && x >= 7 - spread && x <= 17 + spread, `${type}: (${x}, ${y})`);
+      }
+    }
   });
 
   test("buildings with their own silhouette do not use the shared shell", () => {

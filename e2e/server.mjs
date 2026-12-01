@@ -3,6 +3,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { startGeoportal } from "./geoportal.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const files = path.join(here, ".server", "files");
@@ -20,6 +21,11 @@ Object.assign(process.env, {
   // Every test registers its own farm from the same address.
   AUTH_RATE_LIMIT: "100000",
   LOG_LEVEL: process.env.LOG_LEVEL || "error",
+  // Every test adds parcels from the same address.
+  GEOPORTAL_RATE_LIMIT: "100000",
+  ULDK_REQUESTS_PER_MINUTE: "100000",
+  // Parcel lookups go to a stand-in with recorded answers, never to GUGiK.
+  ...(await startGeoportal()),
 });
 
 // Exit normally when Playwright stops the server, so Node writes its coverage data (NODE_V8_COVERAGE).

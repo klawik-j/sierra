@@ -17,9 +17,9 @@ test.describe("tickets", () => {
     await form.getByRole("button", { name: "Person" }).click();
     await dialog(page, "Assignees").getByRole("checkbox", { name: /Wanda Worker/ }).click();
     await dialog(page, "Assignees").getByRole("button", { name: "Done" }).click();
-    await form.getByRole("button", { name: "Machine or building" }).click();
-    await dialog(page, "Machines and buildings").getByRole("checkbox", { name: /John Deere 6155R/ }).click();
-    await dialog(page, "Machines and buildings").getByRole("button", { name: "Done" }).click();
+    await form.getByRole("button", { name: "Machine, building or field" }).click();
+    await dialog(page, "Machines, buildings and fields").getByRole("checkbox", { name: /John Deere 6155R/ }).click();
+    await dialog(page, "Machines, buildings and fields").getByRole("button", { name: "Done" }).click();
     await form.getByRole("button", { name: "Today" }).click();
     await form.getByRole("button", { name: "Create ticket" }).click();
 

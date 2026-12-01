@@ -2,6 +2,7 @@ import { pl as worktime } from "../../features/worktime/pl";
 import { pl as contacts } from "../../features/contacts/pl";
 import { pl as notes } from "../../features/notes/pl";
 import { pl as assets } from "../../features/assets/pl";
+import { pl as fields } from "../../features/fields/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
 import { pl as team } from "../../features/team/pl";
@@ -139,11 +140,22 @@ export const pl = {
   "contact.sms": "SMS",
   "contact.website": "Strona",
 
+  "nav.fields": "Pola",
+  "more.fields": "Działki, granice, powierzchnie",
+  "quick.field": "Pole",
+  "quick.fieldHint": "Działki i granice z Geoportalu",
+  "err.geoportal_busy": "Za dużo zapytań do Geoportalu. Spróbuj ponownie za minutę.",
+  "err.geoportal_unavailable": "Geoportal nie odpowiada. Spróbuj ponownie za chwilę.",
+  "err.parcel_not_found": "Nie znaleziono działki.",
+  "err.too_many_parcels": "Pole ma już maksymalną liczbę działek.",
+  "invalid.area": "Podaj powierzchnię w hektarach, np. 4,25.",
+
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
   ...auth,
   ...contacts,
   ...dashboard,
+  ...fields,
   ...files,
   ...notes,
   ...notifications,

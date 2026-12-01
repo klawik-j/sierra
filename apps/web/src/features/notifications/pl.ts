@@ -36,4 +36,6 @@ export const pl = {
   "notif.mention": "{who} wspomina o Tobie w komentarzu",
   "notif.status": "{who} – status zmieniony na „{to}”",
   "notif.unread": "Nieprzeczytane",
+  "activity.parcelAdded": "· dodano działkę {number}",
+  "activity.parcelRemoved": "· usunięto działkę {number}",
 } as const;

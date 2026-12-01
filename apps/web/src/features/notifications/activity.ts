@@ -7,6 +7,8 @@ export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) =>
   if (a.entityType === "asset") {
     if (a.action === "created") return t("activity.assetCreated");
     if (a.action === "status") return t("activity.assetStatus", { to: label(t, "assetStatus", String(d.to)) });
+    if (a.action === "parcelAdded") return t("activity.parcelAdded", { number: String(d.number ?? "") });
+    if (a.action === "parcelRemoved") return t("activity.parcelRemoved", { number: String(d.number ?? "") });
     return t("activity.assetEdited");
   }
   switch (a.action) {

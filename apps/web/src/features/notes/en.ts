@@ -14,7 +14,7 @@ export const en: Record<keyof typeof pl, string> = {
   "notes.filter.mine": "Mine",
   "notes.filter.shared": "Shared",
   "notes.linkAsset": "Link",
-  "notes.linkedAsset": "About a machine or building",
+  "notes.linkedAsset": "About a machine, building or field",
   "notes.new": "New note",
   "notes.privateBadge": "Private",
   "notes.privateHint": "Only you can see it.",

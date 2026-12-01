@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { StatusBadge, useTicketDrawer, useTickets } from "../tickets";
-import { assetIcon, useAssets } from "../assets";
+import { assetIcon, assetKindMeta, useAssets } from "../assets";
 import { cx, useFocusTrap, useLayer } from "../../core/ui";
 import { label, useT } from "../../core/i18n";
 import { useNotes } from "../notes";
@@ -59,7 +59,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     for (const a of assets.data ?? []) {
       const Icon = assetIcon(a);
       if (match(a.name, a.details.make, a.details.model, a.details.plate, a.details.vin)) {
-        out.push({ id: a.id, group: t(a.kind === "machine" ? "nav.machines" : "nav.buildings"), title: a.name, sub: [label(t, "assetType", a.type), a.details.plate].filter(Boolean).join(" · "), icon: <Icon size={18} aria-hidden />, run: go(() => navigate(`/assets/${a.id}`)) });
+        out.push({ id: a.id, group: t(assetKindMeta[a.kind].nav), title: a.name, sub: [label(t, "assetType", a.type), a.details.plate].filter(Boolean).join(" · "), icon: <Icon size={18} aria-hidden />, run: go(() => navigate(`/assets/${a.id}`)) });
       }
     }
     for (const c of contacts.data ?? []) {

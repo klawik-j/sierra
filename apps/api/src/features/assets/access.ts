@@ -19,5 +19,5 @@ export async function assertAssetIds(orgId: string, ids: string[]) {
     .select({ id: assets.id })
     .from(assets)
     .where(and(eq(assets.orgId, orgId), inArray(assets.id, ids), isNull(assets.deletedAt)));
-  if (rows.length !== new Set(ids).size) throw badRequest("invalid_reference", "Unknown machine or building");
+  if (rows.length !== new Set(ids).size) throw badRequest("invalid_reference", "Unknown machine, building or field");
 }

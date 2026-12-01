@@ -12,7 +12,7 @@ export const pl = {
   "notes.filter.mine": "Moje",
   "notes.filter.shared": "Wspólne",
   "notes.linkAsset": "Powiąż",
-  "notes.linkedAsset": "Dotyczy maszyny lub budynku",
+  "notes.linkedAsset": "Dotyczy maszyny, budynku lub pola",
   "notes.new": "Nowa notatka",
   "notes.privateBadge": "Prywatna",
   "notes.privateHint": "Widzisz ją tylko Ty.",

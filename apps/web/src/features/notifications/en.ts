@@ -38,4 +38,6 @@ export const en: Record<keyof typeof pl, string> = {
   "notif.mention": "{who} mentioned you in a comment",
   "notif.status": "{who} changed the status to \"{to}\"",
   "notif.unread": "Unread",
+  "activity.parcelAdded": "added parcel {number}",
+  "activity.parcelRemoved": "removed parcel {number}",
 };

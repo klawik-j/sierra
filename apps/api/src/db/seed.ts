@@ -3,8 +3,10 @@ import { buildApp } from "../app.js";
 import { injectClient } from "../core/inject-client.js";
 import { createUser } from "../features/auth/index.js";
 import { createOrganization } from "../features/farms/index.js";
+import { attachParcel } from "../features/fields/index.js";
 import { db, dbKind, migrate } from "./client.js";
 import { memberships, organizations, users } from "./schema.js";
+import { seedParcels } from "./seed-parcels.js";
 
 /**
  * Demo farm with fictional data. `--reset` removes the demo farm and accounts first.
@@ -78,6 +80,16 @@ const magazyn = await asset("building", "Magazyn zbożowy", "warehouse", { addre
 const garaz = await asset("building", "Garaż maszyn", "garage", { areaM2: 520, year: 2012 });
 await asset("building", "Warsztat", "workshop", { areaM2: 90, year: 2012 });
 
+// Fields get their parcels from data saved with the seed, not from Geoportal: seeding has to work offline.
+const field = async (name: string, type: string, teryts: string[], details: object = {}, extra: object = {}) => {
+  const id = await asset("field", name, type, details, extra);
+  for (const teryt of teryts) await attachParcel(db, orgId, id, seedParcels.find((p) => p.teryt === teryt)!);
+  return id;
+};
+const zaLasem = await field("Pole za lasem", "arable", ["300303_2.0006.64", "300303_2.0006.69"]);
+await field("Pole pod Strzyżewem", "arable", ["300303_2.0027.96/10"], { usableAreaHa: 9.6 }, { notes: "Pas przy rowie od zachodu nie jest obsiewany." });
+await field("Łąka przy strudze", "meadow", ["300303_2.0027.93"]);
+
 for (const [id, kind, value, off] of [
   [deere, "hours", 4210, -60],
   [deere, "hours", 4388, -2],
@@ -135,7 +147,7 @@ await ticket({ title: "Badanie techniczne Ursusa C-360", description: "Termin mi
 const pump = await ticket({ title: "Wymiana pompy w opryskiwaczu Amazone", description: "Pompa cieknie na uszczelnieniu. Część zamówiona u mechanika.", priority: "normal", status: "blocked", categoryId: cat["Naprawa"], assigneeIds: [marek], assetIds: [amazone], contactIds: [serwis], dueDate: day(5), estimateMinutes: 120 });
 await ticket({ title: "Naprawić dach stodoły po wichurze", description: "Zerwane trzy arkusze blachy od strony północnej.", priority: "high", categoryId: cat["Naprawa"], assigneeIds: [piotr, marek], assetIds: [stodola], dueDate: day(3), estimateMinutes: 360 });
 await ticket({ title: "Zamówić olej hydrauliczny 200 l", priority: "low", categoryId: cat["Zakup"], assigneeIds: [anna], dueDate: day(12) });
-await ticket({ title: "Orka pola za lasem (12 ha)", description: "Po zbiorze kukurydzy. Głębokość 25 cm.", priority: "normal", categoryId: cat["Prace polowe"], assigneeIds: [marek], assetIds: [deere], dueDate: day(6), estimateMinutes: 600 });
+await ticket({ title: "Orka pola za lasem", description: "Po zbiorze kukurydzy. Głębokość 25 cm.", priority: "normal", categoryId: cat["Prace polowe"], assigneeIds: [marek], assetIds: [deere, zaLasem], dueDate: day(6), estimateMinutes: 600 });
 await ticket({ title: "Uszczelnić bramę w magazynie zbożowym", priority: "normal", categoryId: cat["Konserwacja"], assetIds: [magazyn], dueDate: day(20), estimateMinutes: 90 });
 const lights = await ticket({ title: "Wymiana oświetlenia w garażu na LED", description: "12 opraw. Stare świetlówki do utylizacji.", priority: "low", categoryId: cat["Konserwacja"], assigneeIds: [piotr], assetIds: [garaz], estimateMinutes: 300 });
 const tyres = await ticket({ title: "Wymiana opon w przyczepie Pronar", priority: "normal", categoryId: cat["Naprawa"], assigneeIds: [marek], assetIds: [pronar], dueDate: day(-3), estimateMinutes: 120 });

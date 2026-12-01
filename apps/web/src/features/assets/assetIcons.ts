@@ -6,16 +6,19 @@ import { createLucideIcon, type LucideIcon } from "lucide-react";
  * round caps and joins, no fill) so they sit next to the Lucide UI icons. Rules: docs/ICONS.md.
  *   Machines  — side view facing right, wheels stand on y=20; towed implements end in a hitch at (22, 15).
  *   Buildings — front view standing on y=20; farm buildings share one roof + walls and differ by the emblem in the doorway.
+ *   Fields    — one plot running from the ground line (y=20) towards the horizon; they differ by what grows on it.
  */
 
 type Node = [tag: "path" | "circle" | "rect" | "ellipse", attrs: Record<string, string>];
 type MachineType = (typeof assetTypes)["machine"][number];
 type BuildingType = (typeof assetTypes)["building"][number];
+type FieldType = (typeof assetTypes)["field"][number];
 
 const wheel = (cx: number, r: 2 | 3 | 4): Node => ["circle", { cx: `${cx}`, cy: `${20 - r}`, r: `${r}` }];
 const hitch = (fromX: number): Node => ["path", { d: `M${fromX} 15H22` }];
 const roof: Node = ["path", { d: "M2 10 12 4l10 6" }];
 const walls: Node = ["path", { d: "M4 9v11h16V9" }];
+const plot: Node = ["path", { d: "M7 6h10l5 14H2z" }];
 
 export const machineIconNodes: Record<MachineType, Node[]> = {
   tractor: [
@@ -119,6 +122,15 @@ export const buildingIconNodes: Record<BuildingType, Node[]> = {
   other: [roof, walls, ["path", { d: "M8 16h.01M12 16h.01M16 16h.01" }]],
 };
 
+export const fieldIconNodes: Record<FieldType, Node[]> = {
+  arable: [plot, ["path", { d: "M10.5 6 9 20M13.5 6 15 20" }]],
+  meadow: [plot, ["path", { d: "M8.5 16v-3M12 16v-5M15.5 16v-3" }]],
+  pasture: [plot, ["path", { d: "M6.5 13h11M9 10.5v5.5M15 10.5v5.5" }]],
+  orchard: [plot, ["circle", { cx: "12", cy: "11.5", r: "2.5" }], ["path", { d: "M12 14v3" }]],
+  forest: [plot, ["path", { d: "M12 8.5 9 14h6z" }], ["path", { d: "M12 14v3" }]],
+  other: [plot, ["path", { d: "M8 14h.01M12 14h.01M16 14h.01" }]],
+};
+
 const toIcons = <T extends string>(prefix: string, nodes: Record<T, Node[]>) =>
   Object.fromEntries(
     Object.entries<Node[]>(nodes).map(([type, node]) => [type, createLucideIcon(`${prefix}-${type}`, node.map(([tag, attrs], i) => [tag, { ...attrs, key: `${i}` }]))]),
@@ -126,7 +138,9 @@ const toIcons = <T extends string>(prefix: string, nodes: Record<T, Node[]>) =>
 
 export const machineIcons = toIcons("machine", machineIconNodes);
 export const buildingIcons = toIcons("building", buildingIconNodes);
+export const fieldIcons = toIcons("field", fieldIconNodes);
 
 /** Section icons (navigation, quick add, tabs, empty states). */
 export const MachinesIcon = machineIcons.tractor;
 export const BuildingsIcon = buildingIcons.barn;
+export const FieldsIcon = fieldIcons.arable;

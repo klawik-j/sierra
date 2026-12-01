@@ -149,7 +149,7 @@ export const test = base.extend<{ farm: Farm; coverage: void; visitor: () => Pro
 
 // ---- Moving around: the phone has a bottom bar and a "More" screen, the desktop a sidebar ----
 
-type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
+type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Fields" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main navigation" });
 
@@ -173,7 +173,7 @@ export async function open(page: Page, screen: Screen, isMobile: boolean) {
 }
 
 /** Opens the "New" menu (the + button on a phone, the sidebar button on a desktop) and picks an entry. */
-export async function quickAdd(page: Page, entry: "Ticket" | "Working hours" | "Vacation or sick leave" | "Note" | "Machine" | "Building" | "Contact") {
+export async function quickAdd(page: Page, entry: "Ticket" | "Working hours" | "Vacation or sick leave" | "Note" | "Machine" | "Building" | "Field" | "Contact") {
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${entry}`) }).click();
 }

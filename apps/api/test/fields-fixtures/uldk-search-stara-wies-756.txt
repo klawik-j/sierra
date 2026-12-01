@@ -1,0 +1,10 @@
+8
+060405_2.0223.756|756|Stara Wieś|Mircze|powiat hrubieszowski|lubelskie
+060606_2.0014.AR_3.756|756|Stara Wieś|Kraśniczyn|krasnostawski|lubelskie
+061502_2.0010.756|756|Stara Wieś|Borki|powiat radzyński|lubelskie
+120707_2.0018.756|756|Stara Wieś|Limanowa|powiat limanowski|małopolskie
+121004_2.0013.756|756|Stara Wieś|Grybów|powiat nowosądecki|małopolskie
+140905_5.0027.756|756|Stara Wieś|Sienno|powiat lipski|mazowieckie
+141703_2.0012.756|756|Stara Wieś|Celestynów|powiat otwocki|mazowieckie
+180201_5.0005.756|756|Stara Wieś|Brzozów|powiat brzozowski|podkarpackie
+
