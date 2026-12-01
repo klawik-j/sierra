@@ -125,6 +125,29 @@ test.describe("crops, products, treatments and yields", () => {
     await expect(phone.getByRole("main").getByRole("button", { name: "Edit" })).toHaveCount(0);
   });
 
+  test("editing a treatment keeps the recorded amounts; a new area recalculates the totals from the doses", async ({ page, farm }) => {
+    const field = (await farm.api.post("/assets", { kind: "field", name: "Edited field", type: "arable" })).id as string;
+    const adjuvant = (await farm.api.post("/products", { name: "Atpolan 80 EC", kind: "other", unit: "ml" })).id as string;
+    await farm.api.post("/treatments", { fieldId: field, season: 2027, kind: "spraying", date: day(), areaHa: 5.5, products: [{ productId: adjuvant, quantity: 500 }] });
+    const amounts = async () => (await farm.api.get(`/treatments?fieldId=${field}`))[0].products[0];
+
+    await page.goto(`/assets/${field}`);
+    await page.getByRole("main").getByRole("button", { name: /^Spraying/ }).click();
+    const form = dialog(page, "Edit treatment");
+    await expect(form.getByLabel("Atpolan 80 EC: Total")).toHaveValue("500");
+    await form.getByLabel("BBCH stage").fill("14");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(toast(page).filter({ hasText: "Treatment recorded" })).toBeVisible();
+    expect(await amounts()).toMatchObject({ dose: 90.909091, quantity: 500 });
+
+    await page.getByRole("main").getByRole("button", { name: /^Spraying/ }).click();
+    await form.getByLabel("Treated area (ha)").fill("5");
+    await expect(form.getByLabel("Atpolan 80 EC: Total")).toHaveValue("454.5455");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await amounts()).toMatchObject({ dose: 90.9091, quantity: 454.5455 });
+  });
+
   test("the treatment is in the quick-add menu and needs a field and an area", async ({ page, farm }) => {
     void farm;
     await page.goto("/");

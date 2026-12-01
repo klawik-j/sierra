@@ -48,7 +48,10 @@ export function YieldForm({ record, preset, onClose }: { record?: YieldDto; pres
     notes: record?.notes ?? "",
   });
 
-  const crops = useCrops({ fieldId: fieldId || undefined }).data ?? [];
+  const cropsQuery = useCrops({ fieldId: fieldId || undefined });
+  const crops = cropsQuery.data ?? [];
+  // The crop suggestion needs the field's crops; saving before they arrive would file the record under no crop.
+  const cropsLoading = !!fieldId && cropsQuery.isPending;
   const fieldCrops = fieldId ? crops : [];
   const cropPick = pick ?? suggestedPick(fieldCrops, date, "harvest");
   const crop = fieldCrops.find((c) => c.id === cropPick.cropId);
@@ -105,7 +108,7 @@ export function YieldForm({ record, preset, onClose }: { record?: YieldDto; pres
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="primary" busy={busy || cropsLoading}>
             {t("common.save")}
           </Button>
         </>
