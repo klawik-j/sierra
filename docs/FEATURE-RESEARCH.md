@@ -1,0 +1,207 @@
+# Feature research: fields, economics, precision farming
+
+Research for the features a potential client asked for (30 Nov 2026). It covers how the features depend on each other, how they fit Sierra, and what the third-party services allow.
+
+Each finding is marked:
+
+- **Tested**: I called the live service on 30 Nov 2026 and saw the result.
+- **Docs**: read in the provider's official documentation, not exercised.
+- **Not checked**: from general knowledge or not researched yet. Verify before relying on it.
+
+## 1. Requested features
+
+| # | Feature | Category |
+|---|---|---|
+| 1 | Fields/parcels registry with boundaries on a map | Fields and land data |
+| 2 | Geoportal import: boundary and area from a parcel number | Fields and land data |
+| 3 | Soil quality classes (klasy bonitacyjne) | Fields and land data |
+| 4 | Treatment log per field (product, dose) | Field operations |
+| 5 | Yield records per field and season | Field operations |
+| 6 | Costs and revenues per field, crop and season | Economics |
+| 7 | KSeF purchase invoice import, feeding a product list | Accounting and purchases |
+| 8 | Soil nutrient maps from soil tests | Precision farming |
+| 9 | Vegetation maps from satellite images | Precision farming |
+| 10 | Water index layer | Precision farming |
+| 11 | Yield maps from combine sensors | Precision farming |
+| 12 | Fertilizing map built from several layers | Variable-rate fertilizing |
+| 13 | Export to the tractor terminal | Variable-rate fertilizing |
+
+## 2. How the features depend on each other
+
+```mermaid
+flowchart TD
+    F[1 Fields registry + map] --> G[2 Geoportal import]
+    G --> S[3 Soil quality classes]
+    F --> SE[Seasons and crops per field]
+    SE --> T[4 Treatment log]
+    SE --> Y[5 Yield records]
+    P[Product list + purchases] --> T
+    K[7 KSeF import] --> P
+    T --> E[6 Economics]
+    Y --> E
+    P --> E
+    F --> V[9 Vegetation map]
+    F --> W[10 Water index]
+    F --> N[8 Soil nutrient map]
+    F --> YM[11 Yield map]
+    S --> R[12 Layered fertilizing map]
+    V --> R
+    W --> R
+    N --> R
+    YM --> R
+    R --> X[13 Export to tractor]
+```
+
+What follows from this:
+
+- **The fields registry is the foundation.** Every other feature except KSeF import needs a field with a boundary.
+- **Two tracks split off after it** and can be built independently: economics (4, 5, 6, 7) and maps (3, 8 to 13).
+- **Two building blocks were not named by the client but are required:** seasons and crops per field, and a product list with purchases. Treatments, yields and economics all hang on them.
+- **KSeF import does not depend on fields.** It only fills the product list, so it can be built at any point, but it has little value before the treatment log exists.
+- **The export (13) is the end of the longest chain.** It needs at least one map layer and the fertilizing map before it can be built.
+
+## 3. Fit with the current app
+
+- **Fields (1 to 3) fit well.** `assets` already has a `kind` column and a `details` JSON column, and the requirements name fields/parcels as a planned asset kind. Tickets already link to assets, so a field gets tickets, photos and history for free.
+- **Field operations and economics (4 to 6) fit well.** Sierra already has "Field work" tickets, time logs and machines. A treatment can be created from a finished ticket, and labour and machine time can later feed the cost side. Reports and cost data are already a role capability.
+- **KSeF (7) fits as an optional per-farm integration.** It is the first feature where Sierra stores a credential for an outside system, so it needs encrypted secret storage per organization.
+- **Maps (8 to 13) are a different kind of product.** They add map rendering, raster processing and file-format work that Sierra has none of today. They fit as a module on top of fields, but they are the biggest scope increase.
+- **Hosting cost.** The target is under about €10/month on a t4g.nano. Features 1 to 7 do not threaten that. Raster work might: a field is only a few thousand 10 m pixels, so it should be light, but this is not measured.
+
+## 4. Third parties
+
+### 4.1 Parcels: ULDK (GUGiK)
+
+Use for feature 2.
+
+- **Access (Docs):** no registration and no API key. Free.
+- **Limits (Docs):** 200 requests/minute between 6:00 and 18:00, 40/minute otherwise, 10,000/day per IP. A free IP whitelist is available by e-mail to `uslugi.iip@gugik.gov.pl`.
+- **Lookup by parcel id (Tested):** `GetParcelById&id=022602_1.0003.59&result=geom_wkt&srid=4326` returned the parcel polygon in WGS84.
+- **Lookup by map point (Tested):** `GetParcelByXY&xy=21.0,52.2,4326` returned the parcel id. This allows "tap the map to add a parcel".
+- **Parcel id format:** TERYT-based, for example `022602_1.0003.59` (commune, precinct, parcel number). The farmer usually knows precinct name and parcel number, so the UI needs a commune and precinct picker. ULDK has search requests for this (**Not checked**).
+
+### 4.2 Official area and soil class: KIEG (GUGiK)
+
+Use for features 2 and 3. KIEG is the national service that fronts the county land registers.
+
+- **Access (Tested):** public WMS, no key: `https://integracja.gugik.gov.pl/cgi-bin/KrajowaIntegracjaEwidencjiGruntow`.
+- **Layers (Tested):** `dzialki`, `numery_dzialek`, `kontury` (soil class contours), `uzytki` (land use), `budynki`, `obreby`.
+- **Attributes at a point (Tested):** `GetFeatureInfo` with `INFO_FORMAT=text/xml` returned the parcel id, the **registered area in hectares** (0.2437 for the test parcel), land use code and contour code.
+- **Result:** the official area is available. Sierra does not have to compute it from the polygon.
+- **Overlay:** the `kontury` and `uzytki` layers can be shown as a map overlay with no processing on our side.
+- **Coverage:** not every county is included. The service has a `powiaty` layer listing the included ones. Coverage for the client's county is **Not checked**.
+
+### 4.3 Soil class polygons: county WFS
+
+Needed only if soil class is used as a calculation layer in feature 12. Viewing it needs only 4.2.
+
+- **Registry (Tested):** `https://integracja.gugik.gov.pl/eziudp/` lists each county's services. For county 0226 it returned an EGiB WFS address.
+- **One county (Tested):** `https://wms.powiat-zlotoryja.pl/zlotoryja-egib` offers `ms:kontury_klasyfikacyjne`, `ms:uzytki`, `ms:dzialki`.
+- **Risk:** each county runs its own server. I checked one. Layer names, attributes and availability in other counties are **Not checked**, and I expect them to differ. Plan for a per-county adapter and a manual-drawing fallback.
+
+### 4.4 Invoices: KSeF API 2.0 (Ministry of Finance)
+
+Use for feature 7. Source: the official integrator guide at `github.com/CIRFMF/ksef-api`.
+
+- **Environments (Docs):** TEST (`api-test.ksef.mf.gov.pl`), DEMO and PROD (`api.ksef.mf.gov.pl`). TEST accepts self-signed certificates and random NIPs, so development needs no real farm data.
+- **Do we need permission as a vendor?** I found no integrator registration or approval step in the guide. Access is granted by the taxpayer, per farm. I did not read every page, so treat this as likely, not certain.
+- **Cost:** the guide mentions no fees. I did not find an explicit statement that the API is free (**Not checked**).
+- **How a farm connects (Docs):** the farmer creates a KSeF token with the `InvoiceRead` permission and gives it to Sierra. Sierra exchanges it for a short-lived access token (`/auth/challenge`, then token authentication). A KSeF certificate is the alternative.
+- **The first token needs a signature (Docs):** generating the first token requires a one-time login with an electronic signature. In practice the farmer does this in the ministry's own KSeF application, not in Sierra.
+- **Token rules are changing now (Docs):** new token endpoints (`/tokens/rev2`) add a validity period and an approval step. They reach PROD on 1 Jan 2027. The old token endpoints are retired on 30 Sep 2027. Build against the new ones and plan a "reconnect KSeF" flow for expired tokens.
+- **Downloading (Docs):** the recommended sync is `POST /invoices/exports` in adjoining time windows using the High Water Mark date, then deduplication from `_metadata.json`. Purchases are the invoices where the farm is the buyer (`Subject2`).
+- **Limits (Docs):** metadata query and export: 8/second, 16/minute, 20/hour. Single invoice by number: 64/hour. A nightly sync per farm fits easily.
+- **Invoice content:** invoices are FA(3) XML with line items (name, quantity, unit, price). Field names must be taken from the XSD in the guide (**Not checked**).
+- **VAT RR (Docs):** a separate `FA_RR` schema exists and is live on PROD, so flat-rate farmer invoices can be in KSeF.
+- **Client libraries:** the official ones are C# and Java. Sierra is TypeScript, so we write a small client from the OpenAPI spec or use a community one (**Not checked**).
+
+Open legal question, **Not checked** (the ministry's pages returned 404 today): which of the client's purchases actually land in KSeF. It depends on whether the farm is an active VAT payer or a flat-rate farmer and whether sellers invoice it by NIP. Ask the client, and confirm with their accountant.
+
+The hard part is not the API. Invoice lines are free text ("Roundup 360 Plus 20L"). Turning them into products with a unit and a price per litre or kilogram needs a matching step the user confirms.
+
+### 4.5 Satellite images: Sentinel-2
+
+Use for features 9 and 10.
+
+- **Access (Tested):** the Earth Search STAC catalogue (`earth-search.aws.element84.com/v1`) needs no key. A query for a point in Poland returned a scene from 29 Nov 2026.
+- **Data (Tested):** each scene has cloud-optimized GeoTIFFs for red, near-infrared, short-wave infrared and a scene classification band (for masking clouds).
+- **Vegetation index:** NDVI from red and near-infrared, 10 m resolution.
+- **Water index:** NDMI or NDWI from near-infrared and short-wave infrared. The short-wave band is 20 m. Which index competitors mean by "water index" is **Not checked**.
+- **Processing:** `geotiff` (npm, MIT) reads only the part of the file that covers a field. Not tested on our server size.
+- **Alternative:** the Copernicus Data Space services compute indices server-side. Their free quota and terms are **Not checked**.
+- **Google Maps imagery cannot be used** for this. It has no near-infrared band, and using it for analysis is against its terms (**Not checked** against the current terms text).
+- **Limit:** cloud cover. In autumn and winter there may be weeks without a usable image.
+
+### 4.6 Tractor export and machine files
+
+Use for features 11 and 13.
+
+- **ISOXML (ISO 11783-10)** is the common task-file format for terminals. The `isoxml` npm package (Apache-2.0, v1.11.2) reads and writes it in TypeScript. It exists and is maintained. Its support for prescription grids is **Not checked**.
+- **Shapefile** is the usual fallback. `@mapbox/shp-write` writes it, `shpjs` reads it.
+- **Yield maps** arrive as ISOXML logs, shapefiles or maker-specific formats. Which formats the client's combine produces is **Not checked**.
+- **Maker cloud APIs** (John Deere Operations Center and others) are **Not checked**. File export and import by USB or the maker's portal is the starting point.
+- **Real-hardware testing is required.** Terminals differ in which parts of ISOXML they accept.
+
+### 4.7 Soil test results
+
+Use for feature 8. **Not checked.** Results come from regional chemical-agricultural stations or private labs, and I know of no public API. The input is most likely a file (CSV, XLS, shapefile or PDF) with sample points or zones. We need a sample file from the client before designing this.
+
+## 5. Technical foundations
+
+- **Field model:** asset kind `field`, made of one or more cadastral parcels. Store per parcel: id, registered area, boundary. Store per field: its own boundary (it can differ from the parcels), usable area.
+- **Geometry storage:** GeoJSON in a JSON column, WGS84. It works on both PGlite and PostgreSQL with no extension. PostGIS is possible later (`@electric-sql/pglite-postgis` exists on npm) but adds a production dependency.
+- **Geometry maths:** `@turf/*` for area and intersections, `proj4` for Polish coordinate systems.
+- **Map:** MapLibre GL or Leaflet. Both are open source and handle WMS overlays. The base map source is **Not checked** (GUGiK publishes an orthophoto service).
+- **External calls go through the API server,** with caching. That keeps us inside ULDK limits and hides KSeF tokens from the browser.
+- **Secrets:** KSeF tokens encrypted at rest, per organization, never returned to the client.
+- **Background jobs:** KSeF sync and satellite refresh need a scheduler. Sierra has none today.
+
+## 6. Suggested build order
+
+1. **Fields registry and map**, with Geoportal import (ULDK plus KIEG). Features 1, 2 and the view-only part of 3.
+2. **Seasons, crops, product list, treatment log, yield records.** Features 4 and 5. Products entered by hand.
+3. **Economics report** per field, crop and season. Feature 6.
+4. **KSeF import** into the product list. Feature 7.
+5. **Satellite layers,** view only. Features 9 and 10.
+6. **Soil test and yield map import.** Features 8 and 11.
+7. **Layered fertilizing map and tractor export.** Features 12 and 13.
+
+Steps 1 to 4 give a complete economics product with low technical risk. Steps 5 to 7 are where the unknowns are.
+
+## 7. Questions for the client
+
+- Which county are the fields in? (Decides KIEG and WFS coverage.)
+- Is the farm an active VAT payer or a flat-rate farmer, and do suppliers invoice it by NIP?
+- Which tractor terminal, spreader and combine do they use, and which file formats do those accept and produce?
+- Can they send one soil test result file and one yield map file?
+- Which competitor apps did they see, and what did "water index" mean there?
+
+## 8. Findings from building step 1 (30 Nov 2026)
+
+Added after step 1 (fields registry, map, Geoportal import) was built. Sections 1 to 7 above are unchanged; where a point below settles something marked **Not checked** there, it says so. Same labels as above.
+
+### ULDK (settles "search requests" in 4.1)
+
+- **Search by precinct name and parcel number (Docs, Tested):** `GetParcelByIdOrNr&id=Krzewina 134`. The first line of the answer is the number of parcels found, then one row per parcel. The name must be the whole precinct name with Polish letters; case does not matter (`krzewina 134` works, `Stara Wies 756` finds nothing, and a prefix such as `Krzew` finds no precinct).
+- **Names are not unique (Tested):** "Stara Wieś 756" returns 8 parcels, "Dąbrowa 12" returns 61. Asking for `commune,county,voivodeship` in `result` gives what the user needs to pick the right one. Putting the commune into the query (`Bogatynia Krzewina 134`) found nothing.
+- **Precincts by name (Tested):** `GetRegionByNameOrId&id=Krzewina` lists the precincts of that name. Not used: building a parcel id from a precinct id fails where the id carries a map sheet (`060606_2.0014.AR_3.756`), and `GetParcelByIdOrNr` already handles that.
+- **Failures (Tested):** always HTTP 200; the first line is `-1 brak wyników`, also for a malformed id or a point in the sea. "Not found" and "county server failed" cannot be told apart.
+- **Terms (Docs):** free also in a paid application, no licence agreement; the source has to be named ("Źródło: GUGiK, ULDK").
+- **Names differ by source (Tested):** the same parcel came back once as "Obręb 3 / Złotoryja (miasto)" and once as "OBRĘB 3 / ZŁOTORYJA". Sierra tidies names in capitals.
+
+### KIEG (adds to 4.2)
+
+- **Arable parcels (Tested, 10 rural points):** `Oznaczenie konturu` is a comma-separated list of every contour on the parcel, e.g. `RIIIb,Br/RIIIb,S/RIIIb,RIVa,RIVb,W`. It is the same wherever in the parcel the point is, and whichever layer is queried, so **the class at a point cannot be read** and neither can the area of each class. `Oznaczenie użytku` was empty in every answer.
+- **Area (Tested):** two or four decimals depending on the county (`0.32`, `17.5600`).
+- **Counties without figures (Tested):** 3 of the 10 points (powiat krakowski, szczecinecki, łomżyński) returned the parcel with a blank area and no contours. The `powiaty_uzytki` coverage layer shows the whole country as included, so it does not predict this. Settles "coverage" in 4.2 only in part: the client's county still has to be tried.
+- **Speed (Tested):** usually 0.2 to 0.5 s, but single answers took 5 s and 36 s. Sierra waits 8 s, then uses the computed area and lets the user fetch again.
+- **Terms (Docs, in the WMS capabilities):** no restrictions except automatic collection of images or `GetFeatureInfo` answers (harvesting). Asking about a parcel the user is adding is fine; a job that refreshes all parcels would not be.
+- **Overlay (Tested):** `dzialki` and `kontury` are drawn only from scale 1:10 000 (web map zoom 17), parcel numbers from 1:1 500. Contours are thin lines **without class labels**. Web-mercator (EPSG:3857) is supported and the browser may load the tiles directly.
+
+### Map and geometry (settles "base map source" in 5)
+
+- **Aerial photos (Tested):** GUGiK orthophoto WMTS, `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution`, has a standard web-mercator tile grid, zoom 0 to 19, no key, browser access allowed.
+- **Map with place names (Tested, capabilities only):** GUGiK's topographic WMTS services exist only in Polish grids (EPSG:2180, 4326), not web-mercator. Sierra uses OpenStreetMap's tile server for the street map. That is acceptable for light use only; it needs replacing before real traffic.
+- **Area maths (Tested):** `@turf/area` assumes a sphere of mean radius and reads 0.39% low in Poland. Sierra computes area on the WGS84 ellipsoid instead; this matched the closed-form value to 0.0001% and a PUWG-1992 calculation to 0.007%, and came within 0.0002 ha of the registered area on five parcels.
+- **Registered and geometric area differ (Tested, about 20 parcels):** mostly by under 1%, but by 3 to 4% either way on four of them. The registered figure is the legal one, so a computed area is always shown as computed.
+- **National EGiB WFS (Tested, capabilities only):** `https://mapy.geoportal.gov.pl/wss/service/PZGIK/EGIB/WFS/UslugaZbiorcza` offers parcels and buildings for the whole country. Whether it carries the registered area for the counties where KIEG has none is **Not checked**.
