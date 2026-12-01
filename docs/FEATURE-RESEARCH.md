@@ -205,3 +205,32 @@ Added after step 1 (fields registry, map, Geoportal import) was built. Sections 
 - **Area maths (Tested):** `@turf/area` assumes a sphere of mean radius and reads 0.39% low in Poland. Sierra computes area on the WGS84 ellipsoid instead; this matched the closed-form value to 0.0001% and a PUWG-1992 calculation to 0.007%, and came within 0.0002 ha of the registered area on five parcels.
 - **Registered and geometric area differ (Tested, about 20 parcels):** mostly by under 1%, but by 3 to 4% either way on four of them. The registered figure is the legal one, so a computed area is always shown as computed.
 - **National EGiB WFS (Tested, capabilities only):** `https://mapy.geoportal.gov.pl/wss/service/PZGIK/EGIB/WFS/UslugaZbiorcza` offers parcels and buildings for the whole country. Whether it carries the registered area for the counties where KIEG has none is **Not checked**.
+
+## 9. Findings from building step 2 (1 Dec 2026)
+
+Added after step 2 (seasons and crops per field, product list, treatment log, yield records) was built. Same labels as above; "Docs" here means the official legal text.
+
+### The plant protection record (ewidencja zabiegów)
+
+- **What it must contain (Docs, Reg. (EC) 1107/2009 art. 67(1)):** professional users keep records of the products they use for at least **3 years**: product name, time and dose, area and crop. Shown to the authority on request.
+- **Content and format (Docs, Implementing Reg. (EU) 2023/564, Annex):** product name and **authorisation number**; date and, where relevant, **start time**; dose (kg or l per ha); treated area (ha); crop by **EPPO code**; **BBCH** growth stage where relevant; location as the LPIS/GSAA parcel of the area-aid application, or another identification the Member State sets. Seed treatment and closed spaces have their own items. The user's name and the reason are not in the Annex; Member States may add items.
+- **Electronic (Docs, 2023/564 art. 2, 3, 5):** machine-readable electronic records, made without undue delay; a paper record must be converted within 30 days (Member States may allow until 31 January of the next year for uses before 2030). Applies from **1 January 2026**. Amended by **(EU) 2025/2203** (31 Oct 2025): Member States may leave uses before 1 January 2027 on paper.
+- **Poland (Docs, ustawa o środkach ochrony roślin, Dz.U. 2026 poz. 624; amendment Dz.U. 2025 poz. 1697):** art. 35 ust. 3 pkt 2 requires the **reason for the treatment** ("przyczyna wykonania zabiegu") in the record (integrated pest management); art. 37 makes the landholder keep a copy when a contractor sprays; art. 76 makes missing records a petty offence. New art. 78a uses both options: treatments before 1 January 2027 need not be electronic, and paper records may be converted by 31 January of the following year. In practice: electronic for the 2027 season, with conversion due by 31 January 2028 (my reading of the two together). Art. 67 of the Polish act is about training providers, not records.
+- **Government tool (Not checked):** the bill's memorandum says the delay is to build an IT tool for farmers; I found no live app or official format. Whether Sierra should export to it can only be decided once it exists.
+- **Fertilizers (Docs, nitrates programme, Dz.U. 2023 poz. 244):** holdings of 10 ha or more, or 10 livestock units or more, keep a nitrogen plan or calculation and a record of nitrogen fertilizing (date, crop and area, fertilizer, dose) for 3 years, paper or electronic.
+- **What Sierra holds:** a spraying stores all of the 2023/564 items except the EPPO code (crops are Sierra codes, mappable later) and the LPIS parcel (a field has its cadastral parcels with TERYT ids; the LPIS "działka rolna" from the area-aid application is a different unit and is not imported). The reason, who did it and the spray volume are stored too. No export is built.
+
+### Seasons and crops
+
+- **A season is the harvest year (Not checked against an official source; matches common use and the brief).** Autumn sowing and spraying of winter crops belong to next year's harvest. Sierra stores the season on every record and suggests the crop from the date and the kind of work; the user sees and can change it.
+- **Several crops per field and season** happen (catch crops, split fields). The model allows any number; one main crop is the common case.
+- **Crop list:** a fixed list of about 25 common Polish crops with winter and spring forms apart, plus "other" with a name. EPPO codes for them are **Not checked** and not stored.
+
+### Units and quantities
+
+- Doses are stored per hectare and in total, in the product's own unit (l, ml, kg, g, t, seed units). Small-dose herbicides are dosed in grams (e.g. 20–30 g/ha), so grams and millilitres are units of their own rather than fractions of kg or l. Seed of hybrids (maize, rapeseed, sugar beet) is sold in seed units (jednostki siewne).
+- Yields in t, dt (decitonne, "kwintal"), kg or pieces (bales), with grain and straw as separate records, and moisture for grain.
+
+### For step 3
+
+Prices go against `products` (a purchase with a price per product unit) and multiply `treatment_products.quantity`; revenue goes against `yields` per crop and season; labour comes from the ticket a treatment links (`treatments.ticketId`, time logs), machine use from `treatment_machines`. Details: [agents/farm-assets/crops-and-treatments.md](agents/farm-assets/crops-and-treatments.md).

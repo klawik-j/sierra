@@ -17,6 +17,10 @@ export const capabilities = [
   "tickets.delete",
   "notes.viewShared",
   "worktime.manage",
+  /** Record treatments and yields, and add a missing product while doing so. */
+  "fieldwork.record",
+  /** Plan crops per field and season, keep the product list, correct anyone's records. */
+  "fieldwork.manage",
 ] as const;
 export type Capability = (typeof capabilities)[number];
 
@@ -43,6 +47,7 @@ export function can(role: Role, capability: Capability, settings: OrgSettings = 
     case "tickets.viewAll":
       return settings.employeesSeeAllTickets;
     case "notes.viewShared":
+    case "fieldwork.record":
       return true;
     default:
       return false;

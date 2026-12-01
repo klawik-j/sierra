@@ -2,7 +2,7 @@
 
 Land the farm works, with boundaries and areas from the national land register. A field is an **asset** of kind `field` (see [machines-and-buildings.md](machines-and-buildings.md)), so tickets, notes, photos, documents, contacts and history work as for the other kinds. What makes it a field is its land: the cadastral parcels (działki ewidencyjne) it lies on, imported from Geoportal, and its own outline.
 
-This is step 1 of the plan in [docs/FEATURE-RESEARCH.md](../../FEATURE-RESEARCH.md). Seasons, crops, treatments and yields per field come next and will hang on the field asset.
+This is step 1 of the plan in [docs/FEATURE-RESEARCH.md](../../FEATURE-RESEARCH.md). Seasons, crops, treatments and yields (step 2) hang on the field asset: see [crops-and-treatments.md](crops-and-treatments.md).
 
 ## Code
 
@@ -63,7 +63,7 @@ Two free public services, no key. Only the API server calls them; the browser lo
 ## Web
 
 - `/fields` (in the sidebar, under More on a phone, and in the phone's asset tabs) lists fields with their outline, area and soil classes, next to a map of all fields on a desktop and as a list/map switch on a phone. Pointing at a field in the list or tapping it on the map selects it.
-- A field's asset page puts `FieldLand` first: map with the outline and parcels, the area to calculate with and the parcels' area (marked when any of it is computed), soil classes, and the parcel list with refresh and remove.
+- A field's asset page puts `FieldLand` first, then its crops and treatments by season (`FieldSeasons`, see [crops-and-treatments.md](crops-and-treatments.md)): map with the outline and parcels, the area to calculate with and the parcels' area (marked when any of it is computed), soil classes, and the parcel list with refresh and remove.
 - `AddParcelDialog` searches by precinct and number (a pick list when the name is ambiguous) or takes a tap on the map, previews the parcel and adds it. It stays open, because a field often lies on several parcels. The map opens on the field's parcels as they are when the map is shown (or on the farm's other fields). The answer to a tap is shown under the map, and on a phone over it with a close button, so it never hides the parcels beneath for good.
 - Fields have no condition: `AssetForm` hides the status and asks for the usable area instead.
 - **The map** is `LandMap`: GeoJSON shapes in, taps out. Leaflet and the tile addresses are only in `LandMapLeaflet.tsx`. Base map: GUGiK aerial photos (WMTS), or OpenStreetMap's street map, which is also used when zoomed out too far for photos to help. **OpenStreetMap's own tile server is for light use only; replace it before real traffic.** Overlays from KIEG: parcel boundaries and soil class contours, drawn only from zoom 17. Layer choices are remembered in `localStorage` (`sierra.map`). Inside a scrolling page one finger scrolls the page and two move the map. Labels that would overlap give way, the selected shape's last.
@@ -74,4 +74,4 @@ API: `apps/api/test/fields.test.ts` (routes, areas, shared parcels, permissions,
 
 ## Not built
 
-Drawing or editing a field's outline, splitting a parcel between fields by area, the area of each soil class (needs the county WFS services), seasons and crops, and everything after step 1 in [docs/FEATURE-RESEARCH.md](../../FEATURE-RESEARCH.md).
+Drawing or editing a field's outline, splitting a parcel between fields by area, the area of each soil class (needs the county WFS services), and everything after step 2 in [docs/FEATURE-RESEARCH.md](../../FEATURE-RESEARCH.md).

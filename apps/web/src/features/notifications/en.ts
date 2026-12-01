@@ -40,4 +40,7 @@ export const en: Record<keyof typeof pl, string> = {
   "notif.unread": "Unread",
   "activity.parcelAdded": "added parcel {number}",
   "activity.parcelRemoved": "removed parcel {number}",
+  "activity.treatmentAdded": "recorded a treatment: {kind}, {date}",
+  "activity.treatmentRemoved": "deleted a treatment: {kind}, {date}",
+  "activity.yieldAdded": "recorded a yield: {quantity}",
 };

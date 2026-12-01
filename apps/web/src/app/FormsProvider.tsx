@@ -1,10 +1,12 @@
-import { ClipboardList, Clock, Contact, StickyNote, TreePalm } from "lucide-react";
+import { ClipboardList, Clock, Contact, SprayCan, StickyNote, TreePalm } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { AssetForm, BuildingsIcon, FieldsIcon, MachinesIcon } from "../features/assets";
 import { Modal } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { ContactForm } from "../features/contacts";
+import { CropForm, TreatmentForm, YieldForm } from "../features/fieldwork";
+import { ProductForm } from "../features/products";
 import { NoteForm } from "../features/notes";
 import { TicketForm } from "../features/tickets";
 import { WorkDayForm } from "../features/worktime";
@@ -24,6 +26,10 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {request?.kind === "asset" && <AssetForm asset={request.asset} kind={request.assetKind} onClose={close} />}
       {request?.kind === "contact" && <ContactForm contact={request.contact} onClose={close} />}
       {request?.kind === "workday" && <WorkDayForm userId={request.userId} date={request.date} dayKind={request.dayKind} onClose={close} />}
+      {request?.kind === "crop" && <CropForm crop={request.crop} preset={request.preset} onClose={close} />}
+      {request?.kind === "treatment" && <TreatmentForm treatment={request.treatment} preset={request.preset} onClose={close} />}
+      {request?.kind === "yield" && <YieldForm record={request.record} preset={request.preset} onClose={close} />}
+      {request?.kind === "product" && <ProductForm product={request.product} onClose={close} />}
       {request?.kind === "quick" && <QuickAdd onClose={close} onPick={open} />}
     </FormsContext.Provider>
   );
@@ -34,6 +40,7 @@ function QuickAdd({ onClose, onPick }: { onClose: () => void; onPick: (r: FormRe
   const { can } = useOrg();
   const options = [
     can("tickets.create") && { icon: ClipboardList, label: t("quick.ticket"), hint: t("quick.ticketHint"), request: { kind: "ticket" } as FormRequest },
+    can("fieldwork.record") && { icon: SprayCan, label: t("quick.treatment"), hint: t("quick.treatmentHint"), request: { kind: "treatment" } as FormRequest },
     { icon: Clock, label: t("quick.hours"), hint: t("quick.hoursHint"), request: { kind: "workday" } as FormRequest },
     { icon: TreePalm, label: t("quick.absence"), hint: t("quick.absenceHint"), request: { kind: "workday", dayKind: "vacation" } as FormRequest },
     { icon: StickyNote, label: t("quick.note"), hint: t("quick.noteHint"), request: { kind: "note" } as FormRequest },

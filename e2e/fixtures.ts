@@ -149,7 +149,10 @@ export const test = base.extend<{ farm: Farm; coverage: void; visitor: () => Pro
 
 // ---- Moving around: the phone has a bottom bar and a "More" screen, the desktop a sidebar ----
 
-type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Fields" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
+type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Fields" | "Crops" | "Products" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
+
+/** Screens whose heading says more than their name in the navigation. */
+const headings: Partial<Record<Screen, string>> = { Crops: "Crops and treatments" };
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main navigation" });
 
@@ -169,11 +172,11 @@ export async function open(page: Page, screen: Screen, isMobile: boolean) {
     await mainNav(page).getByRole("link", { name: "More", exact: true }).click();
     await page.getByRole("main").getByRole("link", { name: new RegExp(`^${screen}`) }).click();
   }
-  if (screen !== "Dashboard") await expect(page.getByRole("heading", { level: 1, name: screen, exact: true })).toBeVisible();
+  if (screen !== "Dashboard") await expect(page.getByRole("heading", { level: 1, name: headings[screen] ?? screen, exact: true })).toBeVisible();
 }
 
 /** Opens the "New" menu (the + button on a phone, the sidebar button on a desktop) and picks an entry. */
-export async function quickAdd(page: Page, entry: "Ticket" | "Working hours" | "Vacation or sick leave" | "Note" | "Machine" | "Building" | "Field" | "Contact") {
+export async function quickAdd(page: Page, entry: "Ticket" | "Treatment" | "Working hours" | "Vacation or sick leave" | "Note" | "Machine" | "Building" | "Field" | "Contact") {
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${entry}`) }).click();
 }

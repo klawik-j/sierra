@@ -12,6 +12,8 @@ import { OrgProvider, useMe } from "./core/org";
 import { errorText } from "./core/queries";
 import { AssetPage, AssetsPage } from "./features/assets";
 import { FieldsPage } from "./features/fields";
+import { CropsPage } from "./features/fieldwork";
+import { ProductsPage } from "./features/products";
 import { LoginPage, logout, RegisterPage } from "./features/auth";
 import { InvitePage, TeamPage } from "./features/team";
 import { ContactsPage } from "./features/contacts";
@@ -133,6 +135,8 @@ export function App() {
         <Route path="machines" element={<AssetsPage kind="machine" />} />
         <Route path="buildings" element={<AssetsPage kind="building" />} />
         <Route path="fields" element={<FieldsPage />} />
+        <Route path="crops" element={<CropsPage />} />
+        <Route path="products" element={<ProductsPage />} />
         <Route path="assets/:assetId" element={<AssetPage />} />
         <Route path="notes" element={<NotesPage />} />
         <Route path="contacts" element={<ContactsPage />} />

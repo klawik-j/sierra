@@ -118,6 +118,8 @@ export function Modal({ open, onClose, title, children, footer, onSubmit, size =
             className={panelClass}
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
+              // React passes events up through portals: a dialog opened from another dialog's form must not submit that one too.
+              e.stopPropagation();
               onSubmit();
             }}
           >

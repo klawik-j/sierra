@@ -38,4 +38,7 @@ export const pl = {
   "notif.unread": "Nieprzeczytane",
   "activity.parcelAdded": "· dodano działkę {number}",
   "activity.parcelRemoved": "· usunięto działkę {number}",
+  "activity.treatmentAdded": "· zapisano zabieg: {kind}, {date}",
+  "activity.treatmentRemoved": "· usunięto zabieg: {kind}, {date}",
+  "activity.yieldAdded": "· zapisano plon: {quantity}",
 } as const;

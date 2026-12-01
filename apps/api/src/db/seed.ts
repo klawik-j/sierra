@@ -1,4 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
+import { workSeason } from "@sierra/shared";
 import { buildApp } from "../app.js";
 import { injectClient } from "../core/inject-client.js";
 import { createUser } from "../features/auth/index.js";
@@ -87,8 +88,8 @@ const field = async (name: string, type: string, teryts: string[], details: obje
   return id;
 };
 const zaLasem = await field("Pole za lasem", "arable", ["300303_2.0006.64", "300303_2.0006.69"]);
-await field("Pole pod Strzyżewem", "arable", ["300303_2.0027.96/10"], { usableAreaHa: 9.6 }, { notes: "Pas przy rowie od zachodu nie jest obsiewany." });
-await field("Łąka przy strudze", "meadow", ["300303_2.0027.93"]);
+const strzyzewo = await field("Pole pod Strzyżewem", "arable", ["300303_2.0027.96/10"], { usableAreaHa: 9.6 }, { notes: "Pas przy rowie od zachodu nie jest obsiewany." });
+const laka = await field("Łąka przy strudze", "meadow", ["300303_2.0027.93"]);
 
 for (const [id, kind, value, off] of [
   [deere, "hours", 4210, -60],
@@ -198,6 +199,39 @@ for (const offset of [-9, -8, -7, -6]) {
   const weekday = dateAt(offset).getDay();
   if (weekday !== 0 && weekday !== 6) await own.marek.ok("PUT", `${o}/worktime/${member.marek}/${day(offset)}`, { kind: "sick", note: "Zwolnienie lekarskie" });
 }
+
+// Crops, products, treatments and yields: this season (named by its harvest year) and the one before.
+const season = workSeason(day(0));
+const notAfterToday = (date: string) => (date > day(0) ? day(0) : date);
+const product = async (name: string, kind: string, unit: string) => (await api.ok("POST", `${o}/products`, { name, kind, unit })).id as string;
+await product("Saletra amonowa 34%", "fertilizer", "kg");
+const polifoska = await product("Polifoska 6", "fertilizer", "kg");
+const komplet = await product("Komplet 560 SC", "plant_protection", "l");
+await product("Mospilan 20 SP", "plant_protection", "g");
+const wheatSeed = await product("Pszenica ozima RGT Kilimanjaro, kwalifikat", "seed", "kg");
+const crop = async (fieldId: string, cropSeason: number, code: string, extra: object = {}) => (await api.ok("POST", `${o}/crops`, { fieldId, season: cropSeason, crop: code, ...extra })).id as string;
+const lasArea = (await api.ok("GET", `${o}/fields/${zaLasem}`)).areaHa as number;
+const rapeseed = await crop(zaLasem, season - 1, "winter_rapeseed", { variety: "DK Exstorm" });
+const wheat = await crop(zaLasem, season, "winter_wheat", { variety: "RGT Kilimanjaro" });
+await crop(strzyzewo, season, "grain_maize");
+await crop(laka, season, "grass");
+const treatment = (body: object) => api.ok("POST", `${o}/treatments`, { fieldId: zaLasem, areaHa: lasArea, performedBy: member.piotr, ...body });
+await treatment({ cropId: rapeseed, season: season - 1, kind: "harvest", date: notAfterToday(`${season - 1}-07-24`), machineIds: [claas] });
+await api.ok("POST", `${o}/yields`, { fieldId: zaLasem, cropId: rapeseed, season: season - 1, date: notAfterToday(`${season - 1}-07-24`), areaHa: lasArea, quantity: Math.round(lasArea * 3.6 * 10) / 10, unit: "t", moisturePct: 8.5 });
+await treatment({ cropId: wheat, season, kind: "fertilizing", date: notAfterToday(`${season - 1}-09-18`), machineIds: [deere], products: [{ productId: polifoska, dose: 250 }] });
+await treatment({ cropId: wheat, season, kind: "sowing", date: notAfterToday(`${season - 1}-09-22`), machineIds: [deere], products: [{ productId: wheatSeed, dose: 200 }] });
+await treatment({
+  cropId: wheat,
+  season,
+  kind: "spraying",
+  date: notAfterToday(`${season - 1}-10-14`),
+  startTime: "08:30",
+  machineIds: [deere, amazone],
+  reason: "Chwasty jedno- i dwuliścienne",
+  bbch: 12,
+  waterLPerHa: 200,
+  products: [{ productId: komplet, dose: 0.5 }],
+});
 
 await api.ok("POST", `${o}/notes`, { title: "Do omówienia z Anną", body: "Plan zasiewów na wiosnę.\nCzy bierzemy drugą przyczepę na żniwa?\nUrlopy pracowników w lipcu.", shared: false });
 await api.ok("POST", `${o}/notes`, { title: "Kody do bramy i alarmu", body: "Brama główna: pilot w biurze, zapasowy u Anny.\nAlarm w magazynie uzbraja się automatycznie o 22:00.", shared: true });
