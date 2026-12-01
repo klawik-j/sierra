@@ -6,13 +6,17 @@ import { useLocale, useT } from "../../core/i18n";
 import { ProductForm } from "../products";
 import { inputNumber, parseNumber, productOrder } from "./labels";
 
-/** One product in the form. The amount the user typed (`from`) is kept; the other is worked out from the area. */
+/**
+ * One product in the form. The amount the user typed (`from`) is kept; the other is worked out from the area.
+ * A line of a saved treatment starts as `stored`: both amounts stay exactly as recorded until the user changes one of them.
+ */
 export interface Line {
   key: string;
   productId: string;
   dose: string;
   quantity: string;
-  from: "dose" | "quantity";
+  from: "dose" | "quantity" | "stored";
+  stored?: { dose: number; quantity: number };
 }
 
 let nextKey = 0;
@@ -20,6 +24,7 @@ export const newLine = (productId: string, init: Partial<Line> = {}): Line => ({
 
 /** The other amount of a line, worked out from the one typed and the area; null when it cannot be. */
 export function derived(line: Line, areaHa: number | null) {
+  if (line.from === "stored") return null;
   const typed = parseNumber(line.from === "dose" ? line.dose : line.quantity);
   if (typed === null || typed <= 0 || !areaHa || areaHa <= 0) return null;
   const amounts = line.from === "dose" ? lineAmounts(typed, null, areaHa) : lineAmounts(null, typed, areaHa);
@@ -44,7 +49,7 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
             const product = byId.get(line.productId);
             const unit = product ? t(`unit.${product.unit}`) : "";
             const other = derived(line, areaHa);
-            const shown = (which: "dose" | "quantity") => (line.from === which ? line[which] : inputNumber(other, locale));
+            const shown = (which: "dose" | "quantity") => (line.from === which || line.from === "stored" ? line[which] : inputNumber(other, locale));
             return (
               <li key={line.key} className="rounded-card border border-line bg-surface-2 p-3">
                 <div className="flex items-start gap-2">
@@ -112,4 +117,11 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
       {adding && <ProductForm onTop kind={order[0]} onClose={() => setAdding(false)} onSaved={add} />}
     </Group>
   );
+}
+
+/** What the API gets for a line: the amount typed, or both recorded amounts of an untouched line. */
+export function lineBody(line: Line): { productId: string; dose?: number | null; quantity?: number | null } {
+  if (line.from === "stored" && line.stored) return { productId: line.productId, ...line.stored };
+  const amount = parseNumber(line.from === "quantity" ? line.quantity : line.dose);
+  return line.from === "quantity" ? { productId: line.productId, quantity: amount } : { productId: line.productId, dose: amount };
 }

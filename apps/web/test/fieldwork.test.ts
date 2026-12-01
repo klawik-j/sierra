@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import type { CropDto } from "@sierra/shared";
 import { cropName, inputNumber, parseNumber, productOrder, seasonChoices } from "../src/features/fieldwork/labels";
 import { suggestedPick } from "../src/features/fieldwork/CropPick";
-import { derived, newLine } from "../src/features/fieldwork/TreatmentProducts";
+import { derived, lineBody, newLine } from "../src/features/fieldwork/TreatmentProducts";
 import { pl } from "../src/core/i18n/pl";
 import type { TFn } from "../src/core/i18n";
 
@@ -30,6 +30,14 @@ describe("product lines", () => {
     assert.equal(derived(newLine("p", { quantity: "300", from: "quantity" }), 4), 75);
     assert.equal(derived(newLine("p", { dose: "0,5" }), null), null, "no area, no total");
     assert.equal(derived(newLine("p", { dose: "" }), 4), null);
+  });
+
+  test("a recorded line is sent back exactly as recorded until the user changes it", () => {
+    const stored = newLine("p", { dose: "90,9091", quantity: "500", from: "stored", stored: { dose: 90.909091, quantity: 500 } });
+    assert.equal(derived(stored, 5.5), null);
+    assert.deepEqual(lineBody(stored), { productId: "p", dose: 90.909091, quantity: 500 });
+    assert.deepEqual(lineBody({ ...stored, from: "dose" }), { productId: "p", dose: 90.9091 });
+    assert.deepEqual(lineBody({ ...stored, from: "quantity", quantity: "480" }), { productId: "p", quantity: 480 });
   });
 });
 

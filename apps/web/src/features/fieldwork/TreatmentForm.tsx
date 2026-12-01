@@ -15,7 +15,7 @@ import { useTickets } from "../tickets";
 import { CropPick, suggestedPick, type CropPickValue } from "./CropPick";
 import { inputNumber, parseNumber, treatmentIcons } from "./labels";
 import { useCrops } from "./queries";
-import { newLine, TreatmentProducts, type Line } from "./TreatmentProducts";
+import { lineBody, newLine, TreatmentProducts, type Line } from "./TreatmentProducts";
 
 export interface TreatmentPreset {
   fieldId?: string;
@@ -51,10 +51,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
   const [pick, setPick] = useState<CropPickValue | null>(treatment ? { cropId: treatment.cropId, season: treatment.season } : null);
   const [area, setArea] = useState<string | null>(treatment ? inputNumber(treatment.areaHa, locale) : null);
   const [lines, setLines] = useState<Line[]>(() =>
-    (treatment?.products ?? []).map((p) => {
-      const typedTotal = Math.abs(p.dose * treatment!.areaHa - p.quantity) > 1e-6;
-      return newLine(p.productId, typedTotal ? { quantity: inputNumber(p.quantity, locale), from: "quantity" } : { dose: inputNumber(p.dose, locale) });
-    }),
+    (treatment?.products ?? []).map((p) => newLine(p.productId, { dose: inputNumber(p.dose, locale), quantity: inputNumber(p.quantity, locale), from: "stored", stored: { dose: p.dose, quantity: p.quantity } })),
   );
   const [machineIds, setMachineIds] = useState<string[]>(treatment?.machineIds ?? []);
   const [performedBy, setPerformedBy] = useState(treatment?.performedBy ?? user.id);
@@ -68,7 +65,10 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
   const ticketId = treatment?.ticketId ?? preset?.ticketId ?? null;
   const ticket = (tickets.data ?? []).find((x) => x.id === ticketId);
 
-  const crops = useCrops({ fieldId: fieldId || undefined }).data ?? [];
+  const cropsQuery = useCrops({ fieldId: fieldId || undefined });
+  const crops = cropsQuery.data ?? [];
+  // The crop suggestion needs the field's crops; saving before they arrive would file the record under no crop.
+  const cropsLoading = !!fieldId && cropsQuery.isPending;
   const fieldCrops = fieldId ? crops : [];
   const fieldArea = land.data?.find((l) => l.assetId === fieldId)?.areaHa ?? null;
   const cropPick = pick ?? suggestedPick(fieldCrops, date, kind);
@@ -76,6 +76,11 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
   const defaultArea = crop?.areaHa ?? fieldArea;
   const areaText = area ?? inputNumber(defaultArea, locale);
   const areaHa = parseNumber(areaText);
+  // A new area changes the totals: recorded lines follow their dose from then on.
+  const setAreaText = (text: string | null) => {
+    setArea(text);
+    setLines((all) => all.map((l) => (l.from === "stored" ? { ...l, from: "dose" } : l)));
+  };
   const spraying = kind === "spraying";
 
   const form = useFormErrors({
@@ -106,8 +111,8 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
     if (spraying && f.bbch.trim() && (bbch === null || !Number.isInteger(bbch) || bbch < 0 || bbch > 99)) found.bbch = t("invalid.value");
     const water = parseNumber(f.water);
     if (spraying && f.water.trim() && (water === null || water <= 0)) found.waterLPerHa = t("invalid.number");
-    const amounts = lines.map((l) => parseNumber(l.from === "dose" ? l.dose : l.quantity));
-    if (amounts.some((n) => n === null || n <= 0)) found.products = t("invalid.number");
+    const sent = lines.map(lineBody);
+    if (sent.some((l) => (l.dose ?? l.quantity ?? 0) <= 0)) found.products = t("invalid.number");
     if (!form.check(found)) return;
     const body: TreatmentInput = {
       fieldId,
@@ -124,7 +129,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
       bbch: spraying ? bbch : null,
       waterLPerHa: spraying ? water : null,
       notes: f.notes,
-      products: lines.map((l, i) => (l.from === "dose" ? { productId: l.productId, dose: amounts[i] } : { productId: l.productId, quantity: amounts[i] })),
+      products: sent,
     };
     setBusy(true);
     const result = treatment ? await act(() => orgApi.put("/treatments/:id", { id: treatment.id }, body), t("treatment.saved"), form) : await act(() => orgApi.post("/treatments", body), t("treatment.saved"), form);
@@ -158,7 +163,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="primary" busy={busy || cropsLoading}>
             {t("common.save")}
           </Button>
         </>
@@ -200,7 +205,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
               form.clear("fieldId");
               setFieldId(e.target.value);
               setPick(null);
-              setArea(null);
+              setAreaText(null);
             }}
           >
             <option value="">—</option>
@@ -221,7 +226,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
           value={cropPick}
           onChange={(v) => {
             setPick(v);
-            setArea(null);
+            setAreaText(null);
           }}
         />
         <Field label={t("treatment.area")} hint={defaultArea ? t("treatment.areaHint", { area: fmt.ha(defaultArea) }) : undefined} error={form.of("areaHa")}>
@@ -230,7 +235,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
             value={areaText}
             onChange={(e) => {
               form.clear("areaHa");
-              setArea(e.target.value);
+              setAreaText(e.target.value);
             }}
           />
         </Field>
