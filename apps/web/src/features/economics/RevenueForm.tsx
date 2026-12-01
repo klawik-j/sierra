@@ -38,7 +38,9 @@ export function RevenueForm({ revenue, preset, onClose }: { revenue?: RevenueDto
   const [season, setSeason] = useState(revenue?.season ?? preset?.season ?? currentSeason());
   const [target, setTarget] = useState(revenue ? targetOf(revenue) : preset?.crop ? { ...targetOf(null), mode: "crop" as const, crop: preset.crop, cropName: preset.cropName ?? null } : targetOf(null));
   const harvest = harvestRevenueKinds.includes(kind);
-  const [amount, setAmount] = useState<AmountState>(amountState(revenue, harvest && basis === "gross" ? "7rr" : ""));
+  // A flat-rate farmer's sale carries the 7% flat-rate refund; subsidies and other income carry no VAT.
+  const defaultVat = (k: RevenueKind) => (harvestRevenueKinds.includes(k) && basis === "gross" ? "7rr" : "");
+  const [amount, setAmount] = useState<AmountState>(amountState(revenue, defaultVat(kind)));
   const [perUnit, setPerUnit] = useState(false);
   const [f, setF] = useState({
     date: revenue?.date ?? todayStr(),
@@ -129,7 +131,11 @@ export function RevenueForm({ revenue, preset, onClose }: { revenue?: RevenueDto
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Segmented label={t("economics.revenueKind")} value={kind} onChange={(k) => setKind(k)} options={revenueKinds.map((k) => ({ value: k, label: t(`revenueKind.${k}`) }))} className="flex" />
+          <Segmented label={t("economics.revenueKind")} value={kind} onChange={(k) => {
+              setKind(k);
+              // A new entry's VAT rate follows its kind, so a subsidy never gets the sale's 7% RR.
+              if (!revenue) setAmount((a) => ({ ...a, vatRate: defaultVat(k) }));
+            }} options={revenueKinds.map((k) => ({ value: k, label: t(`revenueKind.${k}`) }))} className="flex" />
           <p className="mt-1.5 text-sm text-muted">{t(`revenueKind.${kind}.hint`)}</p>
         </div>
         <Field label={t("economics.date")} error={form.of("date")}>
