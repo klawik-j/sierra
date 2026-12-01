@@ -12,7 +12,7 @@ import { assertProductIds } from "../products/index.js";
 import { loadTicket } from "../tickets/index.js";
 import { assertCanEdit, assertMachines, assertMember, cropFor, findField, seasonQuery } from "./access.js";
 
-async function treatmentDtos(orgId: string, where: SQL | undefined): Promise<TreatmentDto[]> {
+export async function treatmentDtos(orgId: string, where: SQL | undefined): Promise<TreatmentDto[]> {
   const rows = await db
     .select({ t: treatments, fieldName: assets.name })
     .from(treatments)

@@ -24,6 +24,7 @@ Feature folder: `team`. The roles and `can()` are core, because every feature as
 | `tickets.editAny`, `tickets.assign`, `tickets.delete` | yes | yes | |
 | `worktime.manage` | yes | yes | |
 | `fieldwork.manage` (crops, product list, anyone's treatments and yields) | yes | yes | |
+| `economics.manage` (purchases, prices, costs, revenues, the economics report) | yes | yes | |
 | `tickets.create` | yes | yes | farm setting `employeesCreateTickets` |
 | `tickets.viewAll` | yes | yes | farm setting `employeesSeeAllTickets` |
 | `notes.viewShared` | yes | yes | yes |

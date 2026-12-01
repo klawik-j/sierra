@@ -6,6 +6,7 @@ import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
+import { TreatmentCost } from "../economics";
 import { useTicketDrawer, useTickets } from "../tickets";
 import { cropName, treatmentIcons } from "./labels";
 
@@ -72,6 +73,7 @@ export function TreatmentList({ treatments, crops, showField }: { treatments: Tr
                     ))}
                   </span>
                 )}
+                <TreatmentCost treatmentId={x.id} />
                 {(x.reason || who) && <span className="mt-1 block text-xs text-muted">{[x.reason, who && t("treatment.by", { name: who })].filter(Boolean).join(" · ")}</span>}
               </span>
             </Row>

@@ -30,6 +30,9 @@ Design goals: visually pleasant, fast, simple enough for non-technical users.
 | Crop (uprawa) | What a field grows in a season. Usually one per field and season; a catch crop or a split field adds more. |
 | Treatment (zabieg) | One operation on a field: tillage, sowing, fertilizing, spraying, harvest, other; with the products used and their doses. |
 | Product (środek) | Something the farm applies to fields: fertilizer, plant protection product, seed, other. The farm keeps its own list. |
+| Purchase (zakup) | A purchase document (invoice, receipt) with lines: product, quantity, unit, net and gross amount. Prices the products used in treatments. |
+| Cost / revenue | Money spent or earned that is not a product used on a field: services, fuel, rent, taxes; crop sales, harvest valued, subsidies. Belongs to a field (and crop), a crop on every field, or the whole farm, in a season. |
+| Cost basis | Whether the farm counts net amounts (active VAT payer) or gross (flat-rate farmer, rolnik ryczałtowy). |
 | Yield (plon) | What a field gave in a season, in total, in a unit (t, dt, kg, pieces). |
 | Parcel | A cadastral parcel (działka ewidencyjna) from the land register, identified by its TERYT-based number (e.g. `300303_2.0006.64`). It has an official registered area. One parcel can hold several fields. |
 
@@ -61,7 +64,7 @@ Roles are per organization (a person may be an owner on one farm and an employee
 | View all tickets | ✅ | ✅ | configurable (own only / all) | own only |
 | Update ticket status, comment, add photos, log time | ✅ | ✅ | on tickets they're assigned to / created | on assigned tickets |
 | Delete tickets | ✅ | ✅ | ❌ | ❌ |
-| See reports / cost data | ✅ | ✅ | ❌ | ❌ |
+| See reports / cost data (purchases, prices, costs, revenues, the economics report) | ✅ | ✅ | ❌ | ❌ |
 | Record own working hours (current and previous month) | ✅ | ✅ | ✅ | ❌ |
 | Report own vacation or sick leave (also ahead) | ✅ | ✅ | ✅ | ❌ |
 | See who is on vacation | ✅ | ✅ | ✅ | ❌ |
@@ -249,7 +252,23 @@ Decisions (2026-12-01): a season is the harvest year; crops come from a fixed, t
 - FR-C6 **Yields**: field, crop, date, harvested area, quantity in total or per hectare, unit (t, dt, kg, pieces), main crop or straw, moisture.
 - FR-C7 **Views**: the farm's season (fields with their crops, the treatment log, the yields) and each field's history by season on its page; phone and desktop.
 - FR-C8 **History is kept**: records of a deleted field stay readable; a crop with records cannot be deleted; an employee changes only their own records.
-- *(Later)* prices, purchases, costs and revenue (step 3); KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); EPPO crop codes; one treatment on several fields at once.
+- *(Later)* KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); EPPO crop codes; one treatment on several fields at once.
+
+### 4.14 Farm economics
+
+What each field and crop earned or lost in a season, so fields, crops and seasons can be compared. Step 3 of [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md); details in [agents/farm-assets/economics.md](agents/farm-assets/economics.md).
+
+Decisions (2026-12-01, by the building agent; not yet confirmed with the client): the price of a product used is its latest purchase on or before the treatment day (else the first one after it, marked); farm-wide costs and subsidies are spread over the season's cropped hectares and shown apart from the field's own costs; harvest not sold yet is valued at the season's average sale price of that crop and shown as an estimate; a harvest with no sale at all is listed as missing, never counted as zero; until the farm says whether it is a VAT payer, gross amounts count.
+
+- FR-E1 **Purchases**: date, seller (free text, linked to a contact when it matches), document number, lines with product, quantity in any unit of the product's kind (fertilizer bought in t, used in kg), net and gross amount with the VAT rate. Shaped like an invoice so KSeF import (step 4) fills the same tables.
+- FR-E2 **Treatment cost**: each product's quantity × its price, per treatment and per hectare, with the purchase the price came from shown; a product without a purchase is listed as missing.
+- FR-E3 **Other costs**: services, fuel, hired labour, repairs, drying and storage, rent, insurance, taxes, other; for a field (and crop), a crop on all its fields, or the whole farm; in a season (autumn costs of winter crops go to next year's harvest).
+- FR-E4 **Revenues**: crop sales (crop, quantity, unit, amount or price per unit), harvest kept and valued (feed, own seed, stock), subsidies, other income; for a crop, a field or the farm.
+- FR-E5 **VAT**: net and gross both stored; the farm chooses which counts (active VAT payer: net; flat-rate farmer: gross, with the 7% flat-rate refund on sales).
+- FR-E6 **The report** per season, by field or by crop: revenue by kind, direct costs by category, gross margin (nadwyżka bezpośrednia), share of farm-wide costs, result, all also per hectare, with the previous season's result per hectare; what is missing listed with a way to fill it in; CSV export.
+- FR-E7 **Exact money**: whole grosze, rounded once per line or share; spread parts add up to the whole.
+- FR-E8 **Privacy**: employees see no prices, costs or results, in the UI or the API.
+- *(Later)* KSeF import (step 4); stock levels; labour and machine costs (need hourly rates).
 
 ## 5. User experience (mobile + desktop)
 
@@ -335,6 +354,11 @@ treatments(id, organization_id, field_id, crop_id, season, kind, date, start_tim
 treatment_products(treatment_id, product_id, dose, quantity)   -- per ha and total, in the product's unit
 treatment_machines(treatment_id, asset_id)
 yields(id, organization_id, field_id, crop_id, season, date, area_ha, quantity, unit, output, moisture_pct, ticket_id)
+economics_settings(organization_id, cost_basis[net|gross])
+purchases(id, organization_id, date, counterparty, contact_id, document_no, source[manual|ksef], source_ref)
+purchase_lines(purchase_id, product_id?, description, quantity, unit, net_amount, vat_rate, gross_amount)   -- money in grosze
+costs(id, organization_id, season, date, category, field_id?, crop_id?, crop?, crop_name?, net_amount, vat_rate, gross_amount, ...)
+revenues(id, organization_id, season, date, kind[sale|valuation|subsidy|other], field_id?, crop_id?, crop?, crop_name?, output, quantity, unit, net_amount, vat_rate, gross_amount, ...)
 meter_readings(asset_id, kind[hours|km], value, recorded_at, recorded_by)
 
 tickets(id, organization_id, number, title, description, status, priority, category_id,
@@ -374,7 +398,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Next: the economics report.
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14. Next: KSeF import of purchase invoices.
 
 **Ideas for later:** fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
 
@@ -423,6 +447,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Machines and buildings: registry with photos and cover, details, deadlines (inspection, insurance, service), meter readings (engine hours, km), documents, linked contacts, related open and closed tickets.
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
 - Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field.
+- Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".
 - Work time: one total per person and day with a note, the day's ticket time next to it, own month view, team view by day / week / month, spreadsheet export; employees can change the current and previous month, owner and admin anything.
 - Vacation and sick leave: entered as a range (also ahead), never overwriting logged hours; vacation visible to the team, sick leave only to the person and managers; notifications to owner and admin; "who is away" list; shown and counted in the work-time views and the export.

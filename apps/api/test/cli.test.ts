@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { workSeason } from "@sierra/shared";
 import { app, cleanUp, day, launchApp, prepareEnv, signIn, type Client } from "./helpers.js";
 
 /**
@@ -185,6 +186,20 @@ describe("the seeded demo farm", () => {
     const piotrs: typeof mine = await piotr.ok("GET", `${o}/notes`);
     assert.deepEqual(piotrs.map((n) => n.title).sort(), ["Kody do bramy i alarmu", null].sort(), "the owner's private note stays private");
     assert.equal(typeof piotrs.find((n) => n.title === null)!.assetId, "string");
+  });
+
+  test("has purchases, costs and revenues, so the economics report has figures and shows its gaps", async () => {
+    const season = workSeason(day(0));
+    const last = await jan.ok("GET", `${o}/economics/report?season=${season - 1}`);
+    assert.equal(last.basisChosen, false);
+    assert.equal(last.totals.sales, 3210000, "the rapeseed sold, gross with the flat-rate refund");
+    assert.equal(last.totals.subsidies, 450000);
+    assert.ok(last.totals.estimate > 0, "the unsold rapeseed is valued");
+    assert.deepEqual(last.gaps.map((g: { kind: string }) => g.kind).sort(), ["estimated"]);
+    const now = await jan.ok("GET", `${o}/economics/report?season=${season}`);
+    assert.deepEqual(now.gaps.filter((g: { kind: string }) => g.kind === "no_price").map((g: { productName: string }) => g.productName), ["Pszenica ozima RGT Kilimanjaro, kwalifikat"]);
+    assert.ok(now.totals.direct.fertilizer > 0 && now.totals.direct.plant_protection > 0 && now.totals.direct.insurance === 96000);
+    assert.equal((await piotr.call("GET", `${o}/economics/report?season=${season}`)).status, 403);
   });
 
   test("has four weeks of recorded hours, a booked vacation and a sick leave", async () => {

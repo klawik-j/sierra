@@ -5,6 +5,7 @@ import { pl as assets } from "../../features/assets/pl";
 import { pl as fields } from "../../features/fields/pl";
 import { pl as fieldwork } from "../../features/fieldwork/pl";
 import { pl as products } from "../../features/products/pl";
+import { pl as economics } from "../../features/economics/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
 import { pl as team } from "../../features/team/pl";
@@ -153,12 +154,15 @@ export const pl = {
   "invalid.area": "Podaj powierzchnię w hektarach, np. 4,25.",
   "nav.crops": "Uprawy",
   "nav.products": "Środki",
+  "nav.economics": "Ekonomika",
+  "more.economics": "Koszty, przychody, wynik pól i upraw",
+  "err.unit_mismatch": "Tej jednostki nie da się przeliczyć na jednostkę środka (np. litrów na kilogramy).",
   "more.crops": "Sezony, zabiegi, plony",
   "more.products": "Nawozy, środki ochrony, nasiona",
   "quick.treatment": "Zabieg",
   "quick.treatmentHint": "Oprysk, nawożenie, siew – na którym polu i czym",
   "err.crop_in_use": "Do tej uprawy są zapisane zabiegi lub plony, więc nie można jej usunąć. Można ją poprawić.",
-  "err.product_unit_locked": "Środek był już użyty w zabiegach, więc nie można zmienić jego jednostki.",
+  "err.product_unit_locked": "Środek był już użyty w zabiegach lub zakupach, więc nie można zmienić jego jednostki.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
@@ -171,6 +175,7 @@ export const pl = {
   ...notes,
   ...notifications,
   ...products,
+  ...economics,
   ...search,
   ...settings,
   ...team,

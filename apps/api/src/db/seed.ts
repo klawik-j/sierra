@@ -107,7 +107,7 @@ const dealer = await contact({ name: "Katarzyna Lis", company: "John Deere – A
 const vet = await contact({ name: "lek. wet. Paweł Maj", company: "Gabinet Weterynaryjny Maj", category: "vet", phone: "+48 605 222 333", phone2: "+48 61 555 03 04", address: "ul. Lipowa 9, 62-200 Gniezno" });
 await contact({ name: "Ewa Dąbrowska", company: "Ubezpieczenia Rolne", category: "insurer", phone: "+48 606 333 444", email: "ewa@ubezpieczenia-rolne.example" });
 const elektryk = await contact({ name: "Zbigniew Wójcik", company: "Elektro-Wójcik", category: "contractor", phone: "+48 607 444 555", notes: "Instalacje i wentylacja w budynkach inwentarskich." });
-await contact({ name: "Hurtownia Rolnik", category: "supplier", phone: "+48 61 555 05 06", email: "zamowienia@hurtownia-rolnik.example", address: "ul. Składowa 2, 62-200 Gniezno" });
+const hurtownia = await contact({ name: "Hurtownia Rolnik", category: "supplier", phone: "+48 61 555 05 06", email: "zamowienia@hurtownia-rolnik.example", address: "ul. Składowa 2, 62-200 Gniezno" });
 
 await api.ok("PUT", `${o}/assets/${deere}/contacts/${dealer}`, { role: "Dealer i serwis gwarancyjny" });
 await api.ok("PUT", `${o}/assets/${ursus}/contacts/${serwis}`, { role: "Mechanik" });
@@ -232,6 +232,20 @@ await treatment({
   waterLPerHa: 200,
   products: [{ productId: komplet, dose: 0.5 }],
 });
+
+// Economics: purchases price the products (the seed wheat is left unpriced, so the report shows a gap), a few costs,
+// last season's rapeseed partly sold, and the direct payments. The farm has not said yet whether it counts net or gross.
+const buy = (date: string, lines: object[]) => api.ok("POST", `${o}/purchases`, { date: notAfterToday(date), counterparty: "Hurtownia Rolnik", contactId: hurtownia, documentNo: `FV/${date.slice(0, 7)}/118`, lines });
+await buy(`${season - 1}-09-05`, [
+  { productId: polifoska, description: "Polifoska 6 big bag 500 kg", quantity: 2, unit: "t", netAmount: 520000, vatRate: "8", grossAmount: 561600 },
+  { productId: komplet, description: "Komplet 560 SC 5L", quantity: 10, unit: "l", netAmount: 98000, vatRate: "8", grossAmount: 105840 },
+]);
+const money = (body: object) => ({ vatRate: "23", ...body });
+await api.ok("POST", `${o}/costs`, money({ date: notAfterToday(`${season - 1}-07-24`), season: season - 1, category: "services", description: "Zbiór kombajnem – usługa", fieldId: zaLasem, cropId: rapeseed, netAmount: 220000, grossAmount: 270600 }));
+await api.ok("POST", `${o}/costs`, money({ date: notAfterToday(`${season - 1}-03-15`), season: season - 1, category: "tax", description: "Podatek rolny", vatRate: null, netAmount: 184000, grossAmount: 184000 }));
+await api.ok("POST", `${o}/costs`, money({ date: notAfterToday(`${season - 1}-09-01`), season, category: "insurance", description: "Ubezpieczenie upraw", crop: "winter_wheat", vatRate: "zw", netAmount: 96000, grossAmount: 96000 }));
+await api.ok("POST", `${o}/revenues`, money({ date: notAfterToday(`${season - 1}-08-10`), season: season - 1, kind: "sale", description: "Rzepak – skup", counterparty: "Elewator Gniezno", documentNo: `VAT RR ${season - 1}/31`, crop: "winter_rapeseed", quantity: 15, unit: "t", vatRate: "7rr", netAmount: 3000000, grossAmount: 3210000 }));
+await api.ok("POST", `${o}/revenues`, money({ date: notAfterToday(`${season - 1}-12-02`), season: season - 1, kind: "subsidy", description: "Dopłaty bezpośrednie (zaliczka)", vatRate: null, netAmount: 450000, grossAmount: 450000 }));
 
 await api.ok("POST", `${o}/notes`, { title: "Do omówienia z Anną", body: "Plan zasiewów na wiosnę.\nCzy bierzemy drugą przyczepę na żniwa?\nUrlopy pracowników w lipcu.", shared: false });
 await api.ok("POST", `${o}/notes`, { title: "Kody do bramy i alarmu", body: "Brama główna: pilot w biurze, zapasowy u Anny.\nAlarm w magazynie uzbraja się automatycznie o 22:00.", shared: true });

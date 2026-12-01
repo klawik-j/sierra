@@ -1,6 +1,6 @@
 # Sierra
 
-Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, fields on a map with parcels imported from Geoportal, crops, treatments (with products and doses) and yields per field and season, notes you can dictate, and contacts you can call with one tap.
+Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, fields on a map with parcels imported from Geoportal, crops, treatments (with products and doses) and yields per field and season, farm economics (purchases, costs, revenues and what each field and crop earned per season and per hectare), notes you can dictate, and contacts you can call with one tap.
 
 Built for one family farm, structured for many: every farm is a separate organization (tenant), so it can later be offered as a service. Phone first, with dedicated desktop layouts. UI in Polish and English.
 
@@ -179,6 +179,7 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet, the 
 | Look up parcels in Geoportal, add them to a field | ✅ | ✅ | |
 | Record treatments and yields, add a missing product | ✅ | ✅ | ✅ (change own only) |
 | Set crops per season, keep the product list | ✅ | ✅ | |
+| Economics: purchases, prices, costs, revenues, the report | ✅ | ✅ | |
 | Create tickets | ✅ | ✅ | setting |
 | See all tickets | ✅ | ✅ | setting (else: reported by / assigned to them) |
 | Edit any ticket, assign people, delete | ✅ | ✅ | own reports; may take a ticket themselves |
@@ -205,6 +206,8 @@ flowchart LR
 
 **Crops and treatments.** A season is a harvest year. `crops` say what a field grows in a season; `treatments` record what was done on it, with `treatment_products` (dose per hectare and total, in the product's unit, from the farm's own `products` list) and `treatment_machines`; `yields` what it gave. A treatment can link the ticket it came from, and a finished field ticket asks for it. Details: [docs/agents/farm-assets/crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md).
 
+**Economics.** `purchases` with `purchase_lines` price the products (the latest purchase on or before the treatment day); `costs` and `revenues` belong to a field (and crop), a crop across fields, or the whole farm; the report at `/economics` gives each field and crop its revenue, costs, margin, share of farm-wide costs and result, also per hectare, and lists what is missing instead of counting it as zero. Money is whole grosze, net and gross both stored; the farm says which counts. Owners and admins only. Details: [docs/agents/farm-assets/economics.md](docs/agents/farm-assets/economics.md).
+
 **Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`app/FormsProvider.tsx`). Texts are in each feature's `pl.ts` and `en.ts`, assembled in `apps/web/src/core/i18n/`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
 
 ## API
@@ -225,6 +228,7 @@ All under `/api`. Mutating requests need the `X-Requested-With` header (CSRF pro
 | GET | `/o/:orgId/fields`, `/fields/:id` | land data of fields: boundary, areas, soil classes; one field with its parcels |
 | POST, DELETE | `/o/:orgId/fields/:id/parcels` `{ teryt }`, `/parcels/:parcelId`, `/parcels/:parcelId/refresh` | add a parcel from Geoportal, remove it, fetch its data again |
 | GET, POST, PUT, DELETE | `/o/:orgId/crops`, `/treatments`, `/yields` (`?season=&fieldId=`), `/products` | crops per field and season, treatment log, yields, the product list |
+| GET, POST, PUT, DELETE | `/o/:orgId/purchases`, `/costs`, `/revenues`; GET/PUT `/economics/settings`; GET `/economics/report?season=`, `/economics/treatment-costs` | economics (owner and admin only) |
 | GET | `/o/:orgId/geoportal/parcels?precinct&number`, `/geoportal/parcel?teryt`, `/geoportal/parcel-at?lon&lat` | find parcels by precinct name and number; one parcel with boundary, area and soil classes; the parcel under a point |
 | | `/o/:orgId/contacts`, `/notes` (+ `/:id/convert`) | contacts, notes |
 | GET | `/o/:orgId/worktime?from&to[&userId]` | daily records + time per ticket for a date range, plus who is away across the team |

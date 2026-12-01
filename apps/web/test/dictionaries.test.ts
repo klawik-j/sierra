@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { absenceKinds, assetStatuses, assetTypes, contactCategories, cropCodes, cropRoles, fileTags, meterKinds, notificationTypes, priorities, productKinds, productUnits, roles, ticketStatuses, treatmentKinds, yieldOutputs, yieldUnits } from "@sierra/shared";
+import { absenceKinds, assetStatuses, assetTypes, contactCategories, costBases, cropCodes, cropRoles, fileTags, meterKinds, notificationTypes, priorities, productKinds, productUnits, reportCostKeys, revenueKinds, roles, ticketStatuses, treatmentKinds, vatRates, yieldOutputs, yieldUnits } from "@sierra/shared";
 import { en } from "../src/core/i18n/en";
 import { pl } from "../src/core/i18n/pl";
 
@@ -82,6 +82,12 @@ describe("enum labels", () => {
     ["product kind", productKinds.map((v) => `productKind.${v}`)],
     ["product unit", productUnits.map((v) => `unit.${v}`)],
     ["product unit name", productUnits.map((v) => `unitName.${v}`)],
+    ["report cost group", reportCostKeys.map((v) => `costKey.${v}`)],
+    ["revenue kind", revenueKinds.map((v) => `revenueKind.${v}`)],
+    ["revenue kind hint", revenueKinds.map((v) => `revenueKind.${v}.hint`)],
+    ["VAT rate", vatRates.map((v) => `vat.${v}`)],
+    ["cost basis", costBases.flatMap((v) => [`economics.basis.${v}`, `economics.basisOption.${v}`, `economics.basisOption.${v}.hint`])],
+    ["harvest pool unit", ["t", "pcs"].map((v) => `yieldUnit.${v}`)],
     ["photo tag (except document)", fileTags.filter((v) => v !== "document").map((v) => `photos.tag.${v}`)],
   ];
 
