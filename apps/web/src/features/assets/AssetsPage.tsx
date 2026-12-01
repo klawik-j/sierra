@@ -1,10 +1,11 @@
 import { ClipboardList, Gauge, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { assetStatuses, isOpenStatus, type AssetDto, type AssetKind, type AssetStatus } from "@sierra/shared";
+import { Link } from "react-router";
+import { assetStatuses, isOpenStatus, type AssetDto, type AssetStatus } from "@sierra/shared";
 import { BuildingsIcon, MachinesIcon } from "./assetIcons";
 import { assetDeadlines, assetIcon, AssetStatusBadge } from "./badges";
-import { Badge, Button, Chip, EmptyState, Input, PageHeader, PageLoader, Segmented } from "../../core/ui";
+import { Badge, Button, Chip, EmptyState, Input, PageHeader, PageLoader } from "../../core/ui";
+import { AssetKindTabs } from "./kinds";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { label, useT } from "../../core/i18n";
@@ -13,11 +14,11 @@ import { useOrgApi } from "../../core/queries";
 import { useTickets } from "../tickets";
 import { useAssets } from "./queries";
 
-export function AssetsPage({ kind }: { kind: AssetKind }) {
+/** Machines or buildings. Fields have a screen of their own (features/fields), with a map. */
+export function AssetsPage({ kind }: { kind: "machine" | "building" }) {
   const t = useT();
   const { can } = useOrg();
   const forms = useForms();
-  const navigate = useNavigate();
   const assets = useAssets();
   const tickets = useTickets();
   const [q, setQ] = useState("");
@@ -51,16 +52,7 @@ export function AssetsPage({ kind }: { kind: AssetKind }) {
       />
 
       <div className="mb-4 grid grid-cols-1 gap-2.5">
-        <Segmented
-          label={t("nav.assets")}
-          value={kind}
-          onChange={(v) => navigate(v === "machine" ? "/machines" : "/buildings")}
-          options={[
-            { value: "machine", label: <><MachinesIcon size={17} aria-hidden />{t("nav.machines")}</> },
-            { value: "building", label: <><BuildingsIcon size={17} aria-hidden />{t("nav.buildings")}</> },
-          ]}
-          className="flex lg:hidden"
-        />
+        <AssetKindTabs kind={kind} />
         {all.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 sm:max-w-xs">

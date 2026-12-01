@@ -1,6 +1,6 @@
-# Sierra — Requirements (v0.5)
+# Sierra — Requirements (v0.6)
 
-Status: **MVP implemented** (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-11-25
+Status: **MVP implemented**, plus fields with a map and Geoportal import (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-11-30
 
 ## 1. Vision
 
@@ -24,7 +24,9 @@ Design goals: visually pleasant, fast, simple enough for non-technical users.
 | User | A person with a login. Can be a member of one or more organizations. |
 | Membership | User ↔ organization link carrying the user's **role** in that organization. |
 | Ticket | A unit of work (repair, task, inspection, chore). |
-| Asset | Something tickets can relate to. Initially **Machine** and **Building**; designed to be extended (e.g. field/parcel, silo, livestock group). |
+| Asset | Something tickets can relate to: a **Machine**, a **Building** or a **Field**; designed to be extended (e.g. silo, livestock group). |
+| Field | A piece of land farmed as one unit. An asset, so it has tickets, photos, notes and history. It lies on one or more parcels and has its own boundary. |
+| Parcel | A cadastral parcel (działka ewidencyjna) from the land register, identified by its TERYT-based number (e.g. `300303_2.0006.64`). It has an official registered area. One parcel can hold several fields. |
 
 ## 3. Users and roles
 
@@ -44,6 +46,7 @@ Roles are per organization (a person may be an owner on one farm and an employee
 | Manage organization settings | ✅ | ❌ | ❌ | ❌ |
 | Invite / remove users, change roles | ✅ | ✅ (not owners) | ❌ | ❌ |
 | Create / edit / delete assets | ✅ | ✅ | ❌ | ❌ |
+| Look up parcels in Geoportal, add them to a field or remove them | ✅ | ✅ | ❌ | ❌ |
 | View assets | ✅ | ✅ | ✅ | only linked to their tickets |
 | Create tickets | ✅ | ✅ | ✅ (configurable) | ❌ |
 | Assign tickets to others | ✅ | ✅ | ❌ (configurable) | ❌ |
@@ -90,7 +93,7 @@ Fields:
 | Due date | Optional, with "overdue" / "due soon" highlighting. |
 | Estimated time | Hours (e.g. `2.5h`). |
 | Time spent | Sum of time logs (see FR-T6). |
-| Related assets | Zero or more machines and/or buildings. |
+| Related assets | Zero or more machines, buildings and/or fields. |
 | Labels / tags | Free tags. |
 | Attachments | Photos (and optionally PDFs). Each photo can be tagged **Before / After / Other**. |
 | Comments | Chronological, with photos allowed. |
@@ -126,8 +129,9 @@ Behaviour:
 
 ### 4.5 Asset model (generic)
 
-- Machines and buildings are both **assets** sharing a common core (name, type, status, photos, documents, tickets, history) plus type-specific fields.
-- New asset kinds (fields/parcels, livestock groups, tools, silos) can be added later without redesigning tickets.
+- Machines, buildings and fields are all **assets** sharing a common core (name, type, status, photos, documents, tickets, history) plus kind-specific data.
+- Fields were added this way (§4.12): a new kind and its own tables for land data, with tickets, notes and files untouched.
+- More asset kinds (livestock groups, tools, silos) can be added later without redesigning tickets.
 - Assets can be nested (building → room → equipment).
 
 ### 4.6 Dashboard
@@ -138,13 +142,13 @@ Behaviour:
 
 ### 4.7 Search
 
-- FR-S1 Global search across tickets, machines, buildings, users, contacts, and notes.
+- FR-S1 Global search across tickets, machines, buildings, fields, users, contacts, and notes.
 
 ### 4.8 Notes & voice dictation
 
 Inspired by Foxtrot: speaking is faster than typing on a phone, especially with dirty hands or gloves.
 
-- FR-N1 **Notes**: quick free-form notes (title optional, body, photos). A note can be private or shared with the organization, and optionally linked to a ticket, machine, building, or contact (e.g. "Tractor makes a noise at high revs — check bearing").
+- FR-N1 **Notes**: quick free-form notes (title optional, body, photos). A note can be private or shared with the organization, and optionally linked to a ticket, machine, building, field, or contact (e.g. "Tractor makes a noise at high revs — check bearing").
 - FR-N2 A note can be **converted into a ticket** with one tap (body → description, links and photos carried over).
 - FR-N3 **Dictation everywhere**: every multi-line text field (note body, ticket description, comment, checklist item, contact notes) has a microphone button. Speech is transcribed live and appended to the text, which stays editable.
 - FR-N4 Dictation uses the organization's/user's language (Polish by default).
@@ -206,6 +210,23 @@ Cases this is designed around:
 - FR-L8 **Overviews**: "Who is away" list (running and upcoming leave); leave shown in the day list, the week / month grid (`U` vacation, `Ch` sick leave) and a person's month, where planned days are listed too; counts of vacation and sick days per person and period, and per calendar year for one person; export includes the codes and both counts.
 - *(Later)* leave requests that need approval, vacation entitlement and remaining balance, half days, other kinds (unpaid, on-demand, childcare), warning when assigning a ticket to someone who is away, e-mail / push notification.
 
+### 4.12 Fields, parcels and the map
+
+The basis for farm economics and precision farming: costs and yields are counted per field and per hectare, so a field needs a boundary and a trustworthy area. This is step 1 of the plan in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md).
+
+Decisions (2026-11-30): Leaflet for the map; GUGiK aerial photos as the base map; boundaries stored as GeoJSON (WGS84) in JSON columns, no PostGIS.
+
+- FR-F1 **Fields registry**: name, type (arable land, meadow, pasture, orchard, forest, other), usable area, notes, photos, documents, contacts. A field is listed, searched and linked to tickets and notes like any other asset.
+- FR-F2 **Parcels**: a field lies on one or more cadastral parcels. Per parcel: identifier, number, precinct, commune, county, voivodeship, boundary, area, soil classes. The same parcel can be on several fields; it is stored once per farm.
+- FR-F3 **Geoportal import by number**: the user types what a farmer knows — the precinct (obręb) name and the parcel number — or a full identifier. A precinct name repeats across Poland, so when several parcels match, the user picks one from a list showing commune, county and voivodeship; parcels close to the farm's own land are listed first.
+- FR-F4 **Geoportal import from the map**: the user taps a parcel on the map; the parcel under the point is looked up and can be added.
+- FR-F5 **Areas**: the **registered area** comes from the land register (KIEG). Where the register has no figure, or cannot be reached, the area is **computed from the boundary** and marked as such everywhere it is shown; it can be fetched again later. A field also has a **usable area** entered by hand. The area used for calculations is the usable area if set, else the sum of its parcels, else the area of its boundary.
+- FR-F6 **Boundaries**: a field's boundary is kept apart from its parcels' boundaries. For now it is the merged outline of the parcels and is rebuilt when they change. The model has a boundary source (`parcels` / `manual`) so that drawing or editing it by hand can be added without a migration.
+- FR-F7 **Map**: every field on one map (list and map side by side on desktop, switched on a phone) and each field with its parcels on its own page. Base map: aerial photos, or a street map with place names (always the street map when zoomed far out). Overlays: parcel boundaries and soil class contours.
+- FR-F8 **Soil quality classes (view only)**: the class contours as a map overlay, and the list of land use / class codes the register gives for each parcel (e.g. `RIIIb`, `RIVa`, `W`), also summed up per field. The register does not give the area of each class through this service.
+- FR-F9 **Third-party services**: parcel lookups are made by the server (cached; a shared budget keeps Sierra inside ULDK's limits of 200 requests a minute by day, 40 at night, 10 000 a day). The land register's terms forbid harvesting, so it is only asked about a parcel a user is looking at or adding. The source (GUGiK) is named wherever its data is shown. Only map tiles are loaded by the browser directly.
+- *(Later, see FEATURE-RESEARCH.md)* seasons and crops per field, treatment log, yield records, economics, drawing and editing a field's boundary, the area of each soil class (county WFS), satellite layers, soil test and yield maps, fertilizing maps and export to the tractor.
+
 ## 5. User experience (mobile + desktop)
 
 Responsive does not just mean "the same page squeezed". Each screen is designed for both form factors.
@@ -263,6 +284,8 @@ Recommendation: **reuse the Foxtrot stack** (it's the one you like, it's fast, a
 | Files | S3 (MinIO / local fs in dev), sharp for thumbnails | Same as Foxtrot. |
 | Dictation | Browser Web Speech API (MVP); server-side Whisper / AWS Transcribe for voice memos (Phase 2) | Same as Foxtrot for MVP; zero cost. |
 | Auth | Cookie sessions + optional Google sign-in | Same as Foxtrot, extended with memberships/roles. |
+| Map | Leaflet; tiles from GUGiK (aerial photos, parcel and soil contour overlays) and OpenStreetMap (street map) | All sources are raster, which Leaflet handles in a small bundle and without WebGL. Wrapped in one component, loaded only where a map is shown. |
+| Land data | ULDK and KIEG (GUGiK) called from the API server; boundaries as GeoJSON in JSON columns; `@turf/union` to merge them | Free public services, no key. No database extension, so it runs on PGlite and PostgreSQL alike. |
 | Infra | Terraform on AWS (EC2 + CloudFront + S3), GitHub Actions | Same as Foxtrot; cheap for one tenant. |
 
 Main difference vs. Foxtrot: Foxtrot scopes data by `owner_id` (single user); Sierra scopes by `organization_id` with **memberships + roles + capability checks**.
@@ -277,8 +300,11 @@ users(id, email, name, password_hash, locale…)
 memberships(user_id, organization_id, role)
 invitations(organization_id, email, role, token, expires_at)
 
-assets(id, organization_id, kind[machine|building|…], parent_id, name, type, status, photo_file_id, notes, created_at…)
-   └ details (JSON, validated per kind): make, model, year, plate, vin, inspection/insurance/service due | address, area_m2, year built
+assets(id, organization_id, kind[machine|building|field|…], parent_id, name, type, status, photo_file_id, notes, created_at…)
+   └ details (JSON, validated per kind): make, model, year, plate, vin, inspection/insurance/service due | address, area_m2, year built | usable_area_ha
+fields(asset_id, organization_id, boundary (GeoJSON), boundary_source[parcels|manual], boundary_area_ha)   -- land side of a field asset
+parcels(id, organization_id, teryt, number, precinct, commune, county, voivodeship, geometry (GeoJSON), area_ha, area_source[registry|computed], computed_area_ha, soil_classes[], fetched_at)
+field_parcels(field_id, parcel_id)   -- many to many
 meter_readings(asset_id, kind[hours|km], value, recorded_at, recorded_by)
 
 tickets(id, organization_id, number, title, description, status, priority, category_id,
@@ -318,7 +344,9 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Ideas for later:** fields/parcels with map, crop & harvest log, fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Next: seasons, crops, treatments and yields per field.
+
+**Ideas for later:** fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
 
 ## 10. Open questions
 
@@ -363,6 +391,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Team: roles and permissions (capability based, enforced on the server), invitation links, accounts created by a manager, role change, removing access, temporary password set by a manager.
 - Tickets: all fields from §4.2, per-farm numbering (`GZD-12`), list and Kanban board (drag & drop), filters, sorting, search, checklist, comments with @mentions, time log vs. estimate, before / after / other photos, PDF attachments, full history, in-app notifications.
 - Machines and buildings: registry with photos and cover, details, deadlines (inspection, insurance, service), meter readings (engine hours, km), documents, linked contacts, related open and closed tickets.
+- Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".
 - Work time: one total per person and day with a note, the day's ticket time next to it, own month view, team view by day / week / month, spreadsheet export; employees can change the current and previous month, owner and admin anything.
 - Vacation and sick leave: entered as a range (also ahead), never overwriting logged hours; vacation visible to the team, sick leave only to the person and managers; notifications to owner and admin; "who is away" list; shown and counted in the work-time views and the export.
@@ -382,4 +411,5 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Offline mode, push / e-mail notifications, recurring maintenance, cost tracking, voice memos (Phase 2).
 - PostgreSQL row-level security as a second line of defence (NFR-1); a custom domain.
 - Work time and leave extras: pay rates and pay calculation, overtime rules, monthly approval, leave approval and balances, half days, reminders (§4.10 and §4.11 "Later").
+- Fields: drawing or editing a boundary by hand, splitting a parcel between fields by area, the area of each soil class, everything from step 2 on in FEATURE-RESEARCH.md (§4.12 "Later").
 - Self-service plans and billing (Phase 3).

@@ -1,0 +1,30 @@
+/* Leaflet draws these elements itself, so they are styled here and not with utility classes. Colours follow index.css. */
+.land-map .leaflet-container {
+  font: inherit;
+  background: var(--color-surface-2);
+}
+
+.land-map .leaflet-control-attribution {
+  font-size: 0.625rem;
+  background: rgb(255 255 255 / 0.75);
+  color: #1c2420;
+}
+
+.land-map .leaflet-control-attribution a {
+  color: inherit;
+}
+
+.land-map .land-map-label {
+  border: 0;
+  border-radius: 0.375rem;
+  padding: 1px 6px;
+  background: rgb(28 36 32 / 0.78);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.land-map .land-map-label::before {
+  display: none;
+}

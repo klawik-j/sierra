@@ -1,6 +1,6 @@
 # Icons
 
-Sierra uses [Lucide](https://lucide.dev) for UI icons. Asset types (machines and buildings) use a custom set drawn in [`apps/web/src/features/assets/assetIcons.ts`](../apps/web/src/features/assets/assetIcons.ts).
+Sierra uses [Lucide](https://lucide.dev) for UI icons. Asset types (machines, buildings and fields) use a custom set drawn in [`apps/web/src/features/assets/assetIcons.ts`](../apps/web/src/features/assets/assetIcons.ts).
 
 ![Asset icons](./asset-icons.svg)
 
@@ -38,7 +38,7 @@ Because of this, machines did not look like machines and buildings did not look 
 
 ## 2. Groups
 
-The custom set covers the two asset kinds from `assetTypes` in `@sierra/shared`:
+The custom set covers the asset kinds from `assetTypes` in `@sierra/shared`:
 
 | Family | Types |
 |---|---|
@@ -47,6 +47,7 @@ The custom set covers the two asset kinds from `assetTypes` in `@sierra/shared`:
 | **Machines**, fallback | other |
 | **Buildings**, farm buildings (shared shell) | cowshed, pigsty, henhouse, warehouse, garage, workshop, other |
 | **Buildings**, own silhouette | barn, silo, house, greenhouse |
+| **Fields** (shared plot) | arable, meadow, pasture, orchard, forest, other |
 
 All other groups were already consistent, so they stay on Lucide.
 
@@ -69,11 +70,16 @@ The icons are built with `createLucideIcon`, so they take the same props as any 
 - Farm buildings share one gable roof (`roof`) and walls (`walls`). They differ only by an **emblem in the doorway**: cow head (cowshed), snout (pigsty), egg (henhouse), stacked boxes (warehouse), roller door (garage), wrench (workshop), “…” (other).
 - Buildings with a unique shape use it instead: gambrel roof with an X‑braced door (barn), domed tower (silo), steep roof with a chimney and small door (house), glazed arch (greenhouse).
 
-**Section icons:** `MachinesIcon` (tractor) and `BuildingsIcon` (barn) are used for navigation, quick add, tabs and empty states, so a section and its items look alike.
+**Fields:** a plot seen from its near edge, running from the ground line (y = 20) towards the horizon.
+
+- All fields share one plot (`plot`), as farm buildings share their walls. They differ only by **what grows on it**: furrows (arable), blades of grass (meadow), a fence (pasture), a round tree (orchard), a conifer (forest), “…” (other).
+- The emblem stays inside the plot, so the plot outline still reads at 17 px. The furrows of arable land run from its far edge to its near edge.
+
+**Section icons:** `MachinesIcon` (tractor), `BuildingsIcon` (barn) and `FieldsIcon` (arable) are used for navigation, quick add, tabs and empty states, so a section and its items look alike.
 
 ## Adding a type
 
 1. Add the type to `assetTypes` in `packages/shared/src/enums.ts` and add translations.
-2. Add its nodes to `machineIconNodes` / `buildingIconNodes`. TypeScript fails until every type has an icon. Follow the rules above and reuse the helpers.
+2. Add its nodes to `machineIconNodes` / `buildingIconNodes` / `fieldIconNodes`. TypeScript fails until every type has an icon. Follow the rules above and reuse the helpers.
 3. Check it at 13, 17, 19, 24 and 56 px (56 px uses `strokeWidth={1.25}` on asset cards).
 4. Regenerate the sheet: `npx tsx scripts/icon-sheet.ts`.

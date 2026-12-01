@@ -2,11 +2,13 @@ import type { LucideIcon } from "lucide-react";
 import type { AssetDto, AssetStatus } from "@sierra/shared";
 import { dueState } from "../../core/format";
 import { useT } from "../../core/i18n";
-import { buildingIcons, machineIcons } from "./assetIcons";
+import { assetKindMeta } from "./kinds";
 import { Badge } from "../../core/ui";
 
-export const assetIcon = (asset: Pick<AssetDto, "kind" | "type">): LucideIcon =>
-  asset.kind === "machine" ? (machineIcons[asset.type as keyof typeof machineIcons] ?? machineIcons.other) : (buildingIcons[asset.type as keyof typeof buildingIcons] ?? buildingIcons.other);
+export const assetIcon = (asset: Pick<AssetDto, "kind" | "type">): LucideIcon => {
+  const { icons } = assetKindMeta[asset.kind] ?? assetKindMeta.machine;
+  return icons[asset.type] ?? icons.other;
+};
 
 const assetStatusTone: Record<AssetStatus, "primary" | "warn" | "danger" | "muted"> = {
   operational: "primary",

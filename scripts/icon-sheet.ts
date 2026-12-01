@@ -1,7 +1,7 @@
 // Draws docs/asset-icons.svg, the specimen sheet of the custom asset icons.
 //   npx tsx scripts/icon-sheet.ts
 import { writeFileSync } from "node:fs";
-import { buildingIconNodes, machineIconNodes } from "../apps/web/src/features/assets/assetIcons";
+import { buildingIconNodes, fieldIconNodes, machineIconNodes } from "../apps/web/src/features/assets/assetIcons";
 
 const CELL = 96;
 const ICON = 48;
@@ -10,6 +10,7 @@ const attrs = (a: Record<string, string>) => Object.entries(a).map(([k, v]) => `
 const rows = [
   ["Machines", machineIconNodes],
   ["Buildings", buildingIconNodes],
+  ["Fields", fieldIconNodes],
 ] as const;
 const cols = Math.max(...rows.map(([, set]) => Object.keys(set).length));
 const width = cols * CELL + 32;

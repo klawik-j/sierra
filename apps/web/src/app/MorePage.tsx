@@ -1,6 +1,6 @@
 import { Bell, ChevronRight, Clock, Contact, Settings, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
-import { BuildingsIcon } from "../features/assets";
+import { BuildingsIcon, FieldsIcon } from "../features/assets";
 import { RoleBadge } from "../features/team";
 import { Avatar, PageHeader } from "../core/ui";
 import { useT } from "../core/i18n";
@@ -15,6 +15,7 @@ export function MorePage() {
   const items: { to: string; icon: LucideIcon; label: string; hint: string; badge?: number }[] = [
     { to: "/worktime", icon: Clock, label: t("nav.worktime"), hint: t("more.worktime") },
     { to: "/buildings", icon: BuildingsIcon, label: t("nav.buildings"), hint: t("more.buildings") },
+    { to: "/fields", icon: FieldsIcon, label: t("nav.fields"), hint: t("more.fields") },
     { to: "/contacts", icon: Contact, label: t("nav.contacts"), hint: t("more.contacts") },
     { to: "/team", icon: Users, label: t("nav.team"), hint: t("more.team") },
     { to: "/notifications", icon: Bell, label: t("nav.notifications"), hint: t("more.notifications"), badge: unread },

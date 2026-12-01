@@ -22,7 +22,7 @@ function asset(deadlines: Partial<Pick<AssetDto["details"], "inspectionDue" | "i
     type: "tractor",
     status: "operational",
     notes: null,
-    details: { make: null, model: null, year: null, plate: null, vin: null, inspectionDue: null, insuranceDue: null, serviceDue: null, address: null, areaM2: null, ...deadlines },
+    details: { make: null, model: null, year: null, plate: null, vin: null, inspectionDue: null, insuranceDue: null, serviceDue: null, address: null, areaM2: null, usableAreaHa: null, ...deadlines },
     coverFileId: null,
     hours: null,
     km: null,

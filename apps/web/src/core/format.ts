@@ -71,6 +71,8 @@ export function useFmt() {
         return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? `${a.getDate()}–${this.day(to)}` : `${this.day(from)} – ${this.day(to)}`;
       },
       number: (n: number) => new Intl.NumberFormat(locale).format(n),
+      /** Hectares the way the land register writes them: "4,87 ha", "9,9535 ha". */
+      ha: (n: number) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n)} ha`,
       /** Minutes as decimal hours for tables and inputs: "7,5" / "7.5". */
       hours: (minutes: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(minutes / 60),
       /** date-fns pattern in the user's language, e.g. `pattern(date, "EEEE, d MMMM")`. */

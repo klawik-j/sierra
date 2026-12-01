@@ -3,6 +3,7 @@ import { en as worktime } from "../../features/worktime/en";
 import { en as contacts } from "../../features/contacts/en";
 import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
+import { en as fields } from "../../features/fields/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
 import { en as team } from "../../features/team/en";
@@ -137,11 +138,22 @@ export const en: Record<keyof typeof pl, string> = {
   "contact.sms": "Text",
   "contact.website": "Website",
 
+  "nav.fields": "Fields",
+  "more.fields": "Parcels, boundaries, areas",
+  "quick.field": "Field",
+  "quick.fieldHint": "Parcels and boundaries from Geoportal",
+  "err.geoportal_busy": "Too many Geoportal lookups. Try again in a minute.",
+  "err.geoportal_unavailable": "Geoportal is not responding. Try again in a moment.",
+  "err.parcel_not_found": "No parcel found.",
+  "err.too_many_parcels": "The field already has the maximum number of parcels.",
+  "invalid.area": "Enter an area in hectares, e.g. 4.25.",
+
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
   ...auth,
   ...contacts,
   ...dashboard,
+  ...fields,
   ...files,
   ...notes,
   ...notifications,

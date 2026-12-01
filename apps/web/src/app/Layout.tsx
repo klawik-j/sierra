@@ -7,7 +7,7 @@ import { CommandPalette } from "../features/search";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { useNotifications } from "../features/notifications";
-import { BuildingsIcon, MachinesIcon } from "../features/assets";
+import { BuildingsIcon, FieldsIcon, MachinesIcon } from "../features/assets";
 import { Avatar, buttonClass, cx, iconButtonClass, optionClass } from "../core/ui";
 import { Brand } from "../core/Brand";
 
@@ -60,6 +60,7 @@ export function Layout() {
     { to: "/worktime", label: t("nav.worktime"), icon: Clock, active: at("/worktime") },
     { to: "/machines", label: t("nav.machines"), icon: MachinesIcon, active: at("/machines") },
     { to: "/buildings", label: t("nav.buildings"), icon: BuildingsIcon, active: at("/buildings") },
+    { to: "/fields", label: t("nav.fields"), icon: FieldsIcon, active: at("/fields") },
     { to: "/notes", label: t("nav.notes"), icon: StickyNote, active: at("/notes") },
     { to: "/contacts", label: t("nav.contacts"), icon: Contact, active: at("/contacts") },
     { to: "/team", label: t("nav.team"), icon: Users, active: at("/team") },
@@ -67,7 +68,7 @@ export function Layout() {
   const mobile = [
     main[0]!,
     main[1]!,
-    { to: "/machines", label: t("nav.assets"), icon: MachinesIcon, active: at("/machines", "/buildings", "/assets") },
+    { to: "/machines", label: t("nav.assets"), icon: MachinesIcon, active: at("/machines", "/buildings", "/fields", "/assets") },
     main.find((n) => n.to === "/notes")!,
     { to: "/more", label: t("nav.more"), icon: Menu, active: at("/more", "/worktime", "/contacts", "/team", "/settings", "/notifications") },
   ];

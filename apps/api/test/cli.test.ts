@@ -145,6 +145,20 @@ describe("the seeded demo farm", () => {
     assert.equal((await jan.ok("GET", `${o}/assets/${byName(assets, "Obora A").id}`)).contacts.length, 2);
   });
 
+  test("has three fields on real parcels, with registered areas, soil classes and a ticket", async () => {
+    const assets: (Named & { kind: string; type: string })[] = await jan.ok("GET", `${o}/assets`);
+    const fields = assets.filter((x) => x.kind === "field");
+    assert.deepEqual(fields.map((x) => [x.name, x.type]).sort(), [["Pole pod Strzyżewem", "arable"], ["Pole za lasem", "arable"], ["Łąka przy strudze", "meadow"]]);
+    // Saved with the seed, so seeding needs no network: Goślinowo 64 + 69 (4.87 + 1.31 ha), Strzyżewo Smykowe 96/10 and 93.
+    const land: { assetId: string; parcelCount: number; parcelsAreaHa: number; parcelsAreaOfficial: boolean; areaHa: number; areaBasis: string; boundary: { type: string } }[] = await jan.ok("GET", `${o}/fields`);
+    const of = (name: string) => land.find((f) => f.assetId === byName(fields, name).id)!;
+    assert.deepEqual([of("Pole za lasem").parcelCount, of("Pole za lasem").parcelsAreaHa, of("Pole za lasem").areaBasis, of("Pole za lasem").boundary.type], [2, 6.18, "parcels", "Polygon"]);
+    assert.deepEqual([of("Pole pod Strzyżewem").areaHa, of("Pole pod Strzyżewem").areaBasis, of("Pole pod Strzyżewem").parcelsAreaHa], [9.6, "usable", 9.9535]);
+    assert.ok(land.every((f) => f.parcelsAreaOfficial));
+    const ploughing = (await jan.ok("GET", `${o}/tickets`)).find((t: Ticket) => t.title === "Orka pola za lasem");
+    assert.ok(ploughing.assetIds.includes(byName(fields, "Pole za lasem").id));
+  });
+
   test("has twelve tickets in every state, with checklist, comments and logged time", async () => {
     const tickets: Ticket[] = await jan.ok("GET", `${o}/tickets`);
     assert.deepEqual(tickets.map((t) => t.key).sort(), Array.from({ length: 12 }, (_, i) => `GZD-${i + 1}`).sort());
@@ -209,6 +223,7 @@ describe("the seeded demo farm", () => {
     assert.deepEqual([asEmployee.status, asEmployee.body.error], [403, "forbidden"]);
     const anna = await signIn("anna@example.com", SEED_PASSWORD);
     assert.equal((await anna.call("POST", `${o}/assets`, { kind: "machine", name: "Kosiarka", type: "mower" })).status, 200);
-    assert.equal((await jan.ok("GET", `${o}/assets`)).length, 12);
+    // Six machines, five buildings, three fields and the mower.
+    assert.equal((await jan.ok("GET", `${o}/assets`)).length, 15);
   });
 });

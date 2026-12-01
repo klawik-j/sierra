@@ -1,6 +1,6 @@
 # Sierra
 
-Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, notes you can dictate, and contacts you can call with one tap.
+Web app (PWA) for running a farm: tickets (who does what, by when, with before/after photos), working hours, vacations and sick leave per person, the machine park, buildings, fields on a map with parcels imported from Geoportal, notes you can dictate, and contacts you can call with one tap.
 
 Built for one family farm, structured for many: every farm is a separate organization (tenant), so it can later be offered as a service. Phone first, with dedicated desktop layouts. UI in Polish and English.
 
@@ -30,6 +30,8 @@ Or open `/register` to start an empty farm of your own.
 To try it on a phone, open `http://<your-computer-ip>:5174` on the same Wi-Fi. Dictation and "install to home screen" need HTTPS, so they only work on `localhost` until the app is deployed.
 
 PGlite is single-process: run `db:seed` / `db:reset` with the API stopped.
+
+Maps and the Geoportal import need internet access: the API server calls the parcel services and the browser loads map tiles. The demo farm's fields are seeded from saved data, so they show up offline too (without the map background).
 
 ### Postgres + MinIO (optional)
 
@@ -115,7 +117,7 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 | `build` / `start` | production build / run |
 | `typecheck` | `tsc` in all workspaces |
 | `lint` | ESLint (`eslint.config.js`), including the import rules between folders |
-| `test` | unit tests: API (in-memory database), shared rules, web logic |
+| `test` | unit tests: API (in-memory database), shared rules, web logic; parcel lookups run against recorded Geoportal answers, never the network |
 | `test:e2e` | build, then browser tests against the build |
 | `coverage` | unit and browser tests with line coverage and its minimum |
 | `check:generated` | fails when a schema change has no migration or the icon sheet is stale |
@@ -140,18 +142,19 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 
 | Layer | Choice |
 |---|---|
-| Web | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router |
+| Web | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router, Leaflet (maps) |
 | API | Node.js, Fastify 5, TypeScript |
 | Shared | zod schemas, API types, permission rules, the typed route contract (`packages/shared`) |
 | DB | PostgreSQL via PGlite (embedded) or a real server; Drizzle ORM |
 | Files | local disk or S3 / MinIO; `sharp` makes previews and thumbnails |
+| Land data | GUGiK services ULDK and KIEG (parcels), GUGiK orthophoto and OpenStreetMap (map tiles); `@turf/union` |
 
 ```
 apps/api         Fastify REST API, migrations (apps/api/drizzle), seed, tests
 apps/web         React SPA / PWA, unit tests of its logic
 packages/shared  enums, permissions, validation schemas, API types, unit tests
 e2e              browser tests against the built app (Playwright)
-docs             requirements, icon rules
+docs             requirements, icon rules, feature research
 docs/agents      context files for AI agents, one per feature (start at AGENTS.md)
 infra            Terraform (AWS), instance bootstrap, release installer
 infra/bootstrap  GitHub OIDC roles for CI (applied by hand)
@@ -172,7 +175,8 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet, the 
 | | Owner | Admin | Employee |
 |---|:-:|:-:|:-:|
 | Farm settings | ✅ | | |
-| Team, machines, buildings, contacts, categories | ✅ | ✅ | view |
+| Team, machines, buildings, fields, contacts, categories | ✅ | ✅ | view |
+| Look up parcels in Geoportal, add them to a field | ✅ | ✅ | |
 | Create tickets | ✅ | ✅ | setting |
 | See all tickets | ✅ | ✅ | setting (else: reported by / assigned to them) |
 | Edit any ticket, assign people, delete | ✅ | ✅ | own reports; may take a ticket themselves |
@@ -180,6 +184,22 @@ scripts          deploy.sh, coverage, check of generated files, icon sheet, the 
 | Comment | ✅ | ✅ | on any ticket they can see |
 | Working hours | everyone's, any date | everyone's, any date | own only; current and previous month |
 | Vacation, sick leave | enter for anyone; see all | enter for anyone; see all | enter own (also ahead); see everyone's vacation dates, never others' sick leave |
+
+**Fields and Geoportal.** A field is an asset of kind `field`, so tickets, notes, photos and history work as for machines and buildings. Its land data is kept apart:
+
+```mermaid
+flowchart LR
+    asset["assets (kind = field)<br/>name, type, usable area"] --- field["fields<br/>boundary, boundary source"]
+    asset --- link[field_parcels] --- parcel["parcels<br/>TERYT id, boundary,<br/>registered or computed area,<br/>soil classes"]
+    api[API server] -- "boundary: by id, by precinct + number, at a point" --> uldk[(ULDK)]
+    api -- "registered area, class contours" --> kieg[(KIEG)]
+    api --> parcel
+    browser([Browser map]) -. "tiles: aerial photos, parcel and contour overlays" .-> gugik[(GUGiK)]
+```
+
+- Parcels are looked up in two free GUGiK services, called only from the API ([`apps/api/src/features/fields/geoportal.ts`](apps/api/src/features/fields/geoportal.ts)): **ULDK** for the boundary and **KIEG** for the registered area and the soil class contours. Answers are cached in memory, and a budget keeps the server inside ULDK's per-IP limits. When KIEG has no figure for a parcel or does not answer, the area is computed from the boundary and marked as computed.
+- Boundaries are GeoJSON (WGS84) in JSON columns, so PGlite and PostgreSQL behave the same and no extension is needed. A field's boundary is separate from its parcels' and is, for now, their merged outline.
+- The map is one component ([`apps/web/src/features/fields/LandMap.tsx`](apps/web/src/features/fields/LandMap.tsx)) that takes GeoJSON; Leaflet and the tile addresses are named only in `LandMapLeaflet.tsx`, which loads when a map is shown.
 
 **Web app.** Server data is cached per farm (`["org", orgId, …]` query keys). A ticket opens in a drawer driven by `?t=<id>`, so it works on top of any screen and as a deep link. Create/edit dialogs live in one provider (`app/FormsProvider.tsx`). Texts are in each feature's `pl.ts` and `en.ts`, assembled in `apps/web/src/core/i18n/`; design tokens (colours, radii, light/dark) in `apps/web/src/index.css`.
 
@@ -197,7 +217,10 @@ All under `/api`. Mutating requests need the `X-Requested-With` header (CSRF pro
 | PATCH | `/o/:orgId` | farm settings |
 | | `/o/:orgId/members`, `/invitations`, `/categories` | team and reference data |
 | | `/o/:orgId/tickets` (+ `/:id/comments`, `/checklist`, `/time`) | tickets |
-| | `/o/:orgId/assets` (+ `/:id/readings`, `/contacts/:contactId`, `/cover`) | machines and buildings |
+| | `/o/:orgId/assets` (+ `/:id/readings`, `/contacts/:contactId`, `/cover`) | machines, buildings and fields |
+| GET | `/o/:orgId/fields`, `/fields/:id` | land data of fields: boundary, areas, soil classes; one field with its parcels |
+| POST, DELETE | `/o/:orgId/fields/:id/parcels` `{ teryt }`, `/parcels/:parcelId`, `/parcels/:parcelId/refresh` | add a parcel from Geoportal, remove it, fetch its data again |
+| GET | `/o/:orgId/geoportal/parcels?precinct&number`, `/geoportal/parcel?teryt`, `/geoportal/parcel-at?lon&lat` | find parcels by precinct name and number; one parcel with boundary, area and soil classes; the parcel under a point |
 | | `/o/:orgId/contacts`, `/notes` (+ `/:id/convert`) | contacts, notes |
 | GET | `/o/:orgId/worktime?from&to[&userId]` | daily records + time per ticket for a date range, plus who is away across the team |
 | PUT, DELETE | `/o/:orgId/worktime/:userId/:date` | one person's day: hours, or `kind: vacation \| sick` |

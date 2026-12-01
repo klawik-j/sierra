@@ -1,6 +1,6 @@
 # Machines and buildings
 
-The farm's registry of things tickets relate to. Both are **assets** of one table with a `kind` (`machine` or `building`); the model is meant to take more kinds later (fields, silos, livestock groups).
+The farm's registry of things tickets relate to. Both are **assets** of one table with a `kind` (`machine`, `building` or `field`); the model is meant to take more kinds later (silos, livestock groups). Fields have land data of their own and are described in [fields.md](fields.md); this file covers what all kinds share and what is specific to machines and buildings.
 
 ## Code
 
@@ -10,7 +10,7 @@ Feature folder: `assets`.
 |---|---|
 | `packages/shared/src/features/assets/` | `enums.ts` (`assetKinds`, `assetTypes` (allowed types per kind), `assetStatuses`, `meterKinds`), `schemas.ts` (`assetInput`, `assetDetailsInput`, `meterReadingInput`, `assetContactInput`), `types.ts` (`AssetDto` for lists, `AssetDetailDto` for one asset), `contract.ts` |
 | `apps/api/src/features/assets/` | `routes.ts` (all endpoints; the asset's file rules and cover photo, `assetFiles`), `access.ts` (`findAsset()`, `assertAssetIds()`) |
-| `apps/web/src/features/assets/` | `AssetsPage.tsx` (`/machines` and `/buildings`, one component with a `kind` prop), `AssetPage.tsx` (`/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, contacts) with `AssetReadings.tsx` and `LinkContact.tsx`, `AssetForm.tsx` (create and edit), `assetIcons.ts` (custom icon per asset type, `MachinesIcon`, `BuildingsIcon`), `badges.tsx` (`assetIcon()`, `AssetStatusBadge`, `assetDeadlines()`), `items.tsx` (`useAssetItems()` for pickers), `queries.ts` (`useAssets()`, `useAsset()`) |
+| `apps/web/src/features/assets/` | `AssetsPage.tsx` (`/machines` and `/buildings`, one component with a `kind` prop; fields have `FieldsPage` in `features/fields`), `AssetPage.tsx` (`/assets/:assetId`: tickets, photos, documents, notes, details, deadlines, contacts) with `AssetReadings.tsx` and `LinkContact.tsx`, `AssetForm.tsx` (create and edit), `assetIcons.ts` (custom icon per asset type, `MachinesIcon`, `BuildingsIcon`, `FieldsIcon`), `kinds.tsx` (`assetKindMeta`, `AssetKindTabs`: the list path, label and icons of each kind), `badges.tsx` (`assetIcon()`, `AssetStatusBadge`, `assetDeadlines()`), `items.tsx` (`useAssetItems()` for pickers), `queries.ts` (`useAssets()`, `useAsset()`) |
 | `docs/ICONS.md` | Drawing rules for asset icons; `scripts/icon-sheet.ts` regenerates `docs/asset-icons.svg` |
 
 ## Data
@@ -21,7 +21,7 @@ Feature folder: `assets`.
 | `meter_readings` | `assetId`, `kind` (`hours` or `km`), `value`, `recordedAt` (day), `recordedBy`, `note` |
 | `asset_contacts` | `assetId`, `contactId`, `role` (free text such as "dealer" or "electrician") |
 
-`details` has one shape for both kinds (`assetDetailsInput`): `make`, `model`, `year`, `plate`, `vin`, `inspectionDue`, `insuranceDue`, `serviceDue`, `address`, `areaM2`. The form decides which fields to show: machines get make to service date, buildings get address, area and year (labelled "year built").
+`details` has one shape for all kinds (`assetDetailsInput`): `make`, `model`, `year`, `plate`, `vin`, `inspectionDue`, `insuranceDue`, `serviceDue`, `address`, `areaM2`, `usableAreaHa`. The form decides which fields to show: machines get make to service date, buildings get address, area and year (labelled "year built"), fields get the usable area in hectares and no condition.
 
 Statuses: `operational`, `attention`, `out_of_service`, `retired`.
 
@@ -31,7 +31,7 @@ All under `/api/o/:orgId`. Reading is open to every member; writing needs `asset
 
 | Method and path | Notes |
 |---|---|
-| `GET /assets` | Both kinds, by name, as `AssetDto` with the latest `hours` and `km` reading |
+| `GET /assets` | All kinds, by name, as `AssetDto` with the latest `hours` and `km` reading |
 | `GET /assets/:id` | `AssetDetailDto`: adds `files`, `readings` (latest 100), `contacts` |
 | `POST /assets` | `assetInput`. `type` must be listed in `assetTypes[kind]` |
 | `PATCH /assets/:id` | Partial `assetInput` without `kind` |

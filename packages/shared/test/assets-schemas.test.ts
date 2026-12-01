@@ -13,7 +13,7 @@ describe("asset inputs", () => {
   });
 
   test("details keep given values and trim text", () => {
-    const given = { make: " Ursus ", model: "C-360", year: 1978, plate: " WX 12345 ", vin: "VIN123", inspectionDue: "2027-05-01", insuranceDue: "2027-06-30", serviceDue: "2027-12-31", address: " Field 3 ", areaM2: 120.5 };
+    const given = { make: " Ursus ", model: "C-360", year: 1978, plate: " WX 12345 ", vin: "VIN123", inspectionDue: "2027-05-01", insuranceDue: "2027-06-30", serviceDue: "2027-12-31", address: " Field 3 ", areaM2: 120.5, usableAreaHa: 9.6 };
     assert.deepEqual(parsed(assetDetailsInput, given), { ...given, make: "Ursus", plate: "WX 12345", address: "Field 3" });
   });
 
@@ -40,6 +40,14 @@ describe("asset inputs", () => {
     for (const areaM2 of [0, 0.5, 1e7]) assert.equal(parsed(assetDetailsInput, { areaM2 }).areaM2, areaM2);
     assert.deepEqual(issues(assetDetailsInput, { areaM2: -0.1 }), ["areaM2:too_small"]);
     assert.deepEqual(issues(assetDetailsInput, { areaM2: 1e7 + 1 }), ["areaM2:too_big"]);
+  });
+
+  test("a field's usable area is from 0.01 to 100 000 ha and may be fractional", () => {
+    for (const usableAreaHa of [0.01, 4.25, 100000]) assert.equal(parsed(assetDetailsInput, { usableAreaHa }).usableAreaHa, usableAreaHa);
+    assert.equal(parsed(assetDetailsInput, { usableAreaHa: null }).usableAreaHa, null);
+    assert.deepEqual(issues(assetDetailsInput, { usableAreaHa: 0 }), ["usableAreaHa:too_small"]);
+    assert.deepEqual(issues(assetDetailsInput, { usableAreaHa: 100001 }), ["usableAreaHa:too_big"]);
+    assert.deepEqual(issues(assetDetailsInput, { usableAreaHa: "4,25" }), ["usableAreaHa:invalid_type"]);
   });
 
   test("an asset defaults to operational, no parent, no notes and empty details", () => {

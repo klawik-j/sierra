@@ -18,7 +18,7 @@ How the app runs locally and in production, and what an agent may and may not to
 | `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
 | `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
 | `.github/workflows/test.yaml`, `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
-| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database |
+| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and a stand-in for the Geoportal parcel services (`e2e/geoportal.mjs`) |
 | `scripts/coverage.mjs`, `scripts/check-generated.sh` | Coverage with its minimum; check that migrations and the icon sheet are up to date |
 
 ## Local
@@ -42,6 +42,9 @@ How the app runs locally and in production, and what an agent may and may not to
 | `STORAGE_DRIVER` | `fs` | `fs` or `s3`; the `S3_*` and `FS_STORAGE_DIR` variables configure them |
 | `ALLOW_SIGNUP` | `true` | `false` closes public sign-up and creating more farms |
 | `AUTH_RATE_LIMIT` | `20` | Attempts per minute on auth endpoints |
+| `ULDK_URL`, `KIEG_URL` | GUGiK's public services | Where parcels are looked up (see [fields.md](../farm-assets/fields.md)); the server needs outbound internet for them |
+| `GEOPORTAL_RATE_LIMIT` | `60` | Parcel lookups per client and minute |
+| `ULDK_REQUESTS_PER_MINUTE` | | Only after GUGiK has whitelisted the server's IP: our own ULDK ceiling instead of the public limits |
 | `NODE_ENV` | | `production` turns on `Secure` cookies |
 | `LOG_LEVEL` | `info` | Fastify logger |
 | `SEED_PASSWORD` | `demo1234` | Password of the demo accounts |

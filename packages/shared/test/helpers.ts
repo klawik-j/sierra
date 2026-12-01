@@ -18,4 +18,4 @@ export function issues(schema: z.ZodType, input: unknown): string[] {
 export const chars = (n: number) => "a".repeat(n);
 
 /** What `assetDetailsInput` makes of an empty object: every detail is null. */
-export const emptyDetails = { make: null, model: null, year: null, plate: null, vin: null, inspectionDue: null, insuranceDue: null, serviceDue: null, address: null, areaM2: null };
+export const emptyDetails = { make: null, model: null, year: null, plate: null, vin: null, inspectionDue: null, insuranceDue: null, serviceDue: null, address: null, areaM2: null, usableAreaHa: null };

@@ -1,6 +1,6 @@
 import { ClipboardList, Clock, Contact, StickyNote, TreePalm } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { AssetForm, BuildingsIcon, MachinesIcon } from "../features/assets";
+import { AssetForm, BuildingsIcon, FieldsIcon, MachinesIcon } from "../features/assets";
 import { Modal } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
@@ -39,6 +39,7 @@ function QuickAdd({ onClose, onPick }: { onClose: () => void; onPick: (r: FormRe
     { icon: StickyNote, label: t("quick.note"), hint: t("quick.noteHint"), request: { kind: "note" } as FormRequest },
     can("assets.manage") && { icon: MachinesIcon, label: t("quick.machine"), hint: t("quick.machineHint"), request: { kind: "asset", assetKind: "machine" } as FormRequest },
     can("assets.manage") && { icon: BuildingsIcon, label: t("quick.building"), hint: t("quick.buildingHint"), request: { kind: "asset", assetKind: "building" } as FormRequest },
+    can("assets.manage") && { icon: FieldsIcon, label: t("quick.field"), hint: t("quick.fieldHint"), request: { kind: "asset", assetKind: "field" } as FormRequest },
     can("contacts.manage") && { icon: Contact, label: t("quick.contact"), hint: t("quick.contactHint"), request: { kind: "contact" } as FormRequest },
   ].filter((o) => !!o);
   return (

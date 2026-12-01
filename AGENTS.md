@@ -1,6 +1,6 @@
 # Sierra: guide for AI agents
 
-Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
+Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, fields with their parcels on a map, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
 
 This file is the entry point. Read it, then open the context file for the feature you are about to change (index below). All paths in these files are relative to the repository root.
 
@@ -71,6 +71,7 @@ How requests, permissions, validation and the web data layer work, with a checkl
 | Workforce time | Working hours per day, team overview, payroll export | `worktime` | [work-time.md](docs/agents/workforce-time/work-time.md) |
 | | Vacation and sick leave | `worktime` | [leave.md](docs/agents/workforce-time/leave.md) |
 | Farm assets | Machines and buildings: registry, deadlines, meter readings, linked contacts | `assets` | [machines-and-buildings.md](docs/agents/farm-assets/machines-and-buildings.md) |
+| | Fields: cadastral parcels from Geoportal, boundaries and areas, the map, soil classes | `fields` | [fields.md](docs/agents/farm-assets/fields.md) |
 | Notes and contacts | Notes, dictation, note to ticket | `notes` | [notes.md](docs/agents/notes-and-contacts/notes.md) |
 | | Contact directory, tap to call | `contacts` | [contacts.md](docs/agents/notes-and-contacts/contacts.md) |
 | Platform | Photos and documents: upload, previews, storage | `files` | [files-and-photos.md](docs/agents/platform/files-and-photos.md) |
