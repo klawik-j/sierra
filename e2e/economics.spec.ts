@@ -97,6 +97,23 @@ test.describe("farm economics", () => {
     await expect(page.getByText("Products cost: PLN 1,140.00")).toBeVisible();
   });
 
+  test("a flat-rate farmer's sale defaults to 7% RR, and a subsidy to no VAT", async ({ page, farm, isMobile }) => {
+    expect(farm.orgId).toBeTruthy();
+    await page.goto("/");
+    await open(page, "Economics", isMobile);
+    await page.getByRole("main").getByRole("radio", { name: "Revenue" }).click();
+    await page.getByRole("button", { name: "New revenue" }).click();
+    const form = dialog(page, "New revenue");
+    await expect(form.getByRole("combobox", { name: "VAT" })).toHaveValue("7rr");
+    await form.getByRole("radio", { name: "Subsidy" }).click();
+    await expect(form.getByRole("combobox", { name: "VAT" })).toHaveValue("");
+    await form.getByRole("textbox", { name: /^Amount \(gross\)/ }).fill("2086");
+    await expect(form.getByText(/^Net:/)).toHaveCount(0);
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(toast(page).filter({ hasText: "Revenue added" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("PLN 2,086.00")).toBeVisible();
+  });
+
   test("an employee sees no money: no economics screen and no costs on treatments", async ({ farm }) => {
     const field = (await farm.api.post("/assets", { kind: "field", name: "South field", type: "arable", details: { usableAreaHa: 2 } })).id as string;
     const p = (await farm.api.post("/products", { name: "Roundup", kind: "plant_protection", unit: "l" })).id as string;
