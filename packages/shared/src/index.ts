@@ -2,6 +2,7 @@ export * from "./core";
 export * from "./features/assets";
 export * from "./features/auth";
 export * from "./features/contacts";
+export * from "./features/economics";
 export * from "./features/farms";
 export * from "./features/fields";
 export * from "./features/fieldwork";

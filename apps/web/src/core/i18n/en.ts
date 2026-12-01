@@ -6,6 +6,7 @@ import { en as assets } from "../../features/assets/en";
 import { en as fields } from "../../features/fields/en";
 import { en as fieldwork } from "../../features/fieldwork/en";
 import { en as products } from "../../features/products/en";
+import { en as economics } from "../../features/economics/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
 import { en as team } from "../../features/team/en";
@@ -151,12 +152,15 @@ export const en: Record<keyof typeof pl, string> = {
   "invalid.area": "Enter an area in hectares, e.g. 4.25.",
   "nav.crops": "Crops",
   "nav.products": "Products",
+  "nav.economics": "Economics",
+  "more.economics": "Costs, revenue, results of fields and crops",
+  "err.unit_mismatch": "This unit does not convert to the product's unit (e.g. litres to kilograms).",
   "more.crops": "Seasons, treatments, yields",
   "more.products": "Fertilizers, plant protection, seed",
   "quick.treatment": "Treatment",
   "quick.treatmentHint": "Spraying, fertilizing, sowing – which field and with what",
   "err.crop_in_use": "Treatments or yields are recorded for this crop, so it cannot be deleted. It can be corrected.",
-  "err.product_unit_locked": "Treatments already use this product, so its unit cannot change.",
+  "err.product_unit_locked": "Treatments or purchases already use this product, so its unit cannot change.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
@@ -169,6 +173,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...notes,
   ...notifications,
   ...products,
+  ...economics,
   ...search,
   ...settings,
   ...team,

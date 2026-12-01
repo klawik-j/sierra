@@ -21,6 +21,8 @@ export const capabilities = [
   "fieldwork.record",
   /** Plan crops per field and season, keep the product list, correct anyone's records. */
   "fieldwork.manage",
+  /** Prices, purchases, costs, revenues and the economics report. Employees see no money at all. */
+  "economics.manage",
 ] as const;
 export type Capability = (typeof capabilities)[number];
 

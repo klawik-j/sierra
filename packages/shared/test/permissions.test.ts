@@ -42,6 +42,7 @@ describe("can", () => {
         "worktime.manage": false,
         "fieldwork.record": true,
         "fieldwork.manage": false,
+        "economics.manage": false,
       };
       for (const capability of capabilities) assert.equal(can("employee", capability, settings), expected[capability], `${capability} (${describeSettings(settings)})`);
     }

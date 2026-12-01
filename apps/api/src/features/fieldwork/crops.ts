@@ -3,7 +3,7 @@ import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { cropInput, cropUpdate, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
 import { db } from "../../db/client.js";
-import { assets, crops, treatments, yields } from "../../db/schema.js";
+import { assets, costs, crops, revenues, treatments, yields } from "../../db/schema.js";
 import { requireCap } from "../../core/context.js";
 import { HttpError, notFound } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
@@ -68,6 +68,7 @@ export async function cropRoutes(app: FastifyInstance) {
           .update(yields)
           .set({ cropId: id })
           .where(and(eq(yields.orgId, orgId), eq(yields.fieldId, field.id), eq(yields.season, body.season), isNull(yields.cropId)));
+        for (const t of [costs, revenues]) await tx.update(t).set({ cropId: id }).where(and(eq(t.orgId, orgId), eq(t.fieldId, field.id), eq(t.season, body.season), isNull(t.cropId)));
       }
     });
     return { id };
@@ -93,6 +94,7 @@ export async function cropRoutes(app: FastifyInstance) {
           .update(yields)
           .set({ season: body.season })
           .where(and(eq(yields.orgId, orgId), eq(yields.cropId, row.id)));
+        for (const t of [costs, revenues]) await tx.update(t).set({ season: body.season }).where(and(eq(t.orgId, orgId), eq(t.cropId, row.id)));
       }
     });
     return { ok: true as const };

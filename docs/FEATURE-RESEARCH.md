@@ -234,3 +234,25 @@ Added after step 2 (seasons and crops per field, product list, treatment log, yi
 ### For step 3
 
 Prices go against `products` (a purchase with a price per product unit) and multiply `treatment_products.quantity`; revenue goes against `yields` per crop and season; labour comes from the ticket a treatment links (`treatments.ticketId`, time logs), machine use from `treatment_machines`. Details: [agents/farm-assets/crops-and-treatments.md](agents/farm-assets/crops-and-treatments.md).
+
+## 10. Findings from building step 3 (1 Dec 2026)
+
+Added after step 3 (purchases, costs, revenues, the economics report) was built. Same labels as above; "Docs" here means the official legal text.
+
+### VAT and income (settles "VAT status" in 7 only as far as the model goes)
+
+- **Flat-rate farmer (Docs, ustawa o VAT, Dz.U. 2025 poz. 775):** exempt on supplies of his produce (art. 43 ust. 1 pkt 3), so he does not deduct input VAT; his real costs are gross. A VAT-registered buyer issues a faktura VAT RR (art. 116) and pays a flat-rate refund (art. 115 ust. 1). Art. 115 ust. 2 sets the base rate at 6.5%; the **7%** in use comes from the temporary rule in art. 146ef ust. 1 pkt 3 (since 2024). His income from a sale is the amount with the refund, so Sierra counts gross for both costs and revenues when the farm chooses "rolnik ryczałtowy".
+- **Active VAT payer (Docs, art. 86):** deducts input VAT, so costs and revenues are net.
+- **Fertilizers and plant protection products (Docs):** Annex 3 (nominally 7%), raised to **8%** by art. 146ef ust. 1 pkt 2. Sierra's purchase lines default to 8%.
+- **Direct payments (Docs, ustawa o Planie Strategicznym WPR, Dz.U. 2026 poz. 1462):** paid per hectare of eligible land (art. 26); coupled payments per hectare of specific crops (art. 29: legumes for seed, fodder crops, starch potatoes, sugar beet, hops and others). Sierra lets a subsidy belong to the whole farm (spread by hectares), a crop (spread over its fields) or a field.
+- **Fuel excise refund (Docs, Dz.U. 2026 poz. 546):** a per-hectare-capped refund of excise in farm diesel (rate × 110 l × hectares). Entered as an "other" revenue.
+- **KSeF and flat-rate farmers (Docs, ksef.podatki.gov.pl FAQ 2.0):** from 1 Feb 2026 invoices to a NIP are received through KSeF, so fertilizer and chemical invoices to the farm will be there. Issuing VAT RR in KSeF is optional from 1 April 2026 and needs the farmer's statement in KSeF. Whether step 4 can read a flat-rate farmer's purchase invoices with a token he creates is **Not checked**.
+
+### The model (for step 4)
+
+- **Purchases are documents with lines** (`purchases`, `purchase_lines`), with `source` and `sourceRef`, so a KSeF invoice lands in the same tables; a line's `productId` may stay empty until the user matches it. Lines in pieces (a 20 l canister) will need a pack size before they can price a product.
+- **Price rule:** latest purchase on or before the treatment day, else the first after it (marked). Simple to check by hand against an invoice; a season average or moving average can replace `pickPrice()` without a data change.
+- **Unsold harvest** is valued at the season's average sale price of the crop and shown as an estimate; with no sale at all, it is listed as missing.
+- **Labour and machine time** are not priced: Sierra has time logs and machine links but no hourly rates.
+
+Details: [agents/farm-assets/economics.md](agents/farm-assets/economics.md).

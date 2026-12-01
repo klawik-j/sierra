@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Clock, Contact, FlaskConical, Settings, Sprout, Users, type LucideIcon } from "lucide-react";
+import { Bell, ChartColumn, ChevronRight, Clock, Contact, FlaskConical, Settings, Sprout, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { BuildingsIcon, FieldsIcon } from "../features/assets";
 import { RoleBadge } from "../features/team";
@@ -10,7 +10,7 @@ import { useNotifications } from "../features/notifications";
 /** Phone-only hub for the sections that do not fit in the bottom bar. */
 export function MorePage() {
   const t = useT();
-  const { user, role, org } = useOrg();
+  const { user, role, org, can } = useOrg();
   const unread = (useNotifications().data ?? []).filter((n) => !n.readAt).length;
   const items: { to: string; icon: LucideIcon; label: string; hint: string; badge?: number }[] = [
     { to: "/worktime", icon: Clock, label: t("nav.worktime"), hint: t("more.worktime") },
@@ -18,6 +18,7 @@ export function MorePage() {
     { to: "/fields", icon: FieldsIcon, label: t("nav.fields"), hint: t("more.fields") },
     { to: "/crops", icon: Sprout, label: t("nav.crops"), hint: t("more.crops") },
     { to: "/products", icon: FlaskConical, label: t("nav.products"), hint: t("more.products") },
+    ...(can("economics.manage") ? [{ to: "/economics", icon: ChartColumn, label: t("nav.economics"), hint: t("more.economics") }] : []),
     { to: "/contacts", icon: Contact, label: t("nav.contacts"), hint: t("more.contacts") },
     { to: "/team", icon: Users, label: t("nav.team"), hint: t("more.team") },
     { to: "/notifications", icon: Bell, label: t("nav.notifications"), hint: t("more.notifications"), badge: unread },

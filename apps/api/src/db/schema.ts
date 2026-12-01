@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { AreaGeometry, AssetDetails, OrgSettings } from "@sierra/shared";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -559,4 +559,104 @@ export const yields = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.orgId, t.season), index().on(t.fieldId), index().on(t.cropId)],
+);
+
+const money = () => bigint({ mode: "number" });
+
+/** How a farm counts money: `costBasis` "net" (active VAT payer) or "gross" (flat-rate farmer). No row: gross, not yet chosen. */
+export const economicsSettings = pgTable("economics_settings", {
+  orgId: orgId().primaryKey(),
+  costBasis: text().notNull(),
+  updatedBy: userRef(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * A purchase document: an invoice or receipt, typed in (`source` "manual") or, from step 4, imported from KSeF (`source`
+ * "ksef", `sourceRef` the KSeF number). Its lines are what the farm's product prices come from.
+ */
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    date: text().notNull(),
+    counterparty: text(),
+    contactId: text().references(() => contacts.id, { onDelete: "set null" }),
+    documentNo: text(),
+    source: text().notNull().default("manual"),
+    sourceRef: text(),
+    notes: text(),
+    createdBy: userRef(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId, t.date)],
+);
+
+/** One line of a purchase. Money in whole grosze. `productId` is null only for an imported line not matched to a product yet. */
+export const purchaseLines = pgTable(
+  "purchase_lines",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    purchaseId: text()
+      .notNull()
+      .references(() => purchases.id, { onDelete: "cascade" }),
+    productId: text().references(() => products.id),
+    description: text(),
+    quantity: doublePrecision().notNull(),
+    unit: text().notNull(),
+    netAmount: money().notNull(),
+    vatRate: text(),
+    grossAmount: money().notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [index().on(t.purchaseId), index().on(t.orgId, t.productId)],
+);
+
+/** Columns shared by costs and revenues: the document, the season, and what it belongs to (a field and crop, a crop across fields, or the farm). */
+const entryColumns = () => ({
+  id: text().primaryKey(),
+  orgId: orgId(),
+  date: text().notNull(),
+  season: integer().notNull(),
+  description: text(),
+  fieldId: text().references(() => assets.id),
+  cropId: text().references(() => crops.id, { onDelete: "set null" }),
+  crop: text(),
+  cropName: text(),
+  counterparty: text(),
+  contactId: text().references(() => contacts.id, { onDelete: "set null" }),
+  documentNo: text(),
+  netAmount: money().notNull(),
+  vatRate: text(),
+  grossAmount: money().notNull(),
+  notes: text(),
+  createdBy: userRef(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** A cost that is not a product applied to a field: services, fuel, rent, insurance, taxes, ... */
+export const costs = pgTable(
+  "costs",
+  {
+    ...entryColumns(),
+    category: text().notNull(),
+  },
+  (t) => [index().on(t.orgId, t.season), index().on(t.cropId)],
+);
+
+/** Sales of the harvest, valuations of harvest kept, subsidies and other income. */
+export const revenues = pgTable(
+  "revenues",
+  {
+    ...entryColumns(),
+    kind: text().notNull(),
+    output: text(),
+    quantity: doublePrecision(),
+    unit: text(),
+  },
+  (t) => [index().on(t.orgId, t.season), index().on(t.cropId)],
 );
