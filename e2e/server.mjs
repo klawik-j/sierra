@@ -4,6 +4,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startGeoportal } from "./geoportal.mjs";
+import { startSatellite } from "./satellite.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const files = path.join(here, ".server", "files");
@@ -26,6 +27,9 @@ Object.assign(process.env, {
   ULDK_REQUESTS_PER_MINUTE: "100000",
   // Parcel lookups go to a stand-in with recorded answers, never to GUGiK.
   ...(await startGeoportal()),
+  // So do satellite images, never to Earth Search or the image bucket.
+  ...(await startSatellite()),
+  SATELLITE_RATE_LIMIT: "100000",
 });
 
 // Exit normally when Playwright stops the server, so Node writes its coverage data (NODE_V8_COVERAGE).

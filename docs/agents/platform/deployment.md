@@ -18,7 +18,7 @@ How the app runs locally and in production, and what an agent may and may not to
 | `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
 | `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
 | `.github/workflows/test.yaml`, `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
-| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and a stand-in for the Geoportal parcel services (`e2e/geoportal.mjs`) |
+| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and stand-ins for the Geoportal parcel services (`e2e/geoportal.mjs`) and for the satellite image catalogue and bucket (`e2e/satellite.mjs`) |
 | `scripts/coverage.mjs`, `scripts/check-generated.sh` | Coverage with its minimum; check that migrations and the icon sheet are up to date |
 
 ## Local
@@ -44,6 +44,9 @@ How the app runs locally and in production, and what an agent may and may not to
 | `AUTH_RATE_LIMIT` | `20` | Attempts per minute on auth endpoints |
 | `ULDK_URL`, `KIEG_URL` | GUGiK's public services | Where parcels are looked up (see [fields.md](../farm-assets/fields.md)); the server needs outbound internet for them |
 | `GEOPORTAL_RATE_LIMIT` | `60` | Parcel lookups per client and minute |
+| `STAC_URL` | `https://earth-search.aws.element84.com/v1` | Sentinel-2 catalogue (see [satellite.md](../farm-assets/satellite.md)); the server reads the images from AWS's public bucket |
+| `SATELLITE_RATE_LIMIT` | `120` | Satellite requests per client and minute (the dates list is polled while dates are checked) |
+| `SATELLITE_CHECK_BUDGET_MS` | `5000` | How long one dates request spends checking dates for cloud before answering with the rest pending |
 | `ULDK_REQUESTS_PER_MINUTE` | | Only after GUGiK has whitelisted the server's IP: our own ULDK ceiling instead of the public limits |
 | `NODE_ENV` | | `production` turns on `Secure` cookies |
 | `LOG_LEVEL` | `info` | Fastify logger |
@@ -72,7 +75,7 @@ One EC2 instance (arm64) behind CloudFront runs the API as a systemd service `si
 
 Consequences for code:
 
-- The server is small (`t4g.nano`). Avoid work that holds a lot of memory or CPU per request; image processing is deliberately kept lean (`sharp.concurrency(1)`, no cache).
+- The server is small (`t4g.nano`). Avoid work that holds a lot of memory or CPU per request; image processing is deliberately kept lean (`sharp.concurrency(1)`, no cache). Satellite images are read at most one at a time (plus three small cloud checks), about +15 to +55 MB while it runs.
 - The app sits behind a proxy (`trustProxy: true`); client IPs for rate limiting come from the forwarded header.
 - Only `/assets/*` (hashed build output) is cached by the CDN; API responses are not.
 - A native npm dependency must have an arm64 Linux build.

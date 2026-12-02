@@ -21,6 +21,7 @@ import { economicsRoutes } from "./features/economics/index.js";
 import { farmRoutes } from "./features/farms/index.js";
 import { fieldRoutes } from "./features/fields/index.js";
 import { fieldworkRoutes } from "./features/fieldwork/index.js";
+import { satelliteRoutes } from "./features/satellite/index.js";
 import { fileRoutes, MAX_UPLOAD_BYTES } from "./features/files/index.js";
 import { noteRoutes } from "./features/notes/index.js";
 import { productRoutes } from "./features/products/index.js";
@@ -84,7 +85,7 @@ export async function buildApp() {
 
   rootRoute(app, "GET /api/health", async () => ({ ok: true, db: dbKind, storage: storageDriver }));
   // One plugin per feature (features/<name>/routes.ts).
-  for (const routes of [authRoutes, farmRoutes, teamRoutes, ticketRoutes, assetRoutes, fieldRoutes, productRoutes, fieldworkRoutes, economicsRoutes, contactRoutes, noteRoutes, workTimeRoutes, fileRoutes, notificationAndActivityRoutes]) {
+  for (const routes of [authRoutes, farmRoutes, teamRoutes, ticketRoutes, assetRoutes, fieldRoutes, satelliteRoutes, productRoutes, fieldworkRoutes, economicsRoutes, contactRoutes, noteRoutes, workTimeRoutes, fileRoutes, notificationAndActivityRoutes]) {
     await app.register(routes);
   }
 

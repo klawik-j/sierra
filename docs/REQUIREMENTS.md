@@ -1,6 +1,6 @@
 # Sierra — Requirements (v0.7)
 
-Status: **MVP implemented**, plus fields with a map and Geoportal import, and crops, treatments and yields per field (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-12-01
+Status: **MVP implemented**, plus fields with a map and Geoportal import, crops, treatments and yields per field, farm economics and satellite layers (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-12-02
 
 ## 1. Vision
 
@@ -236,7 +236,7 @@ Decisions (2026-11-30): Leaflet for the map; GUGiK aerial photos as the base map
 - FR-F7 **Map**: every field on one map (list and map side by side on desktop, switched on a phone) and each field with its parcels on its own page. Base map: aerial photos, or a street map with place names (always the street map when zoomed far out). Overlays: parcel boundaries and soil class contours.
 - FR-F8 **Soil quality classes (view only)**: the class contours as a map overlay, and the list of land use / class codes the register gives for each parcel (e.g. `RIIIb`, `RIVa`, `W`), also summed up per field. The register does not give the area of each class through this service.
 - FR-F9 **Third-party services**: parcel lookups are made by the server (cached; a shared budget keeps Sierra inside ULDK's limits of 200 requests a minute by day, 40 at night, 10 000 a day). The land register's terms forbid harvesting, so it is only asked about a parcel a user is looking at or adding. The source (GUGiK) is named wherever its data is shown. Only map tiles are loaded by the browser directly, all of them from GUGiK; the map with names is OpenStreetMap data that GUGiK renders and serves, credited to both.
-- *(Later, see FEATURE-RESEARCH.md)* economics, drawing and editing a field's boundary, the area of each soil class (county WFS), satellite layers, soil test and yield maps, fertilizing maps and export to the tractor.
+- *(Later, see FEATURE-RESEARCH.md)* drawing and editing a field's boundary, the area of each soil class (county WFS), soil test and yield maps, fertilizing maps and export to the tractor. Economics is §4.14, satellite layers §4.15.
 
 ### 4.13 Crops, treatments and yields
 
@@ -270,6 +270,21 @@ Decisions (2026-12-01, by the building agent; not yet confirmed with the client)
 - FR-E7 **Exact money**: whole grosze, rounded once per line or share; spread parts add up to the whole.
 - FR-E8 **Privacy**: employees see no prices, costs or results, in the UI or the API.
 - *(Later)* KSeF import (step 4); stock levels; labour and machine costs (need hourly rates).
+
+### 4.15 Satellite layers (view only)
+
+Where in a field the crop is stronger or weaker, and how that changed over the season. Step 5 of [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md); details in [agents/farm-assets/satellite.md](agents/farm-assets/satellite.md).
+
+Decisions (2026-12-02, by the building agent; not yet confirmed with the client): Sentinel-2 images from the Earth Search catalogue on AWS open data (free, no account); the server reads only the part of an image under the field, on demand, and keeps the result; the water layer is NDMI, named as moisture in the crop, not of the soil; the colour scale is switchable, stretched to the field by default.
+
+- FR-S1 **Two layers** on a field's map, next to the base maps and overlays: vegetation (NDVI, 10 m squares) and crop moisture (NDMI, 20 m squares), clipped to the field's outline over the aerial photo, one at a time.
+- FR-S2 **Dates**: for a season (harvest year, 1 August before to 31 October of it), the dates when at least half of the field was seen without cloud, shadow or snow, checked on the field's own pixels; the newest is shown first; partly cloudy dates are marked, the number of dates left out is said. Hidden pixels are drawn grey and hatched and have no value.
+- FR-S3 **Reading it**: a legend with numbers, the field's average, the value under a tap, the crop of the season, a short explanation of the index and of the scale. Scale: the field's own range on that date (default, shows differences inside the field) or a fixed one (comparable between dates and fields).
+- FR-S4 **No outline, too small, too large**: a field without an outline says it needs parcels; under 4 pixels of 10 m it says it is too small; a small field (under 20 pixels) warns that its edges mix with the surroundings; over 3 km across it is not read.
+- FR-S5 **Who**: everyone who can see the field.
+- FR-S6 **Attribution**: "Contains modified Copernicus Sentinel data [year]" wherever a layer is shown.
+- FR-S7 **Values kept for later steps**: each layer is stored as numbers on the image's UTM grid, so combining layers into fertilizing zones (step 7) can read them.
+- *(Later)* a chart of the field's average through the season; a true-colour image of the date; layers on the map of all fields.
 
 ## 5. User experience (mobile + desktop)
 
@@ -356,6 +371,7 @@ treatment_products(treatment_id, product_id, dose, quantity)   -- per ha and tot
 treatment_machines(treatment_id, asset_id)
 yields(id, organization_id, field_id, crop_id, season, date, area_ha, quantity, unit, output, moisture_pct, ticket_id)
 economics_settings(organization_id, cost_basis[net|gross])
+satellite_images(id, organization_id, field_id, shape_key, scene_id, date, clear_pct, source, layers?)   -- one Sentinel-2 date per field outline; layers = NDVI and NDMI grids
 purchases(id, organization_id, date, counterparty, contact_id, document_no, source[manual|ksef], source_ref)
 purchase_lines(purchase_id, product_id?, description, quantity, unit, net_amount, vat_rate, gross_amount)   -- money in grosze
 costs(id, organization_id, season, date, category, field_id?, crop_id?, crop?, crop_name?, net_amount, vat_rate, gross_amount, ...)
@@ -399,7 +415,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14. Next: KSeF import of purchase invoices.
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14. Step 5 (satellite layers, view only) is built, see §4.15. Steps 4, 6 and 7 (KSeF import, soil test and yield maps, fertilizing maps and tractor export) are on hold.
 
 **Ideas for later:** fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
 
@@ -449,6 +465,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
 - Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field.
 - Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
+- Satellite layers (§4.15): vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, the dates without cloud over the field newest first, legend, field or fixed scale, value under a tap; for everyone who can see the field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".
 - Work time: one total per person and day with a note, the day's ticket time next to it, own month view, team view by day / week / month, spreadsheet export; employees can change the current and previous month, owner and admin anything.
 - Vacation and sick leave: entered as a range (also ahead), never overwriting logged hours; vacation visible to the team, sick leave only to the person and managers; notifications to owner and admin; "who is away" list; shown and counted in the work-time views and the export.
@@ -468,5 +485,5 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Offline mode, push / e-mail notifications, recurring maintenance, cost tracking, voice memos (Phase 2).
 - PostgreSQL row-level security as a second line of defence (NFR-1); a custom domain.
 - Work time and leave extras: pay rates and pay calculation, overtime rules, monthly approval, leave approval and balances, half days, reminders (§4.10 and §4.11 "Later").
-- Fields: drawing or editing a boundary by hand, splitting a parcel between fields by area, the area of each soil class, everything from step 3 on in FEATURE-RESEARCH.md (§4.12 and §4.13 "Later").
+- Fields: drawing or editing a boundary by hand, splitting a parcel between fields by area, the area of each soil class, steps 4, 6 and 7 in FEATURE-RESEARCH.md (on hold), and the "Later" items of §4.12 to §4.15.
 - Self-service plans and billing (Phase 3).

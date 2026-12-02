@@ -257,3 +257,28 @@ Added after step 3 (purchases, costs, revenues, the economics report) was built.
 - **Labour and machine time** are not priced: Sierra has time logs and machine links but no hourly rates.
 
 Details: [agents/farm-assets/economics.md](agents/farm-assets/economics.md).
+
+## 11. Findings from building step 5 (2 Dec 2026)
+
+Added after step 5 (satellite layers, view only) was built. Steps 4, 6 and 7 are on hold. Same labels as above; "Tested" here means measured against the live services.
+
+### Data and values (settles 4.5)
+
+- **Catalogue (Tested):** Earth Search answers `POST /search` with bbox, dates and `query: {"eo:cloud_cover": {"lt": 95}}`; its `fields` filter is ignored, so a page of 100 items is about 1.7 MB. A season window (15 months) over one field: about 175 items under 95% tile cloud, 2 s per page. No key, no account.
+- **Images (Tested):** `geotiff` reads a field's window with HTTP range requests: a 64 KB header and one 1024 px internal tile per band. A 6 ha field: 5 bands, 35 requests, 5 MB, 3.8 s from a home connection, +14 MB of memory. The bucket allows cross-origin reads (`Access-Control-Allow-Origin: *`).
+- **The offset (Tested):** for every recent item Earth Search sets `earthsearch:boa_offset_applied: true`, and its files are exactly 1000 below ESA's original values for every pixel, compared with Microsoft Planetary Computer's copy of the same pass (anonymous token, no account). The `raster:bands` entry still says `offset: -0.1`; applying it gives an NDVI of 1.25 on a summer field. So: reflectance = DN / 10 000 when the flag is true, (DN − 1000) / 10 000 for baseline 04.00+ without it, DN / 10 000 before 2022. Items of 2021 exist twice: baseline 03.00 (flag false) and a 05.00 reprocessing (flag true).
+- **Independent check of values (Tested):** NDVI of one pixel on 27 Aug 2026 from Earth Search (red 948, NIR 2205) and from the ESA original (1948, 3205 minus 1000) is 0.3987 both ways; using the ESA file without removing the offset would give 0.244, a plausible and wrong value.
+- **Clouds (Tested):** the tile's cloud figure says little about one field. Over "Pole za lasem", August to December 2026: 55 passes under 95% tile cloud, 28 of them clear over the field; a tile at 1% had the field fully clouded (morning fog), one at 82% had it clear. Checking a field means reading its scene classification: one small tile, about 200 KB.
+- **Alignment (Tested):** NDVI of a 1.2 km window around the field against the GUGiK aerial photo: field edges, strips and the village line up by eye, and the correlation of edges peaks at (0, 0) for two August passes and at (0, +1 pixel) for three autumn ones, in each case within one pixel; the direction varies between passes, as Sentinel-2's own geolocation does. In the app, the change from stubble (parcel 69) to a standing crop (64) on 27 Aug 2026 falls on the cadastral line between them.
+- **Licence (Docs):** the Copernicus Sentinel data legal notice allows reproduction, distribution, adaptation and combination; modified data must carry "Contains modified Copernicus Sentinel data [Year]". AWS's registry entry points to the same notice.
+- **Water index:** NDMI ((B8A − B11)/(B8A + B11), 20 m) describes water in the crop's leaves; NDWI in its common (McFeeters) form is for open water. Sierra calls it "Wilgotność roślin (NDMI)" and says it does not measure soil moisture. Which index the competitor shows is still **Not checked**.
+- **Copernicus Data Space** would compute indices on its side but needs an account; not used. Nothing here needs one.
+
+### The design (for steps 6 and 7)
+
+- **On the server, on demand, kept in the database:** a dates list costs about 200 KB per pass checked, an opened date 5 MB once; the browser gets a few KB. Reading in the browser would cost every phone 5 MB per date. No scheduler.
+- **Values on a known grid:** each opened date stores NDVI (10 m) and NDMI (20 m) as numbers on the image's UTM grid with the field's inside mask and the reason for each hidden pixel. A combined fertilizing map can read them for a field and date and resample them; the outline hash keeps old outlines apart.
+- **One map component for every layer:** `LandMap` takes a group of data layers for its layer control and a grid of coloured pixels clipped to the outline; soil test and yield maps can use the same props and legend pattern.
+- **Server cost:** one image computed at a time, about +15 MB of memory for a usual field and +55 MB at the 3 km limit; three cloud checks at a time.
+
+Details: [agents/farm-assets/satellite.md](agents/farm-assets/satellite.md).
