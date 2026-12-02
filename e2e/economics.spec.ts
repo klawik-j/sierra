@@ -141,6 +141,35 @@ test.describe("farm economics", () => {
     await expectTapTargets(form.getByRole("radio", { name: "Subsidy" }), form.getByRole("radio", { name: "Straw" }), form.getByRole("radio", { name: "Gross" }), form.getByRole("radio", { name: "Price per t" }));
   });
 
+  test("a deleted field keeps its area and figures in the report, and says it is deleted", async ({ page, farm }) => {
+    const sold = (await farm.api.post("/assets", { kind: "field", name: "Sold field", type: "arable", details: { usableAreaHa: 4.87 } })).id as string;
+    const kept = (await farm.api.post("/assets", { kind: "field", name: "Kept field", type: "arable", details: { usableAreaHa: 1.31 } })).id as string;
+    const old = (await farm.api.post("/assets", { kind: "field", name: "Unmeasured old field", type: "arable" })).id as string;
+    const wheat = (await farm.api.post("/crops", { fieldId: sold, season: 2026, crop: "winter_wheat" })).id as string;
+    await farm.api.post("/crops", { fieldId: kept, season: 2026, crop: "winter_wheat" });
+    const entry = { date: "2025-10-15", season: 2026, vatRate: "zw", netAmount: 123000, grossAmount: 123000 };
+    await farm.api.post("/costs", { ...entry, category: "rent", fieldId: sold, cropId: wheat });
+    await farm.api.post("/costs", { ...entry, category: "tax" });
+    await farm.api.post("/treatments", { fieldId: old, season: 2026, kind: "tillage", date: "2025-09-01", areaHa: 1 });
+    for (const id of [sold, old]) await farm.api.delete(`/assets/${id}`);
+
+    await page.goto("/economics?season=2026");
+    const main = page.getByRole("main");
+    const row = main.getByRole("button", { name: /^Sold field \(deleted\)/ });
+    await expect(row).toContainText("4.87 ha");
+    await expect(row).toContainText("-PLN 2,199.27");
+    await expect(main.getByRole("button", { name: /^Kept field/ })).toContainText("-PLN 260.73");
+    await row.click();
+    await expect(main.getByText("This field was deleted. Its records stay in the reports, with the area it had when it was deleted.")).toBeVisible();
+    await expect(main.getByText("Sold field (deleted): no area")).toHaveCount(0);
+
+    // A deleted field that never had an area is still listed, but it cannot be opened or given a crop.
+    const gaps = main.getByRole("listitem").filter({ hasText: "Unmeasured old field (deleted):" });
+    await expect(gaps).toHaveCount(2);
+    await expect(gaps.getByRole("link")).toHaveCount(0);
+    await expect(gaps.getByRole("button")).toHaveCount(0);
+  });
+
   test("an employee sees no money: no economics screen and no costs on treatments", async ({ farm }) => {
     const field = (await farm.api.post("/assets", { kind: "field", name: "South field", type: "arable", details: { usableAreaHa: 2 } })).id as string;
     const p = (await farm.api.post("/products", { name: "Roundup", kind: "plant_protection", unit: "l" })).id as string;

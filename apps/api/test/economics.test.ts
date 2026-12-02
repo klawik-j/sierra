@@ -254,17 +254,55 @@ describe("settings and the report", () => {
     assert.equal((await owner.ok<TreatmentCostDto[]>("GET", `${a}/economics/treatment-costs?season=${season}`)).length, 2);
   });
 
-  test("a season with nothing recorded, and a deleted field's records, still report", async () => {
+  test("a season with nothing recorded reports nothing", async () => {
     const empty = await report(1999);
     assert.equal(empty.fields.length, 0);
     assert.equal(empty.totals.result, 0);
-    const gone = await field("Sprzedane pole", 2);
-    await owner.ok("POST", `${a}/costs`, doc({ category: "rent", fieldId: gone, season: 2032 }));
-    await owner.ok("DELETE", `${a}/assets/${gone}`);
-    const r = await report(2032);
-    const row = r.fields.find((f) => f.fieldId === gone)!;
-    assert.equal(row.areaHa, null);
-    assert.equal(r.gaps.some((x) => x.kind === "no_area" && x.fieldName === "Sprzedane pole"), true);
     assert.equal((await owner.ok<ProductDto[]>("GET", `${a}/products`)).length > 0, true);
+  });
+
+  test("deleting a field changes no figure of a season it has records in, and it is marked deleted", async () => {
+    const season = 2032;
+    const gone = await field("Sprzedane pole", 4.87);
+    const kept = await field("Zostaje", 1.31);
+    const wheat = await crop(gone, season);
+    await crop(kept, season);
+    const planned = await crop(gone, season + 1);
+    await crop(kept, season + 1);
+    await owner.ok("POST", `${a}/costs`, doc({ category: "rent", fieldId: gone, cropId: wheat, season, netAmount: 123000, vatRate: "zw", grossAmount: 123000 }));
+    await owner.ok("POST", `${a}/costs`, doc({ category: "tax", season, netAmount: 123000, vatRate: "zw", grossAmount: 123000 }));
+    await owner.ok("POST", `${a}/costs`, doc({ category: "tax", season: season + 1, netAmount: 50000, vatRate: "zw", grossAmount: 50000 }));
+    const rows = (r: EconomicsReportDto) => r.fields.map((f) => [f.fieldName, f.fieldDeleted, f.areaHa, f.breakdown.overheadTotal, f.breakdown.result]);
+    const before = await report(season);
+    assert.deepEqual(rows(before), [
+      ["Sprzedane pole", false, 4.87, 96927, -219927],
+      ["Zostaje", false, 1.31, 26073, -26073],
+    ]);
+    assert.deepEqual(
+      (await report(season + 1)).fields.map((f) => [f.fieldName, f.breakdown.overheadTotal]),
+      [
+        ["Sprzedane pole", 39401],
+        ["Zostaje", 10599],
+      ],
+      "a crop planned for next season takes a share while the field is live",
+    );
+
+    await owner.ok("DELETE", `${a}/assets/${gone}`);
+    const after = await report(season);
+    assert.deepEqual(rows(after), [
+      ["Sprzedane pole", true, 4.87, 96927, -219927],
+      ["Zostaje", false, 1.31, 26073, -26073],
+    ]);
+    assert.deepEqual([after.totals, after.spreadAreaHa, after.crops, after.gaps], [before.totals, before.spreadAreaHa, before.crops, []]);
+
+    const next = await report(season + 1);
+    assert.deepEqual(
+      next.fields.map((f) => [f.fieldName, f.breakdown.overheadTotal]),
+      [["Zostaje", 50000]],
+      "a season where it has only a planned crop gets nothing from it",
+    );
+    assert.equal(next.crops[0]!.cropIds.includes(planned), false);
+    assert.equal((await report(2090)).fields.length, 0, "nor does a season with nothing on it");
+    assert.equal((await worker.call("GET", `${a}/economics/report?season=${season}`)).status, 403);
   });
 });

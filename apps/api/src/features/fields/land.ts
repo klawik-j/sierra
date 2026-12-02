@@ -107,31 +107,69 @@ function toFieldDto(assetId: string, usableAreaHa: number | null, land: LandRow 
   };
 }
 
-/** Land data of every field of the farm (or of one), for the list and the map. */
-export async function fieldDtos(orgId: string, assetId?: string): Promise<FieldDto[]> {
-  const scope = assetId ? eq(assets.id, assetId) : undefined;
+/** Field rows with their parcels' areas: the given ids (or all), live ones only unless `withDeleted`. */
+async function loadFields(conn: Conn, orgId: string, { ids, withDeleted = false }: { ids?: string[]; withDeleted?: boolean }) {
+  if (ids && !ids.length) return [];
   const [rows, links] = await Promise.all([
-    db
-      .select({ id: assets.id, details: assets.details, boundary: fields.boundary, boundarySource: fields.boundarySource, boundaryAreaHa: fields.boundaryAreaHa })
+    conn
+      .select({
+        id: assets.id,
+        details: assets.details,
+        deletedAt: assets.deletedAt,
+        boundary: fields.boundary,
+        boundarySource: fields.boundarySource,
+        boundaryAreaHa: fields.boundaryAreaHa,
+        areaHaAtDeletion: fields.areaHaAtDeletion,
+      })
       .from(assets)
       .leftJoin(fields, eq(fields.assetId, assets.id))
-      .where(and(eq(assets.orgId, orgId), eq(assets.kind, "field"), isNull(assets.deletedAt), scope))
+      .where(and(eq(assets.orgId, orgId), eq(assets.kind, "field"), withDeleted ? undefined : isNull(assets.deletedAt), ids ? inArray(assets.id, ids) : undefined))
       .orderBy(asc(assets.name)),
-    db
+    conn
       .select({ fieldId: fieldParcels.fieldId, areaHa: parcels.areaHa, areaSource: parcels.areaSource, soilClasses: parcels.soilClasses })
       .from(fieldParcels)
       .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
-      .where(and(eq(fieldParcels.orgId, orgId), assetId ? eq(fieldParcels.fieldId, assetId) : undefined))
+      .where(and(eq(fieldParcels.orgId, orgId), ids ? inArray(fieldParcels.fieldId, ids) : undefined))
       .orderBy(asc(parcels.teryt)),
   ]);
-  return rows.map((r) =>
-    toFieldDto(
+  return rows.map((r) => ({
+    row: r,
+    dto: toFieldDto(
       r.id,
       r.details.usableAreaHa ?? null,
       r.boundarySource ? { boundary: r.boundary, boundarySource: r.boundarySource, boundaryAreaHa: r.boundaryAreaHa } : undefined,
       links.filter((l) => l.fieldId === r.id),
     ),
-  );
+  }));
+}
+
+/** Land data of every field of the farm (or of one), for the list and the map. */
+export async function fieldDtos(orgId: string, assetId?: string): Promise<FieldDto[]> {
+  return (await loadFields(db, orgId, { ids: assetId ? [assetId] : undefined })).map((f) => f.dto);
+}
+
+/**
+ * Saves the field's area to calculate with as it is now, for when it is deleted: its parcels may later be reused by
+ * another field and refreshed from the register, which must not move this field's past figures.
+ */
+export async function saveAreaAtDeletion(conn: Conn, orgId: string, fieldId: string) {
+  const [field] = await loadFields(conn, orgId, { ids: [fieldId] });
+  if (!field) return;
+  const values = { areaHaAtDeletion: field.dto.areaHa, updatedAt: new Date() };
+  await conn
+    .insert(fields)
+    .values({ assetId: fieldId, orgId, ...values })
+    .onConflictDoUpdate({ target: fields.assetId, set: values });
+}
+
+/**
+ * The area to calculate with of these fields, deleted ones included, and which are deleted. A live field's is its
+ * area now; a deleted field's is the one saved when it was deleted, else (deleted before it was saved, with no area
+ * then) what its kept usable area, parcels and outline give.
+ */
+export async function fieldAreas(orgId: string, ids: string[]): Promise<Map<string, { areaHa: number | null; deleted: boolean }>> {
+  const list = await loadFields(db, orgId, { ids, withDeleted: true });
+  return new Map(list.map(({ row, dto }) => [row.id, row.deletedAt ? { areaHa: row.areaHaAtDeletion ?? dto.areaHa, deleted: true } : { areaHa: dto.areaHa, deleted: false }]));
 }
 
 /** One field with its parcels. The caller has checked that `assetId` is a live field of the farm. */

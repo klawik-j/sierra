@@ -265,7 +265,7 @@ describe("economicsReport", () => {
     const none = r.crops.find((c) => c.key === "none")!;
     assert.equal(none.breakdown.directTotal, 1500);
     assert.equal(none.areaHa, null);
-    assert.deepEqual(r.gaps, [{ kind: "no_crop", fieldId: "f1", fieldName: "Pole za lasem", treatments: 1, yields: 1, entries: 1 }]);
+    assert.deepEqual(r.gaps, [{ kind: "no_crop", fieldId: "f1", fieldName: "Pole za lasem", fieldDeleted: false, treatments: 1, yields: 1, entries: 1 }]);
   });
 
   test("a field without an area gets no share of spread costs and is listed; with nothing to spread over, costs stay unassigned", () => {
@@ -294,6 +294,53 @@ describe("economicsReport", () => {
     assert.equal(fieldRow(r, "f2").breakdown.overheadTotal, 400);
     assert.equal(r.crops.find((c) => c.key === "catch_crop")!.breakdown.overheadTotal, 0);
     assert.equal(r.spreadAreaHa, 7);
+  });
+
+  test("a deleted field counts with the area it is given, like a live one, and is marked", () => {
+    const input = base({ costs: [cost({ id: "rent", category: "rent", fieldId: "f1", cropId: "c1", netAmount: 123000 }), cost({ id: "tax", category: "tax", netAmount: 123000 })] });
+    const live = economicsReport(input);
+    const gone = economicsReport({ ...input, fields: input.fields.map((f) => (f.id === "f1" ? { ...f, deleted: true } : f)) });
+    const unmark = (r: ReturnType<typeof economicsReport>) => ({ ...r, fields: r.fields.map((f) => ({ ...f, fieldDeleted: false })) });
+    assert.deepEqual(unmark(gone), live, "every figure, share and gap is the same");
+    assert.deepEqual(
+      gone.fields.map((f) => [f.fieldName, f.fieldDeleted, f.areaHa, f.breakdown.overheadTotal]),
+      [
+        ["Pole przy drodze", false, 4, 49200],
+        ["Pole za lasem", true, 6, 73800],
+      ],
+    );
+    assert.equal(gone.crops.every((c) => !c.fieldDeleted), true);
+    assert.deepEqual(gone.gaps, []);
+  });
+
+  test("a deleted field takes part in a season only through its records there, not through a crop planned on it", () => {
+    const fields = [
+      { id: "f1", name: "Pole za lasem", areaHa: 6, deleted: true },
+      { id: "f2", name: "Pole przy drodze", areaHa: 4 },
+    ];
+    const planned = economicsReport(base({ fields, costs: [cost({ id: "tax", category: "tax", netAmount: 1000 }), cost({ id: "ins", category: "insurance", crop: "winter_wheat", netAmount: 500 })] }));
+    assert.deepEqual(
+      planned.fields.map((f) => f.fieldId),
+      ["f2"],
+    );
+    assert.deepEqual([fieldRow(planned, "f2").breakdown.overheadTotal, fieldRow(planned, "f2").breakdown.directTotal, planned.spreadAreaHa, planned.crops[0]!.areaHa], [1000, 500, 4, 4]);
+    assert.deepEqual(planned.gaps, []);
+
+    for (const records of [{ treatments: [priced(100)] }, { yields: [{ fieldId: "f1", cropId: "c1", quantity: 1, unit: "t" as const, output: "main" as const }] }, { costs: [cost({ id: "rent", fieldId: "f1", netAmount: 1 })] }, { revenues: [revenue({ id: "sub", kind: "subsidy", crop: null, fieldId: "f1", netAmount: 1 })] }]) {
+      const r = economicsReport(base({ fields, ...records }));
+      assert.deepEqual([fieldRow(r, "f1").fieldDeleted, fieldRow(r, "f1").areaHa, r.spreadAreaHa], [true, 6, 10], "any record keeps it and its crops in");
+    }
+  });
+
+  test("a deleted field without an area is listed as one, marked deleted", () => {
+    const r = economicsReport(base({ fields: [{ id: "f1", name: "Pole za lasem", areaHa: null, deleted: true }], crops: [], treatments: [priced(100, { cropId: null })] }));
+    assert.deepEqual(
+      r.gaps.filter((g) => g.kind === "no_area" || g.kind === "no_crop").map((g) => [g.kind, "fieldDeleted" in g && g.fieldDeleted]),
+      [
+        ["no_crop", true],
+        ["no_area", true],
+      ],
+    );
   });
 
   test("a farm with nothing recorded has an empty report", () => {

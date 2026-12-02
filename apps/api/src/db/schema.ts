@@ -127,6 +127,11 @@ export const fields = pgTable(
     boundarySource: text().notNull().default("parcels"),
     /** Hectares, measured from `boundary`. */
     boundaryAreaHa: doublePrecision(),
+    /**
+     * Hectares the field had when it was deleted (`FieldDto.areaHa` then), so past seasons' figures stay as they were
+     * when its parcels are later reused and refreshed. Null while the field is live, or when it had no area.
+     */
+    areaHaAtDeletion: doublePrecision(),
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.orgId)],

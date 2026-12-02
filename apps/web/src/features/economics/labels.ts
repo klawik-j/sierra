@@ -19,6 +19,9 @@ export function useMoney() {
   }, [locale]);
 }
 
+/** A field's name as the report shows it; a deleted field says so. */
+export const fieldLabel = (t: TFn, name: string, deleted: boolean) => (deleted ? t("economics.deletedField", { name }) : name);
+
 /** A crop grown on several fields, as the report groups it: "Pszenica ozima", "Facelia". */
 export const cropLabel = (t: TFn, crop: CropCode, name: string | null) => cropName(t, { crop, name: crop === "other" ? name : null });
 

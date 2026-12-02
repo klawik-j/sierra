@@ -165,6 +165,8 @@ export interface ReportRowDto {
   fieldId: string | null;
   /** Field rows: the field's name, kept for a deleted field. */
   fieldName: string | null;
+  /** Field rows: the field was deleted; its records, area and figures stay. */
+  fieldDeleted: boolean;
   crop: CropCode | null;
   cropName: string | null;
   /** Field: its area. Crop: the hectares it is grown on. Null: unknown, so no per-hectare figures. */
@@ -202,8 +204,8 @@ export interface SalePoolDto {
 
 export type GapDto =
   | { kind: "no_price"; productId: string; productName: string; unit: ProductUnit; quantity: number; lines: number }
-  | { kind: "no_crop"; fieldId: string; fieldName: string; treatments: number; yields: number; entries: number }
-  | { kind: "no_area"; fieldId: string; fieldName: string }
+  | { kind: "no_crop"; fieldId: string; fieldName: string; fieldDeleted: boolean; treatments: number; yields: number; entries: number }
+  | { kind: "no_area"; fieldId: string; fieldName: string; fieldDeleted: boolean }
   | { kind: "unsold"; pool: string; crop: CropCode; cropName: string | null; output: YieldOutput; quantity: number; unit: "t" | "pcs" }
   | { kind: "estimated"; pool: string; crop: CropCode; cropName: string | null; output: YieldOutput; quantity: number; unit: "t" | "pcs"; amount: number }
   | { kind: "sold_without_yield"; pool: string; crop: CropCode; cropName: string | null; output: YieldOutput; amount: number }
@@ -230,7 +232,8 @@ export interface EconomicsReportDto {
 export interface ReportInput {
   season: number;
   costBasis: CostBasis;
-  fields: { id: string; name: string; areaHa: number | null }[];
+  /** Every field the season's records name. A deleted one has the area it had when it was deleted. */
+  fields: { id: string; name: string; areaHa: number | null; deleted?: boolean }[];
   crops: { id: string; fieldId: string; crop: CropCode; name: string | null; role: CropRole; areaHa: number | null }[];
   treatments: TreatmentCostDto[];
   yields: { fieldId: string; cropId: string | null; quantity: number; unit: YieldUnit; output: YieldOutput }[];

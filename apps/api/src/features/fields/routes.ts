@@ -7,9 +7,9 @@ import { logActivity } from "../../core/activity.js";
 import { requireCap } from "../../core/context.js";
 import { badRequest, notFound } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
-import { findAsset } from "../assets/index.js";
+import { findAsset, onAssetDelete } from "../assets/index.js";
 import { lookupParcel, lookupParcelAt, searchParcels } from "./geoportal.js";
-import { attachParcel, detachParcel, fieldDetailDto, fieldDtos } from "./land.js";
+import { attachParcel, detachParcel, fieldDetailDto, fieldDtos, saveAreaAtDeletion } from "./land.js";
 
 const MAX_PARCELS_PER_FIELD = 200;
 
@@ -36,6 +36,9 @@ const linkedParcels = (orgId: string, fieldId: string) =>
     .where(and(eq(fieldParcels.orgId, orgId), eq(fieldParcels.fieldId, fieldId)));
 
 export async function fieldRoutes(app: FastifyInstance) {
+  // A deleted field's past seasons keep the area it had.
+  onAssetDelete("field", saveAreaAtDeletion);
+
   orgRoute(app, "GET /fields", async (req) => fieldDtos(req.org.id));
 
   orgRoute(app, "GET /fields/:id", async (req) => {
