@@ -35,7 +35,7 @@ export async function rebuildBoundary(conn: Conn, orgId: string, fieldId: string
 
 /**
  * Saves the parcel in the farm (or refreshes it when it is already there) and puts it on the field.
- * Every field lying on the parcel gets its outline rebuilt, since the parcel's boundary may have changed.
+ * Every live field lying on the parcel gets its outline rebuilt, since the parcel's boundary may have changed.
  */
 export async function attachParcel(conn: Conn, orgId: string, fieldId: string, data: ParcelDataDto): Promise<string> {
   const values = {
@@ -57,15 +57,20 @@ export async function attachParcel(conn: Conn, orgId: string, fieldId: string, d
     .onConflictDoUpdate({ target: [parcels.orgId, parcels.teryt], set: values })
     .returning({ id: parcels.id });
   await conn.insert(fieldParcels).values({ orgId, fieldId, parcelId: row.id }).onConflictDoNothing();
+  // A deleted field keeps the outline it had when it was deleted.
   const linked = await conn
     .select({ fieldId: fieldParcels.fieldId })
     .from(fieldParcels)
-    .where(and(eq(fieldParcels.orgId, orgId), eq(fieldParcels.parcelId, row.id)));
+    .innerJoin(assets, eq(assets.id, fieldParcels.fieldId))
+    .where(and(eq(fieldParcels.orgId, orgId), eq(fieldParcels.parcelId, row.id), isNull(assets.deletedAt)));
   for (const l of linked) await rebuildBoundary(conn, orgId, l.fieldId);
   return row.id;
 }
 
-/** Takes the parcel off the field; a parcel no field uses any more leaves the farm. The caller checks that it is on the field. */
+/**
+ * Takes the parcel off the field; a parcel no field uses any more leaves the farm. The caller checks that it is on the field.
+ * A deleted field still holds its parcels, so one of those stays saved, out of sight, for that field's history.
+ */
 export async function detachParcel(conn: Conn, orgId: string, fieldId: string, parcelId: string) {
   await conn.delete(fieldParcels).where(and(eq(fieldParcels.orgId, orgId), eq(fieldParcels.fieldId, fieldId), eq(fieldParcels.parcelId, parcelId)));
   const [stillUsed] = await conn

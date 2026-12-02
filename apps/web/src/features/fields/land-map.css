@@ -4,6 +4,13 @@
   background: var(--color-surface-2);
 }
 
+/* On a touch screen Leaflet makes its zoom buttons 30 px; a finger needs 44. */
+.land-map .leaflet-touch .leaflet-bar a {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+}
+
 .land-map .leaflet-control-attribution {
   font-size: 0.625rem;
   background: rgb(255 255 255 / 0.75);

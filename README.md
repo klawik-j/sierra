@@ -147,7 +147,7 @@ Running cost is the same as Foxtrot's: about $8.3 a month (EC2 `t4g.nano`, publi
 | Shared | zod schemas, API types, permission rules, the typed route contract (`packages/shared`) |
 | DB | PostgreSQL via PGlite (embedded) or a real server; Drizzle ORM |
 | Files | local disk or S3 / MinIO; `sharp` makes previews and thumbnails |
-| Land data | GUGiK services ULDK and KIEG (parcels), GUGiK orthophoto and OpenStreetMap (map tiles); `@turf/union` |
+| Land data | GUGiK services ULDK and KIEG (parcels), GUGiK orthophoto and GUGiK's OpenStreetMap base map (map tiles); `@turf/union` |
 
 ```
 apps/api         Fastify REST API, migrations (apps/api/drizzle), seed, tests

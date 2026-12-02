@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router";
 import { assetKinds, type AssetKind } from "@sierra/shared";
 import { useT, type TKey } from "../../core/i18n";
-import { Segmented } from "../../core/ui";
+import { Segmented, tapHeightOptions } from "../../core/ui";
 import { buildingIcons, BuildingsIcon, fieldIcons, FieldsIcon, machineIcons, MachinesIcon } from "./assetIcons";
 
 /** Where each kind of asset lives in the app: its list screen, its name in the navigation, its section icon and its type icons. */
@@ -25,7 +25,7 @@ export function AssetKindTabs({ kind }: { kind: AssetKind }) {
         const { icon: Icon, nav } = assetKindMeta[k];
         return { value: k, label: <><Icon size={17} aria-hidden />{t(nav)}</> };
       })}
-      className="flex lg:hidden"
+      className={`flex lg:hidden ${tapHeightOptions}`}
     />
   );
 }

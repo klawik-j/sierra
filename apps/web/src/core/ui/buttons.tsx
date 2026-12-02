@@ -20,6 +20,15 @@ const sizes: Record<Size, string> = {
   lg: "min-h-12 px-5 text-base gap-2",
 };
 
+/**
+ * For a small control (`size="sm"`, a chip, a link in a line of text) on a screen that is used by touch:
+ * the full tap height on the phone and tablet layout, compact as before on the desktop one.
+ */
+export const tapHeight = "max-lg:min-h-tap";
+
+/** The same for a `Segmented` switch, whose options are what a finger taps: pass it as the switch's `className`. */
+export const tapHeightOptions = "max-lg:[&>button]:min-h-tap";
+
 export function buttonClass({ variant = "secondary", size = "md", className }: { variant?: Variant; size?: Size; className?: string } = {}) {
   return cx(
     "inline-flex shrink-0 items-center justify-center rounded-control font-semibold transition-[background-color,filter,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100",

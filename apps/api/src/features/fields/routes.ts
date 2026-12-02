@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { parcelPointInput, parcelSearchInput, parcelTerytInput } from "@sierra/shared";
 import { db } from "../../db/client.js";
-import { fieldParcels, parcels } from "../../db/schema.js";
+import { assets, fieldParcels, parcels } from "../../db/schema.js";
 import { logActivity } from "../../core/activity.js";
 import { requireCap } from "../../core/context.js";
 import { badRequest, notFound } from "../../core/errors.js";
@@ -50,8 +50,15 @@ export async function fieldRoutes(app: FastifyInstance) {
     requireCap(req, "assets.manage");
     const found = await searchParcels(parcelSearchInput.parse(req.query));
     if (found.length < 2) return found;
-    // A precinct name repeats across Poland; the farm's own neighbourhood goes first.
-    const known = (await db.select({ teryt: parcels.teryt }).from(parcels).where(eq(parcels.orgId, req.org.id))).map((p) => p.teryt);
+    // A precinct name repeats across Poland; the farm's own neighbourhood goes first. Land of deleted fields is not the farm's any more.
+    const known = (
+      await db
+        .selectDistinct({ teryt: parcels.teryt })
+        .from(fieldParcels)
+        .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
+        .innerJoin(assets, eq(assets.id, fieldParcels.fieldId))
+        .where(and(eq(fieldParcels.orgId, req.org.id), isNull(assets.deletedAt)))
+    ).map((p) => p.teryt);
     return found
       .map((ref, index) => ({ ref, index, rank: closeness(ref.teryt, known) }))
       .sort((a, b) => a.rank - b.rank || a.index - b.index)

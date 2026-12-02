@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { vatRates, type CostBasis, type CropCode } from "@sierra/shared";
-import { Field, Input, Segmented, Select } from "../../core/ui";
+import { Field, Input, Segmented, Select, tapHeightOptions } from "../../core/ui";
 import { useLocale, useT } from "../../core/i18n";
 import { useAssets } from "../assets";
 import { useContacts } from "../contacts";
@@ -13,6 +13,7 @@ export function ModeSwitch({ mode, onChange }: { mode: CostBasis; onChange: (m: 
   const t = useT();
   return (
     <Segmented
+      className={tapHeightOptions}
       label={t("economics.entry")}
       value={mode}
       onChange={onChange}
@@ -92,7 +93,7 @@ export function TargetPick({ value, onChange, season, modes = ["farm", "field", 
       {modes.length > 1 && (
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-sm font-semibold">{t("economics.target")}</p>
-          <Segmented label={t("economics.target")} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} options={modes.map((m) => ({ value: m, label: t(`economics.target.${m}`) }))} className="flex" />
+          <Segmented label={t("economics.target")} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} options={modes.map((m) => ({ value: m, label: t(`economics.target.${m}`) }))} className={`flex ${tapHeightOptions}`} />
         </div>
       )}
       {value.mode === "field" && (

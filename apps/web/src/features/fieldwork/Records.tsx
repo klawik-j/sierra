@@ -28,7 +28,7 @@ function TicketBadge({ ticketId }: { ticketId: string | null }) {
   const ticket = ticketId ? tickets.data?.find((x) => x.id === ticketId) : undefined;
   if (!ticket) return null;
   return (
-    <button type="button" onClick={() => drawer.open(ticket.id)} className="inline-flex min-h-9 items-center">
+    <button type="button" onClick={() => drawer.open(ticket.id)} className="inline-flex min-h-9 items-center max-lg:min-h-tap">
       <Badge tone="info" icon={<ClipboardList size={12} aria-hidden />}>
         {ticket.key}
       </Badge>

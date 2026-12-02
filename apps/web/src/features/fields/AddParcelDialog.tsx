@@ -2,7 +2,7 @@ import { Loader2, RefreshCw, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PARCEL_TERYT_PATTERN, type FieldDetailDto, type ParcelLookupDto, type ParcelRefDto } from "@sierra/shared";
 import { LandMap, type MapShape } from "./LandMap";
-import { Badge, Button, Field, IconButton, Input, Modal, Segmented } from "../../core/ui";
+import { Badge, Button, Field, IconButton, Input, Modal, Segmented, tapHeight, tapHeightOptions } from "../../core/ui";
 import { useFmt } from "../../core/format";
 import { useT, type TFn } from "../../core/i18n";
 import { errorText, useAct, useOrgApi } from "../../core/queries";
@@ -131,7 +131,7 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
         {preview.registry === "unavailable" && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <p className="min-w-0 flex-1">{t("fields.add.registryUnavailable")}</p>
-            <Button size="sm" icon={<RefreshCw size={15} aria-hidden />} onClick={() => show(preview.teryt)}>
+            <Button size="sm" className={tapHeight} icon={<RefreshCw size={15} aria-hidden />} onClick={() => show(preview.teryt)}>
               {t("common.retry")}
             </Button>
           </div>
@@ -168,7 +168,7 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
             { value: "number", label: t("fields.add.byNumber") },
             { value: "map", label: t("fields.add.byMap") },
           ]}
-          className="flex"
+          className={`flex ${tapHeightOptions}`}
         />
 
         {mode === "number" ? (
@@ -200,10 +200,10 @@ export function AddParcelDialog({ fieldId, land, onClose }: { fieldId: string; l
                 the parcels below it. On larger screens under the map, out of the way.
               */}
               {result && (
-                <div className="absolute inset-x-2 bottom-6 z-10 max-h-[60%] overflow-y-auto overscroll-contain rounded-card shadow-pop [&>*:first-child]:pr-11 sm:relative sm:inset-auto sm:mt-2 sm:max-h-none sm:shadow-none">
+                <div className="absolute inset-x-2 bottom-6 z-10 max-h-[60%] overflow-y-auto overscroll-contain rounded-card shadow-pop [&>*:first-child]:min-h-12 [&>*:first-child]:pr-12 sm:relative sm:inset-auto sm:mt-2 sm:max-h-none sm:shadow-none">
                   {result}
-                  <IconButton label={t("common.close")} className="absolute right-1 top-1 size-9" onClick={dismiss}>
-                    <X size={16} aria-hidden />
+                  <IconButton label={t("common.close")} className="absolute right-0.5 top-0.5" onClick={dismiss}>
+                    <X size={18} aria-hidden />
                   </IconButton>
                 </div>
               )}

@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cropCodes, cropRoles, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
-import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm } from "../../core/ui";
+import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
@@ -125,7 +125,7 @@ export function CropForm({ crop, preset, onClose }: { crop?: CropDto; preset?: {
         </Field>
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-sm font-semibold">{t("crops.role")}</p>
-          <Segmented label={t("crops.role")} value={f.role} onChange={(role) => setF((p) => ({ ...p, role }))} options={cropRoles.map((r) => ({ value: r, label: t(`cropRole.${r}`) }))} className="flex" />
+          <Segmented label={t("crops.role")} value={f.role} onChange={(role) => setF((p) => ({ ...p, role }))} options={cropRoles.map((r) => ({ value: r, label: t(`cropRole.${r}`) }))} className={`flex ${tapHeightOptions}`} />
         </div>
         <Field label={t("treatment.notes")} className="sm:col-span-2" error={form.of("notes")}>
           <Textarea {...bind("notes")} rows={2} />

@@ -1,4 +1,4 @@
-import { dialog, expect, open, test, toast } from "./fixtures";
+import { dialog, expect, expectTapTargets, open, test, toast } from "./fixtures";
 
 test.describe("farm economics", () => {
   test("purchases price the treatments, costs and a sale are added, and the field's result is shown per hectare", async ({ page, farm, isMobile }) => {
@@ -112,6 +112,33 @@ test.describe("farm economics", () => {
     await form.getByRole("button", { name: "Save" }).click();
     await expect(toast(page).filter({ hasText: "Revenue added" })).toBeVisible();
     await expect(page.getByRole("main").getByText("PLN 2,086.00")).toBeVisible();
+  });
+
+  test("on a phone, the buttons of the report are big enough for a finger", async ({ page, farm, isMobile }) => {
+    test.skip(!isMobile, "the desktop layout keeps its compact controls");
+    const field = (await farm.api.post("/assets", { kind: "field", name: "Thumb field", type: "arable", details: { usableAreaHa: 2 } })).id as string;
+    const p = (await farm.api.post("/products", { name: "Roundup", kind: "plant_protection", unit: "l" })).id as string;
+    await farm.api.post("/treatments", { fieldId: field, season: 2027, kind: "spraying", date: "2026-10-01", areaHa: 2, products: [{ productId: p, dose: 3 }] });
+    const unmeasured = (await farm.api.post("/assets", { kind: "field", name: "Unmeasured field", type: "arable" })).id as string;
+    await farm.api.post("/treatments", { fieldId: unmeasured, season: 2027, kind: "tillage", date: "2026-09-01", areaHa: 1 });
+    await page.goto("/economics?season=2027");
+    const main = page.getByRole("main");
+    // Nothing is bought, no crop is set and one field has no area: the report offers a way to fill each gap.
+    await expectTapTargets(
+      main.getByRole("button", { name: "Choose" }),
+      main.getByRole("button", { name: "Whole farm details" }),
+      main.getByRole("button", { name: "Add purchase" }),
+      main.getByRole("link", { name: "Open field" }),
+      main.getByRole("button", { name: "Set the crop" }).first(),
+    );
+    await expectTapTargets(main.getByRole("radio", { name: "Purchases" }), main.getByRole("radio", { name: "Crops" }));
+    await main.getByRole("button", { name: /Thumb field/ }).click();
+    await expectTapTargets(main.getByRole("button", { name: "no price – add a purchase" }));
+    // The forms' switches as well.
+    await main.getByRole("radio", { name: "Revenue" }).click();
+    await page.getByRole("button", { name: "New revenue" }).click();
+    const form = dialog(page, "New revenue");
+    await expectTapTargets(form.getByRole("radio", { name: "Subsidy" }), form.getByRole("radio", { name: "Straw" }), form.getByRole("radio", { name: "Gross" }), form.getByRole("radio", { name: "Price per t" }));
   });
 
   test("an employee sees no money: no economics screen and no costs on treatments", async ({ farm }) => {

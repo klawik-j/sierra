@@ -266,7 +266,7 @@ export function TreatmentForm({ treatment, preset, onClose }: { treatment?: Trea
           <Group label={t("treatment.machines")} className="sm:col-span-2">
             <div className="flex flex-wrap gap-1.5">
               {machines.map((m) => (
-                <Chip key={m.id} active={machineIds.includes(m.id)} onClick={() => setMachineIds((ids) => (ids.includes(m.id) ? ids.filter((x) => x !== m.id) : [...ids, m.id]))} className="min-h-10">
+                <Chip key={m.id} active={machineIds.includes(m.id)} onClick={() => setMachineIds((ids) => (ids.includes(m.id) ? ids.filter((x) => x !== m.id) : [...ids, m.id]))} className="min-h-10 max-lg:min-h-tap">
                   {m.name}
                 </Chip>
               ))}

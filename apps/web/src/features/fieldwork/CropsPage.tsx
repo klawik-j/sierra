@@ -2,7 +2,7 @@ import { FlaskConical, Plus, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { CropDto } from "@sierra/shared";
-import { Button, buttonClass, Card, EmptyState, PageHeader, PageLoader, Segmented, Select } from "../../core/ui";
+import { Button, buttonClass, Card, EmptyState, PageHeader, PageLoader, Segmented, Select, tapHeight, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -73,7 +73,7 @@ export function CropsPage() {
             </option>
           ))}
         </Select>
-        <Segmented label={t("crops.title")} value={view} onChange={(v) => set("view", v)} options={views.map((v) => ({ value: v, label: t(`crops.tab.${v}`) }))} />
+        <Segmented className={tapHeightOptions} label={t("crops.title")} value={view} onChange={(v) => set("view", v)} options={views.map((v) => ({ value: v, label: t(`crops.tab.${v}`) }))} />
       </div>
 
       {!loaded ? (
@@ -93,7 +93,7 @@ export function CropsPage() {
                 <li key={f.id}>
                   <Card className="flex h-full flex-col gap-2.5 p-4">
                     <div className="flex items-baseline gap-2">
-                      <Link to={`/assets/${f.id}`} className="min-w-0 flex-1 truncate text-base font-bold hover:underline">
+                      <Link to={`/assets/${f.id}`} className="-my-2.5 min-w-0 flex-1 truncate py-2.5 text-base font-bold hover:underline">
                         {f.name}
                       </Link>
                       {area && <span className="shrink-0 text-sm text-muted">{fmt.ha(area)}</span>}
@@ -106,7 +106,7 @@ export function CropsPage() {
                             type="button"
                             disabled={!manage}
                             onClick={() => forms.open({ kind: "crop", crop: c })}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-sm font-bold text-primary-ink disabled:cursor-default"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-sm font-bold text-primary-ink disabled:cursor-default max-lg:min-h-tap"
                           >
                             <Sprout size={15} aria-hidden />
                             {cropName(t, c)}
@@ -127,12 +127,12 @@ export function CropsPage() {
                     )}
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       {manage && (
-                        <Button size="sm" variant={own.length ? "ghost" : "soft"} icon={<Sprout size={16} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: f.id, season } })}>
+                        <Button size="sm" className={tapHeight} variant={own.length ? "ghost" : "soft"} icon={<Sprout size={16} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: f.id, season } })}>
                           {own.length ? t("crops.add") : t("crops.set")}
                         </Button>
                       )}
                       {record && (
-                        <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: f.id } })}>
+                        <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: f.id } })}>
                           {t("treatment.new")}
                         </Button>
                       )}

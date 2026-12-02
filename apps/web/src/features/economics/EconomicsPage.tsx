@@ -1,6 +1,6 @@
 import { Download, Lock, Plus } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { Button, EmptyState, PageHeader, Segmented, Select } from "../../core/ui";
+import { Button, EmptyState, PageHeader, Segmented, Select, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
@@ -71,7 +71,7 @@ export function EconomicsPage() {
             ))}
           </Select>
         )}
-        <Segmented label={t("nav.economics")} value={view} onChange={(v) => set("view", v)} options={views.map((v) => ({ value: v, label: t(`economics.tab.${v}`) }))} />
+        <Segmented className={tapHeightOptions} label={t("nav.economics")} value={view} onChange={(v) => set("view", v)} options={views.map((v) => ({ value: v, label: t(`economics.tab.${v}`) }))} />
       </div>
       {view === "report" ? <ReportView season={season} by={by} onBy={(b) => set("by", b)} /> : view === "purchases" ? <PurchasesView /> : <EntriesView kind={view} season={season} />}
     </>

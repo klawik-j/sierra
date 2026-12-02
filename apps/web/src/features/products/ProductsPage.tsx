@@ -1,7 +1,7 @@
 import { Archive, FlaskConical, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { productKinds, type ProductDto, type ProductKind } from "@sierra/shared";
-import { Badge, Button, Chip, EmptyState, IconButton, PageHeader, PageLoader, Section, useConfirm } from "../../core/ui";
+import { Badge, Button, Chip, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, tapHeight, useConfirm } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
@@ -44,11 +44,11 @@ export function ProductsPage() {
       ) : (
         <div className="grid max-w-3xl grid-cols-1 gap-6">
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
-            <Chip active={kind === "all"} onClick={() => setKind("all")}>
+            <Chip className={cx(tapHeight, "min-w-tap justify-center")} active={kind === "all"} onClick={() => setKind("all")}>
               {t("common.all")}
             </Chip>
             {productKinds.map((k) => (
-              <Chip key={k} active={kind === k} onClick={() => setKind(k)}>
+              <Chip key={k} className={tapHeight} active={kind === k} onClick={() => setKind(k)}>
                 {t(`productKind.${k}`)}
               </Chip>
             ))}
