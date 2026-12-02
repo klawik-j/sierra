@@ -1,8 +1,8 @@
 import { reportCostKeys, type EconomicsReportDto, type ReportRowDto } from "@sierra/shared";
 import type { TFn } from "../../core/i18n";
-import { cropLabel } from "./labels";
+import { cropLabel, fieldLabel } from "./labels";
 
-const name = (t: TFn, row: ReportRowDto) => (row.fieldId ? (row.fieldName ?? "") : row.crop ? cropLabel(t, row.crop, row.cropName) : t("economics.noCropRow"));
+const name = (t: TFn, row: ReportRowDto) => (row.fieldId ? fieldLabel(t, row.fieldName ?? "", row.fieldDeleted) : row.crop ? cropLabel(t, row.crop, row.cropName) : t("economics.noCropRow"));
 
 /**
  * The report as a spreadsheet: one row per field or crop, every figure in zł and the result per hectare. Polish

@@ -6,7 +6,7 @@ import { assets, crops, economicsSettings, purchaseLines, purchases, treatments,
 import { requireCap } from "../../core/context.js";
 import { badRequest } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
-import { fieldDtos } from "../fields/index.js";
+import { fieldAreas } from "../fields/index.js";
 import { seasonQuery, treatmentDtos } from "../fieldwork/index.js";
 import { loadSettings } from "./access.js";
 import { costDtos, entryRoutes, revenueDtos } from "./entries.js";
@@ -81,7 +81,7 @@ export async function economicsRoutes(app: FastifyInstance) {
     const season = seasonQuery(req.query.season);
     if (season === undefined) throw badRequest("validation", "season: a harvest year is expected");
     const settings = await loadSettings(orgId);
-    const [treated, cropRows, yieldRows, costList, revenueList, land] = await Promise.all([
+    const [treated, cropRows, yieldRows, costList, revenueList] = await Promise.all([
       treatmentCosts(orgId, eq(treatments.season, season), settings.costBasis),
       db
         .select()
@@ -93,22 +93,23 @@ export async function economicsRoutes(app: FastifyInstance) {
         .where(and(eq(yields.orgId, orgId), eq(yields.season, season))),
       costDtos(orgId, season),
       revenueDtos(orgId, season),
-      fieldDtos(orgId),
     ]);
-    // Names of every field the season's records mention, deleted ones included; areas of the live ones.
+    // Every field the season's records mention, deleted ones included, with the area it has (or had when deleted).
     const ids = new Set([...cropRows.map((c) => c.fieldId), ...treated.map((t) => t.fieldId), ...yieldRows.map((y) => y.fieldId), ...costList.flatMap((c) => (c.fieldId ? [c.fieldId] : [])), ...revenueList.flatMap((r) => (r.fieldId ? [r.fieldId] : []))]);
-    const names = ids.size
-      ? await db
-          .select({ id: assets.id, name: assets.name })
-          .from(assets)
-          .where(and(eq(assets.orgId, orgId), inArray(assets.id, [...ids])))
-      : [];
-    const area = new Map(land.map((f) => [f.assetId, f.areaHa]));
+    const [names, land] = await Promise.all([
+      ids.size
+        ? db
+            .select({ id: assets.id, name: assets.name })
+            .from(assets)
+            .where(and(eq(assets.orgId, orgId), inArray(assets.id, [...ids])))
+        : [],
+      fieldAreas(orgId, [...ids]),
+    ]);
     return economicsReport(
       {
         season,
         costBasis: settings.costBasis,
-        fields: names.map((n) => ({ id: n.id, name: n.name, areaHa: area.get(n.id) ?? null })),
+        fields: names.map((n) => ({ id: n.id, name: n.name, areaHa: land.get(n.id)?.areaHa ?? null, deleted: land.get(n.id)?.deleted ?? false })),
         crops: cropRows.map((c) => ({ id: c.id, fieldId: c.fieldId, crop: c.crop as CropCode, name: c.name, role: c.role as CropRole, areaHa: c.areaHa })),
         treatments: treated,
         yields: yieldRows.map((y) => ({ fieldId: y.fieldId, cropId: y.cropId, quantity: y.quantity, unit: y.unit as YieldUnit, output: y.output as YieldOutput })),

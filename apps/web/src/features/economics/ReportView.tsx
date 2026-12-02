@@ -8,7 +8,7 @@ import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useCrops } from "../fieldwork";
-import { cropLabel, useMoney } from "./labels";
+import { cropLabel, fieldLabel, useMoney } from "./labels";
 import { useCosts, useReport, useRevenues } from "./queries";
 import { BreakdownTable, ReportRow } from "./ReportRow";
 
@@ -186,8 +186,9 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
         const hasCrop = crops.some((c) => c.fieldId === g.fieldId);
         return {
           warn: true,
-          text: t("economics.gap.noCrop", { field: g.fieldName, n: g.treatments + g.yields + g.entries }),
-          action: hasCrop ? (
+          text: t("economics.gap.noCrop", { field: fieldLabel(t, g.fieldName, g.fieldDeleted), n: g.treatments + g.yields + g.entries }),
+          // A deleted field cannot be opened or given a crop.
+          action: g.fieldDeleted ? null : hasCrop ? (
             <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm", className: tapHeight })}>
               {t("economics.openField")}
             </Link>
@@ -201,8 +202,8 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
       case "no_area":
         return {
           warn: true,
-          text: t("economics.gap.noArea", { field: g.fieldName }),
-          action: (
+          text: t("economics.gap.noArea", { field: fieldLabel(t, g.fieldName, g.fieldDeleted) }),
+          action: g.fieldDeleted ? null : (
             <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm", className: tapHeight })}>
               {t("economics.openField")}
             </Link>

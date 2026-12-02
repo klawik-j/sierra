@@ -166,12 +166,17 @@ const inPoolUnit = (quantity: number, unit: string) => (poolUnit(unit) === "t" ?
  *   crop). Farm-wide costs are kept apart as `overhead`, so the margin before them can be compared too.
  * - Harvest: each crop's sales and valuations are pooled for the season and shared out by each field's recorded yield.
  *   Harvest neither sold nor valued is valued at the pool's average price as `estimate`; with no sale at all it is a gap.
+ * - A deleted field counts like a live one, with the area it is given (the one it had when deleted), but only in a
+ *   season where it has records: a crop planned on it alone is left out.
  * Every spread is exact: the parts add up to the whole to the grosz.
  */
 export function economicsReport(input: ReportInput, basisChosen = true): EconomicsReportDto {
   const amount = (x: { netAmount: number; grossAmount: number }) => amountOf(input.costBasis, x);
   const fieldById = new Map(input.fields.map((f) => [f.id, f]));
-  const cropById = new Map(input.crops.map((c) => [c.id, c]));
+  // A deleted field takes part in a season only through its records there; a crop planned on it alone is left out.
+  const recorded = new Set([...input.treatments, ...input.yields, ...input.costs, ...input.revenues].flatMap((x) => (x.fieldId ? [x.fieldId] : [])));
+  const seasonCrops = input.crops.filter((c) => !fieldById.get(c.fieldId)?.deleted || recorded.has(c.fieldId));
+  const cropById = new Map(seasonCrops.map((c) => [c.id, c]));
   const units = new Map<string, Unit>();
   const unassigned = newAcc();
   const gaps: GapDto[] = [];
@@ -182,7 +187,7 @@ export function economicsReport(input: ReportInput, basisChosen = true): Economi
     noCrop.set(fieldId, had);
   };
 
-  for (const c of input.crops) units.set(`${c.fieldId}|${c.id}`, { fieldId: c.fieldId, cropId: c.id, key: cropKey(c.crop, c.name), role: c.role, areaHa: c.areaHa ?? fieldById.get(c.fieldId)?.areaHa ?? null, acc: newAcc() });
+  for (const c of seasonCrops) units.set(`${c.fieldId}|${c.id}`, { fieldId: c.fieldId, cropId: c.id, key: cropKey(c.crop, c.name), role: c.role, areaHa: c.areaHa ?? fieldById.get(c.fieldId)?.areaHa ?? null, acc: newAcc() });
   const unitOf = (fieldId: string, cropId: string | null) => {
     const id = cropId && cropById.has(cropId) ? cropId : null;
     const k = `${fieldId}|${id ?? ""}`;
@@ -330,7 +335,7 @@ export function economicsReport(input: ReportInput, basisChosen = true): Economi
   // Rows.
   const all = [...units.values()];
   const yieldUnits = new Set(input.yields.filter((y) => y.output === "main").map((y) => `${y.fieldId}|${y.cropId ?? ""}`));
-  const row = (key: string, of: Unit[], extra: Pick<ReportRowDto, "fieldId" | "fieldName" | "crop" | "cropName" | "areaHa">): ReportRowDto => {
+  const row = (key: string, of: Unit[], extra: Pick<ReportRowDto, "fieldId" | "fieldName" | "fieldDeleted" | "crop" | "cropName" | "areaHa">): ReportRowDto => {
     const acc = newAcc();
     for (const u of of) merge(acc, u.acc);
     return {
@@ -346,20 +351,21 @@ export function economicsReport(input: ReportInput, basisChosen = true): Economi
     };
   };
   const nameOf = (id: string) => fieldById.get(id)?.name ?? "";
+  const deletedOf = (id: string) => fieldById.get(id)?.deleted ?? false;
   const fieldIds = [...new Set(all.map((u) => u.fieldId))].sort((a, b) => nameOf(a).localeCompare(nameOf(b), "pl"));
-  const fields = fieldIds.map((id) => row(id, all.filter((u) => u.fieldId === id), { fieldId: id, fieldName: nameOf(id), crop: null, cropName: null, areaHa: fieldById.get(id)?.areaHa ?? null }));
+  const fields = fieldIds.map((id) => row(id, all.filter((u) => u.fieldId === id), { fieldId: id, fieldName: nameOf(id), fieldDeleted: deletedOf(id), crop: null, cropName: null, areaHa: fieldById.get(id)?.areaHa ?? null }));
   const cropKeys = [...new Set(all.flatMap((u) => (u.key ? [u.key] : [])))].sort();
   const crops = cropKeys.map((k) => {
     const of = all.filter((u) => u.key === k);
     const first = cropById.get(of[0]!.cropId!)!;
     const areaHa = of.every((u) => u.areaHa !== null) ? Math.round(of.reduce((a, u) => a + u.areaHa!, 0) * 1e4) / 1e4 : null;
-    return row(k, of, { fieldId: null, fieldName: null, crop: first.crop, cropName: first.crop === "other" ? first.name : null, areaHa });
+    return row(k, of, { fieldId: null, fieldName: null, fieldDeleted: false, crop: first.crop, cropName: first.crop === "other" ? first.name : null, areaHa });
   });
   const loose = all.filter((u) => !u.cropId);
-  if (loose.length) crops.push(row("none", loose, { fieldId: null, fieldName: null, crop: null, cropName: null, areaHa: null }));
+  if (loose.length) crops.push(row("none", loose, { fieldId: null, fieldName: null, fieldDeleted: false, crop: null, cropName: null, areaHa: null }));
 
-  for (const [fieldId, n] of noCrop) gaps.push({ kind: "no_crop", fieldId, fieldName: nameOf(fieldId), ...n });
-  for (const id of fieldIds) if (fieldById.get(id)?.areaHa == null) gaps.push({ kind: "no_area", fieldId: id, fieldName: nameOf(id) });
+  for (const [fieldId, n] of noCrop) gaps.push({ kind: "no_crop", fieldId, fieldName: nameOf(fieldId), fieldDeleted: deletedOf(fieldId), ...n });
+  for (const id of fieldIds) if (fieldById.get(id)?.areaHa == null) gaps.push({ kind: "no_area", fieldId: id, fieldName: nameOf(id), fieldDeleted: deletedOf(id) });
 
   const total = newAcc();
   for (const u of all) merge(total, u.acc);

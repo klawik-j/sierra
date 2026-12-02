@@ -6,11 +6,11 @@ import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { treatmentIcons } from "../fieldwork";
-import { cropLabel, targetLabel, useMoney } from "./labels";
+import { cropLabel, fieldLabel, targetLabel, useMoney } from "./labels";
 
 /** A row's name: the field, the crop, or "no crop". */
 export function rowName(t: ReturnType<typeof useT>, row: ReportRowDto) {
-  if (row.fieldId) return row.fieldName ?? "—";
+  if (row.fieldId) return fieldLabel(t, row.fieldName ?? "—", row.fieldDeleted);
   if (row.crop) return cropLabel(t, row.crop, row.cropName);
   return t("economics.noCropRow");
 }
@@ -132,6 +132,12 @@ function RowDetail({ row, report, costs, revenues, crops, by }: { row: ReportRow
   const treatments = report.treatments.filter((x) => x.lines.length > 0 && row.treatmentIds.includes(x.treatmentId));
   return (
     <div className="grid gap-5 border-t border-line px-4 py-4 lg:grid-cols-2">
+      {row.fieldDeleted && (
+        <p className="flex items-start gap-2 rounded-card bg-surface-2 px-3 py-2 text-sm text-muted lg:col-span-2">
+          <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
+          {t("economics.deletedFieldNote")}
+        </p>
+      )}
       <div>
         <BreakdownTable b={row.breakdown} areaHa={row.areaHa} />
         {row.breakdown.overheadTotal !== 0 && <p className="mt-2 text-xs text-muted">{t("economics.overheadHint", { ha: fmt.ha(report.spreadAreaHa) })}</p>}
@@ -160,7 +166,7 @@ function RowDetail({ row, report, costs, revenues, crops, by }: { row: ReportRow
         {treatments.length > 0 && (
           <DetailList title={t("economics.treatments")}>
             {treatments.map((x) => (
-              <TreatmentCostItem key={x.treatmentId} cost={x} showField={by === "crops"} />
+              <TreatmentCostItem key={x.treatmentId} cost={x} field={by === "crops" ? fieldLabel(t, x.fieldName, !!report.fields.find((f) => f.fieldId === x.fieldId)?.fieldDeleted) : undefined} />
             ))}
           </DetailList>
         )}
@@ -199,7 +205,7 @@ function DetailList({ title, children }: { title: string; children: ReactNode })
 }
 
 /** A treatment's cost: each product's quantity, its price and the purchase the price came from; a missing price says so. */
-export function TreatmentCostItem({ cost, showField }: { cost: TreatmentCostDto; showField?: boolean }) {
+export function TreatmentCostItem({ cost, field }: { cost: TreatmentCostDto; field?: string }) {
   const t = useT();
   const fmt = useFmt();
   const money = useMoney();
@@ -211,7 +217,7 @@ export function TreatmentCostItem({ cost, showField }: { cost: TreatmentCostDto;
         <Icon size={16} aria-hidden className="mt-0.5 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 font-semibold">
           {t(`treatmentKind.${cost.kind}`)} · {fmt.day(cost.date)}
-          {showField && <span className="font-normal text-muted"> · {cost.fieldName}</span>}
+          {field && <span className="font-normal text-muted"> · {field}</span>}
         </span>
         <span className="shrink-0 text-right tabular-nums">
           <span className="block font-semibold">{money.zl(cost.total)}</span>

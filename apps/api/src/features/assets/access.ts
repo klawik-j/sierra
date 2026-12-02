@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { db } from "../../db/client.js";
+import type { AssetKind } from "@sierra/shared";
+import { db, type Tx } from "../../db/client.js";
 import { assets } from "../../db/schema.js";
 import { badRequest, notFound } from "../../core/errors.js";
 
@@ -21,3 +22,16 @@ export async function assertAssetIds(orgId: string, ids: string[]) {
     .where(and(eq(assets.orgId, orgId), inArray(assets.id, ids), isNull(assets.deletedAt)));
   if (rows.length !== new Set(ids).size) throw badRequest("invalid_reference", "Unknown machine, building or field");
 }
+
+type DeleteStep = (tx: Tx, orgId: string, assetId: string) => Promise<void>;
+const deleteSteps = new Map<AssetKind, DeleteStep>();
+
+/**
+ * Lets a feature keep what it needs of an asset of this kind, in the transaction that deletes it, before it is marked
+ * deleted. Called by that feature when its routes are registered.
+ */
+export function onAssetDelete(kind: AssetKind, step: DeleteStep) {
+  deleteSteps.set(kind, step);
+}
+
+export const assetDeleteStep = (kind: string) => deleteSteps.get(kind as AssetKind);

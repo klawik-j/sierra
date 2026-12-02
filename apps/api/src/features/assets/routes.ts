@@ -20,7 +20,7 @@ import { allowed, pickPresent, requireCap } from "../../core/context.js";
 import { badRequest, forbidden, notFound } from "../../core/errors.js";
 import { fileDto, type FileOwner, registerFileOwner } from "../files/index.js";
 import { orgRoute } from "../../core/route.js";
-import { findAsset } from "./access.js";
+import { assetDeleteStep, findAsset } from "./access.js";
 
 type AssetRow = typeof assets.$inferSelect;
 
@@ -173,10 +173,14 @@ export async function assetRoutes(app: FastifyInstance) {
   orgRoute(app, "DELETE /assets/:id", async (req) => {
     requireCap(req, "assets.manage");
     const row = await findAsset(req.org.id, req.params.id);
-    await db
-      .update(assets)
-      .set({ deletedAt: new Date() })
-      .where(and(eq(assets.id, row.id), eq(assets.orgId, req.org.id)));
+    const keep = assetDeleteStep(row.kind);
+    await db.transaction(async (tx) => {
+      if (keep) await keep(tx, req.org.id, row.id);
+      await tx
+        .update(assets)
+        .set({ deletedAt: new Date() })
+        .where(and(eq(assets.id, row.id), eq(assets.orgId, req.org.id)));
+    });
     return { ok: true };
   });
 

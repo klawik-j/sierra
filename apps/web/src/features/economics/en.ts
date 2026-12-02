@@ -88,6 +88,8 @@ export const en: Record<keyof typeof pl, string> = {
   "economics.newProduct": "+ New product…",
   "economics.noAccess": "For the owner and managers only",
   "economics.noAccessText": "Costs, prices and results of the farm are visible to the owner and managers.",
+  "economics.deletedField": "{name} (deleted)",
+  "economics.deletedFieldNote": "This field was deleted. Its records stay in the reports, with the area it had when it was deleted.",
   "economics.noArea": "no area",
   "economics.noCosts": "No costs for the {year} harvest",
   "economics.noCostsText": "Services, fuel, land rent, insurance, taxes – everything except products used in treatments. Products are priced from purchases.",

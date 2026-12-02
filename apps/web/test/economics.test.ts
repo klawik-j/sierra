@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { economicsReport, type CostDto } from "@sierra/shared";
 import { amountState, amountText, amountValues, inputMoney, typed, withVat } from "../src/features/economics/amounts";
 import { reportCsv } from "../src/features/economics/exportCsv";
-import { cropLabel, seasonCrops, targetLabel } from "../src/features/economics/labels";
+import { cropLabel, fieldLabel, seasonCrops, targetLabel } from "../src/features/economics/labels";
 import { targetBody, targetOf } from "../src/features/economics/FormParts";
 import { pl } from "../src/core/i18n/pl";
 import type { TFn } from "../src/core/i18n";
@@ -97,6 +97,14 @@ describe("the CSV export", () => {
     assert.ok(lines[1]!.includes(";1234,56;100;"), lines[1]);
     assert.ok(lines[1]!.endsWith(";-1334,56;-333,64;0"), lines[1]);
     assert.ok(lines[2]!.startsWith('"Razem";4;'));
+  });
+
+  test("a deleted field keeps its area and figures, and its name says it is deleted", () => {
+    const deleted = economicsReport({ season: 2027, costBasis: "net", treatments: [], yields: [], revenues: [], fields: [{ id: "f1", name: "Sprzedane", areaHa: 4, deleted: true }], crops: [{ id: "c1", fieldId: "f1", crop: "winter_wheat", name: null, role: "main", areaHa: null }], costs: [{ id: "k1", category: "rent", fieldId: "f1", cropId: "c1", crop: null, cropName: null, netAmount: 123456, grossAmount: 123456 }] });
+    const lines = reportCsv(deleted, "fields", t, "pl").replace("\ufeff", "").trim().split("\r\n");
+    assert.ok(lines[1]!.startsWith('"Sprzedane (usunięte)";4;'), lines[1]);
+    assert.ok(lines[1]!.endsWith(";-1234,56;-308,64;0"), lines[1]);
+    assert.equal(fieldLabel(t, "Pole", false), "Pole");
   });
 
   test("English and per crop: commas and dots", () => {

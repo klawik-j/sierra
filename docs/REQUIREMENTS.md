@@ -266,6 +266,7 @@ Decisions (2026-12-01, by the building agent; not yet confirmed with the client)
 - FR-E4 **Revenues**: crop sales (crop, quantity, unit, amount or price per unit), harvest kept and valued (feed, own seed, stock), subsidies, other income; for a crop, a field or the farm.
 - FR-E5 **VAT**: net and gross both stored; the farm chooses which counts (active VAT payer: net; flat-rate farmer: gross, with the 7% flat-rate refund on sales).
 - FR-E6 **The report** per season, by field or by crop: revenue by kind, direct costs by category, gross margin (nadwyżka bezpośrednia), share of farm-wide costs, result, all also per hectare, with the previous season's result per hectare; what is missing listed with a way to fill it in; CSV export.
+- FR-E6a **Deleted fields**: deleting a field changes no figure of a season it has records in. It keeps the area it had when it was deleted, its per-hectare figures and its share of farm-wide costs and subsidies, and is shown as deleted. It takes no part in a season where it has no treatments, yields, costs or revenues (a crop planned on it alone does not count).
 - FR-E7 **Exact money**: whole grosze, rounded once per line or share; spread parts add up to the whole.
 - FR-E8 **Privacy**: employees see no prices, costs or results, in the UI or the API.
 - *(Later)* KSeF import (step 4); stock levels; labour and machine costs (need hourly rates).

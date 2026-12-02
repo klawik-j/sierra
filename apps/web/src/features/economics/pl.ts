@@ -87,6 +87,8 @@ export const pl = {
   "economics.newProduct": "+ Nowy środek…",
   "economics.noAccess": "Tylko dla właściciela i zarządcy",
   "economics.noAccessText": "Koszty, ceny i wyniki gospodarstwa widzą właściciel i zarządca.",
+  "economics.deletedField": "{name} (usunięte)",
+  "economics.deletedFieldNote": "To pole zostało usunięte. Jego zapisy zostają w raportach razem z powierzchnią, którą miało w chwili usunięcia.",
   "economics.noArea": "brak powierzchni",
   "economics.noCosts": "Brak kosztów w sezonie Zbiór {year}",
   "economics.noCostsText": "Usługi, paliwo, dzierżawa, ubezpieczenia, podatki – wszystko poza środkami użytymi w zabiegach. Środki liczą się z zakupów.",
