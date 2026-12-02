@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { collectCoverage } from "./coverage";
 
 export { expect };
@@ -186,3 +186,12 @@ export const dialog = (page: Page, name?: string | RegExp) => (name ? page.getBy
 
 /** The brief confirmation or error message shown after an action. */
 export const toast = (page: Page) => page.getByRole("status").or(page.getByRole("alert"));
+
+/** A finger needs 44 px in both directions (AGENTS.md, rule 7). Half a pixel is forgiven: boxes are measured in fractions. */
+export async function expectTapTargets(...targets: Locator[]) {
+  for (const target of targets) {
+    await expect(target).toBeVisible();
+    const box = (await target.boundingBox())!;
+    expect(Math.min(box.width, box.height), `${target}: ${box.width} × ${box.height} px`).toBeGreaterThanOrEqual(43.5);
+  }
+}

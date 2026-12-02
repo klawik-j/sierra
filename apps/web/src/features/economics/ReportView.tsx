@@ -2,7 +2,7 @@ import { AlertTriangle, Info, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { costBases, type CostBasis, type CropDto, type EconomicsReportDto, type GapDto } from "@sierra/shared";
-import { Badge, Button, buttonClass, Card, EmptyState, Modal, PageLoader, Section, Segmented, cx } from "../../core/ui";
+import { Badge, Button, buttonClass, Card, EmptyState, Modal, PageLoader, Section, Segmented, cx, tapHeight, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -43,7 +43,7 @@ export function ReportView({ season, by, onBy }: { season: number; by: ReportBy;
         <Stat label={t("economics.resultPerHa")} value={money.perHa(r.totals.result, r.spreadAreaHa) ?? "—"} hint={r.spreadAreaHa ? fmt.ha(r.spreadAreaHa) : undefined} className={r.totals.result < 0 ? "text-danger" : "text-primary-ink"} />
       </div>
       <div>
-        <Button size="sm" variant="ghost" onClick={() => setShowTotals(!showTotals)} aria-expanded={showTotals}>
+        <Button size="sm" className={tapHeight} variant="ghost" onClick={() => setShowTotals(!showTotals)} aria-expanded={showTotals}>
           {showTotals ? t("economics.hideTotals") : t("economics.showTotals")}
         </Button>
         {showTotals && (
@@ -57,6 +57,7 @@ export function ReportView({ season, by, onBy }: { season: number; by: ReportBy;
         title={by === "fields" ? t("economics.byFields") : t("economics.byCrops")}
         actions={
           <Segmented
+            className={tapHeightOptions}
             label={t("economics.by")}
             value={by}
             onChange={onBy}
@@ -119,7 +120,7 @@ function BasisNote({ report }: { report: EconomicsReportDto }) {
           <span className="font-semibold">{t(`economics.basis.${report.costBasis}`)}</span>
           {!report.basisChosen && <span className="block">{t("economics.basisNotChosen")}</span>}
         </p>
-        <Button size="sm" onClick={() => setOpen(true)}>
+        <Button size="sm" className={tapHeight} onClick={() => setOpen(true)}>
           {report.basisChosen ? t("common.edit") : t("economics.basisChoose")}
         </Button>
       </div>
@@ -176,7 +177,7 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: true,
           text: t("economics.gap.noPrice", { product: g.productName, quantity: quantity(g.quantity, t(`unit.${g.unit}`)), n: g.lines }),
           action: (
-            <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "purchase", productId: g.productId })}>
+            <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "purchase", productId: g.productId })}>
               {t("economics.addPurchase")}
             </Button>
           ),
@@ -187,11 +188,11 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: true,
           text: t("economics.gap.noCrop", { field: g.fieldName, n: g.treatments + g.yields + g.entries }),
           action: hasCrop ? (
-            <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm" })}>
+            <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm", className: tapHeight })}>
               {t("economics.openField")}
             </Link>
           ) : (
-            <Button size="sm" onClick={() => forms.open({ kind: "crop", preset: { fieldId: g.fieldId, season } })}>
+            <Button size="sm" className={tapHeight} onClick={() => forms.open({ kind: "crop", preset: { fieldId: g.fieldId, season } })}>
               {t("crops.set")}
             </Button>
           ),
@@ -202,7 +203,7 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: true,
           text: t("economics.gap.noArea", { field: g.fieldName }),
           action: (
-            <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm" })}>
+            <Link to={`/assets/${g.fieldId}`} className={buttonClass({ size: "sm", className: tapHeight })}>
               {t("economics.openField")}
             </Link>
           ),
@@ -212,7 +213,7 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: true,
           text: t("economics.gap.unsold", { crop: cropLabel(t, g.crop, g.cropName), quantity: quantity(g.quantity, t(`yieldUnit.${g.unit}`)) }),
           action: (
-            <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "revenue", preset: { kind: "sale", season, crop: g.crop, cropName: g.cropName, output: g.output } })}>
+            <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "revenue", preset: { kind: "sale", season, crop: g.crop, cropName: g.cropName, output: g.output } })}>
               {t("economics.addSale")}
             </Button>
           ),
@@ -222,7 +223,7 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: false,
           text: t("economics.gap.estimated", { crop: cropLabel(t, g.crop, g.cropName), quantity: quantity(g.quantity, t(`yieldUnit.${g.unit}`)), value: money.zl(g.amount) }),
           action: (
-            <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "revenue", preset: { kind: "sale", season, crop: g.crop, cropName: g.cropName, output: g.output } })}>
+            <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "revenue", preset: { kind: "sale", season, crop: g.crop, cropName: g.cropName, output: g.output } })}>
               {t("economics.addSale")}
             </Button>
           ),
@@ -232,7 +233,7 @@ function Gaps({ report, crops }: { report: EconomicsReportDto; crops: CropDto[] 
           warn: true,
           text: t("economics.gap.soldWithoutYield", { crop: cropLabel(t, g.crop, g.cropName), value: money.zl(g.amount) }),
           action: (
-            <Link to={`/crops?season=${season}&view=yields`} className={buttonClass({ size: "sm" })}>
+            <Link to={`/crops?season=${season}&view=yields`} className={buttonClass({ size: "sm", className: tapHeight })}>
               {t("economics.openYields")}
             </Link>
           ),

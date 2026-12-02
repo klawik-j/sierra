@@ -237,7 +237,7 @@ export function TreatmentCostItem({ cost, showField }: { cost: TreatmentCostDto;
                 </span>
               </>
             ) : (
-              <button type="button" onClick={() => forms.open({ kind: "purchase", productId: l.productId })} className="ml-1 inline-flex min-h-9 items-center">
+              <button type="button" onClick={() => forms.open({ kind: "purchase", productId: l.productId })} className="ml-1 inline-flex min-h-9 items-center max-lg:-my-1 max-lg:min-h-tap">
                 <Badge tone="warn" icon={<AlertTriangle size={11} aria-hidden />}>
                   {t("economics.noPriceAdd")}
                 </Badge>

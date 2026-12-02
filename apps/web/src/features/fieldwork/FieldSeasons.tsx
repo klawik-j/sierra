@@ -1,7 +1,7 @@
 import { Plus, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
 import type { AssetDto } from "@sierra/shared";
-import { Button, EmptyState, Section } from "../../core/ui";
+import { Button, cx, EmptyState, Section, tapHeight } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -35,10 +35,10 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
       actions={
         record && (
           <>
-            <Button size="sm" icon={<Wheat size={16} aria-hidden />} aria-label={t("yield.new")} onClick={() => forms.open({ kind: "yield", preset: { fieldId: field.id } })}>
+            <Button size="sm" className={cx(tapHeight, "min-w-tap")} icon={<Wheat size={16} aria-hidden />} aria-label={t("yield.new")} onClick={() => forms.open({ kind: "yield", preset: { fieldId: field.id } })}>
               <span className="hidden sm:inline">{t("yield.new")}</span>
             </Button>
-            <Button size="sm" variant="primary" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: field.id } })}>
+            <Button size="sm" className={tapHeight} variant="primary" icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: field.id } })}>
               {t("treatment.new")}
             </Button>
           </>
@@ -63,7 +63,7 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
                       type="button"
                       disabled={!manage}
                       onClick={() => forms.open({ kind: "crop", crop: c })}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-sm font-bold text-primary-ink disabled:cursor-default"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary-soft px-3 text-sm font-bold text-primary-ink disabled:cursor-default max-lg:min-h-tap"
                     >
                       <Sprout size={15} aria-hidden />
                       {cropName(t, c)}
@@ -74,7 +74,7 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
                   ))}
                   {!own.length && <span className="text-sm text-muted">{t("crops.noCrop")}</span>}
                   {manage && (
-                    <Button size="sm" variant="ghost" icon={<Plus size={15} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: field.id, season } })}>
+                    <Button size="sm" className={tapHeight} variant="ghost" icon={<Plus size={15} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: field.id, season } })}>
                       {own.length ? t("crops.add") : t("crops.set")}
                     </Button>
                   )}

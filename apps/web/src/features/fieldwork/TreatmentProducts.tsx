@@ -1,8 +1,9 @@
-import { Plus, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { lineAmounts, type ProductDto, type TreatmentKind } from "@sierra/shared";
-import { Button, Group, IconButton, Input, Select } from "../../core/ui";
-import { useLocale, useT } from "../../core/i18n";
+import { Button, Group, IconButton, Input } from "../../core/ui";
+import { useLocale, useT, type TFn } from "../../core/i18n";
+import { PickerModal, type PickItem } from "../../core/Pickers";
 import { ProductForm } from "../products";
 import { inputNumber, parseNumber, productOrder } from "./labels";
 
@@ -31,13 +32,18 @@ export function derived(line: Line, areaHa: number | null) {
   return line.from === "dose" ? amounts.quantity : amounts.dose;
 }
 
+/** What the picker offers: the products in use, under a heading per kind, the kinds this work usually takes first. */
+export function productChoices(products: ProductDto[], kind: TreatmentKind, t: TFn): PickItem[] {
+  return productOrder(kind).flatMap((k) => products.filter((p) => !p.archived && p.kind === k).map((p) => ({ id: p.id, label: `${p.name} (${t(`unit.${p.unit}`)})`, group: t(`productKind.${k}`) })));
+}
+
 export function TreatmentProducts({ lines, onChange, areaHa, kind, products, error }: { lines: Line[]; onChange: (lines: Line[]) => void; areaHa: number | null; kind: TreatmentKind; products: ProductDto[]; error?: string }) {
   const t = useT();
   const { locale } = useLocale();
   const [adding, setAdding] = useState(false);
+  const [picking, setPicking] = useState(false);
   const byId = new Map(products.map((p) => [p.id, p]));
-  const offered = products.filter((p) => !p.archived);
-  const order = productOrder(kind);
+  const choices = productChoices(products, kind, t);
   const add = (productId: string) => onChange([...lines, newLine(productId)]);
   const update = (key: string, patch: Partial<Line>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -83,30 +89,10 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
         </p>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        {offered.length > 0 ? (
-          <Select
-            value=""
-            aria-label={t("treatment.addProduct")}
-            onChange={(e) => {
-              if (e.target.value) add(e.target.value);
-            }}
-          >
-            <option value="">{t("treatment.pickProduct")}</option>
-            {order.map((k) => {
-              const group = offered.filter((p) => p.kind === k);
-              return (
-                group.length > 0 && (
-                  <optgroup key={k} label={t(`productKind.${k}`)}>
-                    {group.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {`${p.name} (${t(`unit.${p.unit}`)})`}
-                      </option>
-                    ))}
-                  </optgroup>
-                )
-              );
-            })}
-          </Select>
+        {choices.length > 0 ? (
+          <Button icon={<Search size={17} aria-hidden />} className="justify-start" onClick={() => setPicking(true)}>
+            {t("treatment.pickProduct")}
+          </Button>
         ) : (
           <p className="flex items-center text-sm text-muted">{t("treatment.noProducts")}</p>
         )}
@@ -114,7 +100,9 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
           {t("treatment.newProduct")}
         </Button>
       </div>
-      {adding && <ProductForm onTop kind={order[0]} onClose={() => setAdding(false)} onSaved={add} />}
+      {/* Mounted only while open, so every search starts empty. */}
+      {picking && <PickerModal open onClose={() => setPicking(false)} title={t("treatment.addProduct")} items={choices} selected={[]} multiple={false} onChange={([id]) => id && add(id)} />}
+      {adding && <ProductForm onTop kind={productOrder(kind)[0]} onClose={() => setAdding(false)} onSaved={add} />}
     </Group>
   );
 }

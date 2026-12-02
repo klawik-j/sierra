@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { CropDto } from "@sierra/shared";
+import type { CropDto, ProductDto } from "@sierra/shared";
 import { cropName, inputNumber, parseNumber, productOrder, seasonChoices } from "../src/features/fieldwork/labels";
 import { suggestedPick } from "../src/features/fieldwork/CropPick";
-import { derived, lineBody, newLine } from "../src/features/fieldwork/TreatmentProducts";
+import { derived, lineBody, newLine, productChoices } from "../src/features/fieldwork/TreatmentProducts";
 import { pl } from "../src/core/i18n/pl";
 import type { TFn } from "../src/core/i18n";
 
@@ -38,6 +38,31 @@ describe("product lines", () => {
     assert.deepEqual(lineBody(stored), { productId: "p", dose: 90.909091, quantity: 500 });
     assert.deepEqual(lineBody({ ...stored, from: "dose" }), { productId: "p", dose: 90.9091 });
     assert.deepEqual(lineBody({ ...stored, from: "quantity", quantity: "480" }), { productId: "p", quantity: 480 });
+  });
+});
+
+describe("the product picker", () => {
+  const product = (name: string, kind: ProductDto["kind"], unit: ProductDto["unit"], archived = false): ProductDto => ({ id: name, name, kind, unit, registrationNo: null, activeSubstance: null, notes: null, archived, useCount: 0, createdAt: "2026-01-01T00:00:00.000Z" });
+  const list = [product("Atpolan 80 EC", "other", "ml"), product("Komplet 560 SC", "plant_protection", "l"), product("Mocznik 46%", "fertilizer", "kg"), product("RGT Kilimanjaro", "seed", "su"), product("Saletra 34%", "fertilizer", "kg"), product("Stary oprysk", "plant_protection", "l", true)];
+
+  test("products are grouped by kind, the kind this work usually takes first, each with its unit", () => {
+    assert.deepEqual(
+      productChoices(list, "fertilizing", t).map((c) => [c.group, c.label]),
+      [
+        ["Nawóz", "Mocznik 46% (kg)"],
+        ["Nawóz", "Saletra 34% (kg)"],
+        ["Środek ochrony roślin", "Komplet 560 SC (l)"],
+        ["Materiał siewny", "RGT Kilimanjaro (j.s.)"],
+        ["Inny", "Atpolan 80 EC (ml)"],
+      ],
+    );
+    assert.deepEqual(productChoices(list, "spraying", t).map((c) => c.id).slice(0, 2), ["Komplet 560 SC", "Mocznik 46%"]);
+    assert.equal(productChoices(list, "sowing", t)[0]!.id, "RGT Kilimanjaro");
+  });
+
+  test("an archived product is not offered, and an empty list offers nothing", () => {
+    assert.equal(productChoices(list, "spraying", t).some((c) => c.id === "Stary oprysk"), false);
+    assert.deepEqual(productChoices([], "spraying", t), []);
   });
 });
 

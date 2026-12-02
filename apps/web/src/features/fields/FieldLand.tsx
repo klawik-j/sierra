@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { AssetDto, FieldDetailDto, ParcelDto } from "@sierra/shared";
 import { FieldsIcon } from "../assets";
 import { LandMap, type MapShape } from "./LandMap";
-import { Badge, Button, Card, EmptyState, IconButton, Section, Skeleton, useConfirm } from "../../core/ui";
+import { Badge, Button, Card, EmptyState, IconButton, Section, Skeleton, tapHeight, useConfirm } from "../../core/ui";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
@@ -38,7 +38,7 @@ export function FieldLand({ asset, land }: { asset: AssetDto; land: FieldDetailD
   }, [land, asset.id]);
 
   const addButton = manage && land && (
-    <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>
+    <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>
       {t("fields.add.title")}
     </Button>
   );
@@ -129,10 +129,10 @@ function ParcelRow({ fieldId, parcel, manage }: { fieldId: string; parcel: Parce
       </div>
       {manage && (
         <div className="flex shrink-0 flex-col">
-          <IconButton label={t("fields.parcel.refresh")} className="size-10" onClick={refresh} disabled={refreshing}>
+          <IconButton label={t("fields.parcel.refresh")} onClick={refresh} disabled={refreshing}>
             <RefreshCw size={16} className={refreshing ? "animate-spin" : undefined} aria-hidden />
           </IconButton>
-          <IconButton label={t("fields.parcel.remove")} className="size-10" onClick={remove}>
+          <IconButton label={t("fields.parcel.remove")} onClick={remove}>
             <Trash2 size={16} aria-hidden />
           </IconButton>
         </div>

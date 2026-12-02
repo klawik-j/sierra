@@ -1,4 +1,11 @@
-import { day, dialog, expect, open, quickAdd, test, toast } from "./fixtures";
+import type { Locator, Page } from "@playwright/test";
+import { day, dialog, expect, expectTapTargets, open, quickAdd, test, toast } from "./fixtures";
+
+/** Opens the product picker of a treatment form and takes the product with this label. */
+async function pickProduct(page: Page, form: Locator, label: string | RegExp) {
+  await form.getByRole("button", { name: "Pick a product…" }).click();
+  await dialog(page, "Add a product").getByRole("radio", { name: label }).click();
+}
 
 test.describe("crops, products, treatments and yields", () => {
   test("a crop is set for the season, a spraying with two products is recorded, a yield follows, and the field shows its history", async ({ page, farm, isMobile }) => {
@@ -38,7 +45,8 @@ test.describe("crops, products, treatments and yields", () => {
     await expect(form.getByRole("combobox", { name: /^Crop/ })).toContainText("Winter wheat");
     await expect(form.getByLabel("Treated area (ha)")).toHaveValue("4");
     await form.getByLabel("Treated area (ha)").fill("3,5");
-    await form.getByLabel("Add a product").selectOption({ label: "Komplet 560 SC (l)" });
+    await pickProduct(page, form, "Komplet 560 SC (l)");
+    await expect(dialog(page, "Add a product")).toHaveCount(0);
     await form.getByLabel("Komplet 560 SC: Dose per ha").fill("0,5");
     await expect(form.getByLabel("Komplet 560 SC: Total")).toHaveValue("1.75");
     await form.getByRole("button", { name: "New product" }).click();
@@ -90,7 +98,7 @@ test.describe("crops, products, treatments and yields", () => {
   test("a finished field ticket asks the employee for the treatment, with the field, the day and the ticket filled in", async ({ farm }) => {
     const worker = await farm.addMember("employee");
     const field = (await farm.api.post("/assets", { kind: "field", name: "Meadow plot", type: "arable", details: { usableAreaHa: 2.5 } })).id as string;
-    const fertilizer = (await farm.api.post("/products", { name: "Saletra 34", kind: "fertilizer", unit: "kg" })).id as string;
+    await farm.api.post("/products", { name: "Saletra 34", kind: "fertilizer", unit: "kg" });
     const ticket = await farm.api.post("/tickets", { title: "Spread nitrogen", status: "in_progress", assetIds: [field], assigneeIds: [worker.id] });
     const { page: phone } = await farm.signInAs(worker);
 
@@ -107,7 +115,7 @@ test.describe("crops, products, treatments and yields", () => {
     await expect(form.getByRole("combobox", { name: /^Done by/ })).toHaveValue(worker.id);
     await form.getByRole("radio", { name: "Fertilizing" }).click();
     await expect(form.getByLabel("Reason for the treatment")).toHaveCount(0);
-    await form.getByLabel("Add a product").selectOption(fertilizer);
+    await pickProduct(phone, form, "Saletra 34 (kg)");
     await form.getByLabel("Saletra 34: Dose per ha").fill("150");
     await expect(form.getByLabel("Saletra 34: Total")).toHaveValue("375");
     await form.getByRole("button", { name: "Save" }).click();
@@ -146,6 +154,103 @@ test.describe("crops, products, treatments and yields", () => {
     await form.getByRole("button", { name: "Save" }).click();
     await expect(dialog(page)).toHaveCount(0);
     expect(await amounts()).toMatchObject({ dose: 90.9091, quantity: 454.5455 });
+  });
+
+  test("with a long product list, a product is found by typing part of its name; kinds stay grouped, the likely one first", async ({ page, farm }) => {
+    const field = (await farm.api.post("/assets", { kind: "field", name: "Long list field", type: "arable", details: { usableAreaHa: 2 } })).id as string;
+    const list = [
+      ["Mustang Forte 195 SE", "plant_protection", "l"],
+      ["Komplet 560 SC", "plant_protection", "l"],
+      ["Saletra amonowa 34%", "fertilizer", "kg"],
+      ["Polifoska 6", "fertilizer", "kg"],
+      ["Mocznik 46%", "fertilizer", "kg"],
+      ["RGT Kilimanjaro C1", "seed", "kg"],
+      ["Atpolan 80 EC", "other", "ml"],
+      ["Stary oprysk", "plant_protection", "l"],
+    ];
+    for (const [name, kind, unit] of list) await farm.api.post("/products", { name, kind, unit });
+    // A used product that was deleted is archived: old records keep it, new ones are not offered it.
+    const old = (await farm.api.get("/products")).find((p: { name: string }) => p.name === "Stary oprysk").id as string;
+    await farm.api.post("/treatments", { fieldId: field, season: 2027, kind: "spraying", date: day(-30), areaHa: 2, products: [{ productId: old, dose: 1 }] });
+    await farm.api.delete(`/products/${old}`);
+
+    await page.goto(`/assets/${field}`);
+    await page.getByRole("main").getByRole("button", { name: "Record a treatment" }).click();
+    const form = dialog(page, "Record a treatment");
+    await form.getByRole("radio", { name: "Fertilizing" }).click();
+    await form.getByRole("button", { name: "Pick a product…" }).click();
+    const picker = dialog(page, "Add a product");
+    const offered = picker.getByRole("radio");
+    await expect(offered).toHaveCount(7);
+    await expect(picker.getByRole("radio", { name: /Stary oprysk/ })).toHaveCount(0);
+    // A fertilizing lists fertilizers first, each kind under its heading.
+    await expect(offered.first()).toHaveAccessibleName("Mocznik 46% (kg)");
+    await expect(picker.getByRole("listitem").first()).toContainText("Fertilizer");
+    await expect(picker.getByText("Plant protection product", { exact: true })).toBeVisible();
+
+    // Part of the name, in any case, is enough.
+    await picker.getByRole("textbox", { name: "Search" }).fill("FOS");
+    await expect(offered).toHaveCount(1);
+    await offered.first().click();
+    await expect(picker).toHaveCount(0);
+    await expect(form.getByLabel("Polifoska 6: Dose per ha")).toBeVisible();
+
+    // The next search starts empty; a name nobody has says so, and the product can still be added from the form.
+    await form.getByRole("button", { name: "Pick a product…" }).click();
+    await expect(picker.getByRole("textbox", { name: "Search" })).toHaveValue("");
+    await expect(offered).toHaveCount(7);
+    await picker.getByRole("textbox", { name: "Search" }).fill("kilim");
+    await expect(offered).toHaveAccessibleName("RGT Kilimanjaro C1 (kg)");
+    await picker.getByRole("textbox", { name: "Search" }).fill("no such product");
+    await expect(picker.getByText("Nothing found")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await expect(form).toBeVisible();
+    await form.getByRole("button", { name: "New product" }).click();
+    await expect(dialog(page, "New product").getByRole("combobox", { name: /^Kind/ })).toHaveValue("fertilizer");
+    await dialog(page, "New product").getByRole("button", { name: "Cancel" }).click();
+
+    await form.getByLabel("Polifoska 6: Dose per ha").fill("200");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(toast(page).filter({ hasText: "Treatment recorded" })).toBeVisible();
+    const saved = (await farm.api.get(`/treatments?fieldId=${field}`)).find((x: { kind: string }) => x.kind === "fertilizing");
+    expect(saved.products).toMatchObject([{ productName: "Polifoska 6", dose: 200, quantity: 400 }]);
+  });
+
+  test("on a phone, what is tapped to record field work is big enough for a finger", async ({ page, farm, isMobile }) => {
+    test.skip(!isMobile, "the desktop layout keeps its compact controls");
+    const field = (await farm.api.post("/assets", { kind: "field", name: "Thumb field", type: "arable", details: { usableAreaHa: 3 } })).id as string;
+    await farm.api.post("/assets", { kind: "machine", name: "Zetor", type: "tractor" });
+    await farm.api.post("/crops", { fieldId: field, season: 2027, crop: "winter_wheat" });
+    await farm.api.post("/products", { name: "Saletra 34", kind: "fertilizer", unit: "kg" });
+    const ticket = await farm.api.post("/tickets", { title: "Spread nitrogen", status: "done", assetIds: [field] });
+    const main = page.getByRole("main");
+
+    await page.goto(`/tickets?t=${ticket.id}`);
+    await expectTapTargets(page.getByRole("dialog").getByRole("button", { name: "Record a treatment: Thumb field" }));
+    await farm.api.post("/treatments", { fieldId: field, season: 2027, kind: "tillage", date: day(), areaHa: 3, ticketId: ticket.id });
+
+    await page.goto(`/assets/${field}`);
+    const history = main.locator("section").filter({ has: page.getByRole("heading", { name: "Crops and treatments" }) });
+    await expectTapTargets(
+      history.getByRole("button", { name: "Record a treatment" }),
+      history.getByRole("button", { name: "Record a yield" }),
+      history.getByRole("button", { name: /Winter wheat/ }),
+      history.getByRole("button", { name: "Add a crop" }),
+      history.getByRole("button", { name: ticket.key }),
+    );
+    await history.getByRole("button", { name: "Record a treatment" }).click();
+    await expectTapTargets(dialog(page, "Record a treatment").getByRole("button", { name: "Zetor" }), dialog(page, "Record a treatment").getByRole("button", { name: "Pick a product…" }));
+    await dialog(page, "Record a treatment").getByRole("button", { name: "Pick a product…" }).click();
+    await expectTapTargets(dialog(page, "Add a product").getByRole("radio", { name: "Saletra 34 (kg)" }));
+
+    await page.goto("/crops?season=2027");
+    const card = main.getByRole("listitem").filter({ hasText: "Thumb field" });
+    await expectTapTargets(main.getByRole("radio", { name: "Treatments" }), main.getByRole("radio", { name: "Yields" }));
+    await expectTapTargets(card.getByRole("link", { name: "Thumb field" }), card.getByRole("button", { name: /Winter wheat/ }), card.getByRole("button", { name: "Add a crop" }), card.getByRole("button", { name: "Record a treatment" }));
+
+    await page.goto("/products");
+    await expectTapTargets(main.getByRole("button", { name: "All", exact: true }), main.getByRole("button", { name: "Fertilizer", exact: true }));
   });
 
   test("the treatment is in the quick-add menu and needs a field and an area", async ({ page, farm }) => {

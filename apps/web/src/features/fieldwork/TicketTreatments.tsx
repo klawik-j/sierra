@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import type { TicketDetailDto } from "@sierra/shared";
-import { Button, cx } from "../../core/ui";
+import { Button, cx, tapHeight } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { todayStr } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -42,7 +42,7 @@ export function TicketTreatments({ ticket }: { ticket: TicketDetailDto }) {
           {done && !treatments.length && <p className="text-sm font-semibold text-primary-ink">{t("fieldwork.ticketDone")}</p>}
           <div className="flex flex-wrap gap-2">
             {missing.map((f) => (
-              <Button key={f.id} size="sm" variant={done ? "primary" : "secondary"} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: f.id, ticketId: ticket.id, date } })}>
+              <Button key={f.id} size="sm" className={tapHeight} variant={done ? "primary" : "secondary"} icon={<Plus size={16} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: f.id, ticketId: ticket.id, date } })}>
                 {t("fieldwork.ticketField", { field: f.name })}
               </Button>
             ))}

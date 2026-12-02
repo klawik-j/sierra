@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { canEditFieldRecord, yieldOutputs, yieldUnits, type YieldDto, type YieldOutput, type YieldUnit } from "@sierra/shared";
-import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm } from "../../core/ui";
+import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
 import { todayStr, useFmt } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
@@ -158,7 +158,7 @@ export function YieldForm({ record, preset, onClose }: { record?: YieldDto; pres
         </Field>
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-sm font-semibold">{t("yield.output")}</p>
-          <Segmented label={t("yield.output")} value={f.output} onChange={(output) => setF((p) => ({ ...p, output }))} options={yieldOutputs.map((o) => ({ value: o, label: t(`yieldOutput.${o}`) }))} className="flex" />
+          <Segmented label={t("yield.output")} value={f.output} onChange={(output) => setF((p) => ({ ...p, output }))} options={yieldOutputs.map((o) => ({ value: o, label: t(`yieldOutput.${o}`) }))} className={`flex ${tapHeightOptions}`} />
         </div>
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-sm font-semibold">{t("yield.entry")}</p>
@@ -170,7 +170,7 @@ export function YieldForm({ record, preset, onClose }: { record?: YieldDto; pres
               { value: "total", label: t("yield.entry.total") },
               { value: "perHa", label: t("yield.entry.perHa") },
             ]}
-            className="flex"
+            className={`flex ${tapHeightOptions}`}
           />
         </div>
         <Field

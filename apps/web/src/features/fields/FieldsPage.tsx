@@ -5,7 +5,7 @@ import { isOpenStatus, type AssetDto, type FieldDto } from "@sierra/shared";
 import { FieldsIcon } from "../assets";
 import { assetIcon, AssetKindTabs } from "../assets";
 import { BoundaryShape, LandMap, type MapShape } from "./LandMap";
-import { Badge, Button, cx, EmptyState, IconButton, Input, PageHeader, PageLoader, Segmented } from "../../core/ui";
+import { Badge, Button, cx, EmptyState, IconButton, Input, PageHeader, PageLoader, Segmented, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { label, useT } from "../../core/i18n";
@@ -98,7 +98,7 @@ export function FieldsPage() {
                 { value: "list", label: t("fields.view.list") },
                 { value: "map", label: t("fields.view.map") },
               ]}
-              className="shrink-0 lg:hidden"
+              className={`shrink-0 lg:hidden ${tapHeightOptions}`}
             />
           </div>
         )}
@@ -150,10 +150,10 @@ export function FieldsPage() {
                     <span className="block truncate text-[0.9375rem] font-bold">{picked.name}</span>
                     <span className="block truncate text-sm text-muted">{fieldSummary(t, fmt, picked, land.get(picked.id))}</span>
                   </span>
-                  <Link to={`/assets/${picked.id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-control bg-primary px-3.5 text-sm font-bold text-on-primary hover:bg-primary-hover">
+                  <Link to={`/assets/${picked.id}`} className="inline-flex min-h-tap shrink-0 items-center rounded-control bg-primary px-3.5 text-sm font-bold text-on-primary hover:bg-primary-hover">
                     {t("fields.open")}
                   </Link>
-                  <IconButton label={t("common.close")} className="size-10 lg:hidden" onClick={() => setSelected(null)}>
+                  <IconButton label={t("common.close")} className="lg:hidden" onClick={() => setSelected(null)}>
                     <X size={18} aria-hidden />
                   </IconButton>
                 </div>

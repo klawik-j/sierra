@@ -11,21 +11,34 @@ import { cx } from "../../core/ui";
 /*
  * Leaflet implementation of LandMap. Everything specific to the map library and to the tile services is in this file.
  *
- * Tiles are loaded by the browser straight from the services (they allow it; no key):
+ * Tiles are loaded by the browser straight from GUGiK's services (they allow it; no key, no fee):
  *   - aerial photos: GUGiK orthophoto WMTS, web-mercator grid, zoom 0–19;
- *   - map with names: OpenStreetMap's own tile server — fine for light use, replace it before real traffic;
+ *   - map with names: the OpenStreetMap base map that GUGiK renders and serves itself (WMTS, the same grid, zoom 0–19).
+ *     Its terms forbid only harvesting (collecting tiles automatically); the data is OpenStreetMap's, under the ODbL,
+ *     so the map credits OpenStreetMap as well as GUGiK. GUGiK's own topographic maps come only in the Polish grid
+ *     (EPSG:2180), which this map does not use;
  *   - parcel boundaries and soil class contours: the KIEG WMS. It draws them only when zoomed in
  *     (scale 1:10 000 or closer, which is zoom 17 here), as thin lines without labels.
  */
 const ORTHO =
   "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}";
-const STREET = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+/** `{zz}`: this service names its zoom levels with two digits ("07"). */
+const STREET =
+  "https://mapy.geoportal.gov.pl/wss/ext/OSM/BaseMap/service?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=osm_3857&STYLE=default&FORMAT=image/png&TILEMATRIXSET=GLOBAL_WEBMERCATOR&TILEMATRIX={zz}&TILEROW={y}&TILECOL={x}";
 const KIEG = "https://integracja.gugik.gov.pl/cgi-bin/KrajowaIntegracjaEwidencjiGruntow";
 const OVERLAY_MIN_ZOOM = 17;
 /** From further out than this an aerial photo is a blur without a single name on it; the street map is shown instead. */
 const AERIAL_MIN_ZOOM = 12;
 const MAX_ZOOM = 21;
 const POLAND = L.latLngBounds([49.0, 14.1], [54.9, 24.2]);
+
+/** Leaflet fills a placeholder of the address from an option of the same name, calling it when it is a function. */
+const streetOptions = (attribution: string): L.TileLayerOptions & { zz: (tile: { z: number }) => string } => ({
+  maxNativeZoom: 19,
+  maxZoom: MAX_ZOOM,
+  attribution,
+  zz: ({ z }) => String(z).padStart(2, "0"),
+});
 
 type Base = "ortho" | "street";
 interface Prefs {
@@ -96,7 +109,7 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
     const overlay = (layers: string) => L.tileLayer.wms(KIEG, { layers, format: "image/png", transparent: true, version: "1.3.0", tileSize: 512, minZoom: OVERLAY_MIN_ZOOM, maxZoom: MAX_ZOOM, attribution: `KIEG © ${gugik}` });
     tiles.current = {
       ortho: L.tileLayer(ORTHO, { maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: `Ortofotomapa © ${gugik}` }),
-      street: L.tileLayer(STREET, { maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>' }),
+      street: L.tileLayer(STREET, streetOptions(`© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, ${gugik}`)),
       parcels: overlay("dzialki,numery_dzialek"),
       soil: overlay("kontury"),
     };
@@ -220,8 +233,8 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
     setPrefs((p) => ({ ...p, ...patch }));
   };
   const tooFarOut = (prefs.parcels || prefs.soil) && zoom !== null && zoom < OVERLAY_MIN_ZOOM && (zoomHint || layersTouched);
-  const controlClass = "flex size-10 items-center justify-center rounded-control border border-line bg-surface text-fg shadow-pop hover:bg-surface-2";
-  const rowClass = "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-control px-2 text-sm font-semibold hover:bg-surface-2";
+  const controlClass = "flex size-tap items-center justify-center rounded-control border border-line bg-surface text-fg shadow-pop hover:bg-surface-2";
+  const rowClass = "flex min-h-tap cursor-pointer items-center gap-2.5 rounded-control px-2 text-sm font-semibold hover:bg-surface-2";
 
   return (
     <div className={cx("land-map relative isolate overflow-hidden rounded-card border border-line bg-surface-2", className)}>

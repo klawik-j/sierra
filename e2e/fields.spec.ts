@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
-import { dialog, expect, open, quickAdd, test, toast } from "./fixtures";
+import { dialog, expect, expectTapTargets, open, quickAdd, test, toast } from "./fixtures";
 
 // Parcel lookups reach a stand-in with answers recorded from GUGiK (e2e/geoportal.mjs). Map tiles would come from
-// GUGiK and OpenStreetMap; they are refused, so the tests do not depend on the internet and the map draws only outlines.
+// GUGiK; they are refused (as is OpenStreetMap's own server, which the app must not use), so the tests do not depend on
+// the internet and the map draws only outlines.
 const offline = (page: Page) => page.route(/^https:\/\/([a-z0-9-]+\.)*(gugik\.gov\.pl|geoportal\.gov\.pl|openstreetmap\.org)\//, (route) => route.abort());
 
 test.beforeEach(async ({ page }) => {
@@ -159,6 +160,74 @@ test.describe("fields", () => {
     await form.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("usable, entered by hand")).toBeVisible();
     expect(await farm.api.get("/fields")).toMatchObject([{ areaHa: 4.5, areaBasis: "usable", parcelsAreaHa: 4.87 }]);
+  });
+
+  test("the map with names is the OpenStreetMap base map served by GUGiK, and credits both", async ({ page, farm }) => {
+    const { id } = await farm.api.post("/assets", { kind: "field", name: "Field without land", type: "arable" });
+    const asked: URL[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (/(gugik\.gov\.pl|geoportal\.gov\.pl|openstreetmap\.org)$/.test(url.hostname)) asked.push(url);
+    });
+    await page.goto(`/assets/${id}`);
+    await page.getByRole("main").getByRole("button", { name: "Add parcel" }).click();
+    const add = dialog(page, "Add parcel");
+    await add.getByRole("radio", { name: "On the map" }).click();
+
+    // A farm without land sees the whole country: too far out for aerial photos, so the map with names is shown.
+    const names = () => asked.filter((url) => url.pathname === "/wss/ext/OSM/BaseMap/service");
+    await expect.poll(() => names().length).toBeGreaterThan(0);
+    for (const url of names()) {
+      expect(url.hostname).toBe("mapy.geoportal.gov.pl");
+      expect([url.searchParams.get("LAYER"), url.searchParams.get("TILEMATRIXSET")]).toEqual(["osm_3857", "GLOBAL_WEBMERCATOR"]);
+      expect(url.searchParams.get("TILEMATRIX"), "the service names zoom levels with two digits").toMatch(/^0\d$/);
+    }
+    expect(asked.filter((url) => url.hostname.endsWith("openstreetmap.org"))).toEqual([]);
+    const credit = add.locator(".leaflet-control-attribution");
+    await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    await expect(credit).toContainText("© OpenStreetMap, GUGiK");
+    await expect(credit.getByRole("link", { name: "GUGiK" }).last()).toHaveAttribute("href", "https://www.geoportal.gov.pl");
+    // It is also a choice of its own, next to the aerial photos.
+    await add.getByRole("button", { name: "Layers" }).click();
+    await expect(add.getByRole("radio", { name: "Map with names" })).toBeVisible();
+  });
+
+  test("on a phone, the controls of the map and of the parcels are big enough for a finger", async ({ page, farm, isMobile }) => {
+    test.skip(!isMobile, "the desktop layout keeps its compact controls");
+    const { id } = await farm.api.post("/assets", { kind: "field", name: "Thumb field", type: "arable" });
+    await farm.api.post(`/fields/${id}/parcels`, { teryt: "300303_2.0006.64" });
+    await page.goto(`/assets/${id}`);
+    const main = page.getByRole("main");
+    await expectTapTargets(main.getByRole("button", { name: "Add parcel" }), main.getByRole("button", { name: "Fetch again from Geoportal" }), main.getByRole("button", { name: "Remove from field" }));
+    const map = main.locator(".land-map");
+    await expectTapTargets(map.getByRole("button", { name: "Layers" }), map.getByRole("button", { name: "My location" }), map.getByRole("button", { name: "Zoom in", exact: true }), map.getByRole("button", { name: "Zoom out", exact: true }));
+    await map.getByRole("button", { name: "Layers" }).click();
+    await expectTapTargets(...["Aerial photos", "Map with names", "Parcel boundaries", "Soil class contours"].map((name) => map.locator("label").filter({ hasText: name })));
+
+    // The answer to a tap on the map lies over the map; its close button was the smallest of all.
+    await main.getByRole("button", { name: "Add parcel" }).click();
+    const add = dialog(page, "Add parcel");
+    await expectTapTargets(add.getByRole("radio", { name: "By number" }), add.getByRole("radio", { name: "On the map" }));
+    await add.getByRole("radio", { name: "On the map" }).click();
+    await expect(add.locator(".leaflet-container path").first()).toBeAttached();
+    await add.locator(".leaflet-container").click();
+    const card = add.getByText("Parcel 64 · Goślinowo");
+    await expect(card).toBeVisible();
+    const close = add.getByRole("button", { name: "Close" }).last();
+    await expectTapTargets(close);
+    const [cardBox, closeBox] = [(await card.boundingBox())!, (await close.boundingBox())!];
+    expect(closeBox.x, "the button does not cover the parcel's name and area").toBeGreaterThanOrEqual(cardBox.x + cardBox.width);
+    await close.click();
+    await expect(card).toHaveCount(0);
+    await add.getByRole("button", { name: "Done" }).click();
+
+    await open(page, "Fields", isMobile);
+    await expectTapTargets(main.getByRole("radio", { name: "Buildings" }), main.getByRole("radio", { name: "List" }), main.getByRole("radio", { name: "Map" }));
+    await main.getByRole("radio", { name: "Map" }).click();
+    // A label that was redrawn stays for a moment while it fades out.
+    await expect(main.locator(".land-map-label")).toHaveCount(1);
+    await main.locator(".land-map-label").click();
+    await expectTapTargets(main.getByRole("link", { name: "Open", exact: true }), main.getByRole("button", { name: "Close" }));
   });
 
   test("an employee sees fields and their parcels but cannot change them", async ({ farm }) => {

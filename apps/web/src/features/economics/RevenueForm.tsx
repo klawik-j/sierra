@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { harvestRevenueKinds, parseMoney, revenueKinds, scaled, share, yieldOutputs, yieldUnits, type CropCode, type RevenueDto, type RevenueKind, type YieldOutput, type YieldUnit, type CostBasis } from "@sierra/shared";
-import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm } from "../../core/ui";
+import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
 import { todayStr } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
 import { useAct, useOrgApi } from "../../core/queries";
@@ -135,7 +135,7 @@ export function RevenueForm({ revenue, preset, onClose }: { revenue?: RevenueDto
               setKind(k);
               // A new entry's VAT rate follows its kind, so a subsidy never gets the sale's 7% RR.
               if (!revenue) setAmount((a) => ({ ...a, vatRate: defaultVat(k) }));
-            }} options={revenueKinds.map((k) => ({ value: k, label: t(`revenueKind.${k}`) }))} className="flex" />
+            }} options={revenueKinds.map((k) => ({ value: k, label: t(`revenueKind.${k}`) }))} className={`flex ${tapHeightOptions}`} />
           <p className="mt-1.5 text-sm text-muted">{t(`revenueKind.${kind}.hint`)}</p>
         </div>
         <Field label={t("economics.date")} error={form.of("date")}>
@@ -155,7 +155,7 @@ export function RevenueForm({ revenue, preset, onClose }: { revenue?: RevenueDto
           <>
             <div className="sm:col-span-2">
               <p className="mb-1.5 text-sm font-semibold">{t("economics.output")}</p>
-              <Segmented label={t("economics.output")} value={f.output} onChange={(output) => setF((p) => ({ ...p, output }))} options={yieldOutputs.map((o) => ({ value: o, label: t(`yieldOutput.${o}`) }))} className="flex" />
+              <Segmented label={t("economics.output")} value={f.output} onChange={(output) => setF((p) => ({ ...p, output }))} options={yieldOutputs.map((o) => ({ value: o, label: t(`yieldOutput.${o}`) }))} className={`flex ${tapHeightOptions}`} />
             </div>
             <Field label={t("economics.quantity")} error={form.of("quantity")}>
               <Input inputMode="decimal" value={f.quantity} onChange={(e) => set("quantity", e.target.value)} />
@@ -175,6 +175,7 @@ export function RevenueForm({ revenue, preset, onClose }: { revenue?: RevenueDto
           <ModeSwitch mode={mode} onChange={setMode} />
           {harvest && (
             <Segmented
+              className={tapHeightOptions}
               label={t("economics.priceEntry")}
               value={perUnit ? "unit" : "total"}
               onChange={(v) => {
