@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
-import type { AreaGeometry, AssetDetails, OrgSettings } from "@sierra/shared";
+import type { AreaGeometry, AssetDetails, OrgSettings, SatelliteLayerDto } from "@sierra/shared";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
@@ -665,3 +665,43 @@ export const revenues = pgTable(
   },
   (t) => [index().on(t.orgId, t.season), index().on(t.cropId)],
 );
+
+/**
+ * Sentinel-2 images of a field, kept so that each is read from the satellite archive once. A row is made when a date is
+ * checked for cloud over the field (`clearPct`); its index maps (`layers`) are added the first time someone opens that date.
+ * Rows belong to one outline (`shapeKey`); when the outline changes they are stale and are deleted on the next visit.
+ */
+export const satelliteImages = pgTable(
+  "satellite_images",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    /** Hash of the field's outline the row was made for. */
+    shapeKey: text().notNull(),
+    /** Earth Search item id. */
+    sceneId: text().notNull(),
+    /** YYYY-MM-DD. */
+    date: text().notNull(),
+    /** Percent of the field's pixels seen clearly. */
+    clearPct: integer().notNull(),
+    /** Where the bands are and how to read them, as the catalogue said when the date was checked. */
+    source: jsonb().$type<SatelliteSource>().notNull(),
+    layers: jsonb().$type<{ ndvi: SatelliteLayerDto; ndmi: SatelliteLayerDto }>(),
+    createdAt: createdAt(),
+    computedAt: ts("computed_at"),
+  },
+  (t) => [uniqueIndex().on(t.fieldId, t.shapeKey, t.sceneId), index().on(t.orgId)],
+);
+
+export interface SatelliteSource {
+  epsg: number;
+  /** West and north edge of the image's 10 m grid, metres. */
+  origin: [number, number];
+  /** Digital number that means zero reflectance: 1000 for images processed since January 2022 unless the archive removed it, else 0. */
+  offset: number;
+  tileCloud: number;
+  hrefs: { red: string; nir: string; nir08: string; swir16: string; scl: string };
+}

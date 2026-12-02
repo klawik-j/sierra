@@ -5,6 +5,7 @@ import { pl as assets } from "../../features/assets/pl";
 import { pl as fields } from "../../features/fields/pl";
 import { pl as fieldwork } from "../../features/fieldwork/pl";
 import { pl as products } from "../../features/products/pl";
+import { pl as satellite } from "../../features/satellite/pl";
 import { pl as economics } from "../../features/economics/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
@@ -163,6 +164,8 @@ export const pl = {
   "quick.treatmentHint": "Oprysk, nawożenie, siew – na którym polu i czym",
   "err.crop_in_use": "Do tej uprawy są zapisane zabiegi lub plony, więc nie można jej usunąć. Można ją poprawić.",
   "err.product_unit_locked": "Środek był już użyty w zabiegach lub zakupach, więc nie można zmienić jego jednostki.",
+  "err.satellite_busy": "Serwer liczy teraz inne zdjęcie satelitarne. Spróbuj za chwilę.",
+  "err.satellite_unavailable": "Serwis zdjęć satelitarnych nie odpowiada. Spróbuj później.",
 
   // The texts of a feature live in its folder: features/<name>/pl.ts and en.ts.
   ...assets,
@@ -175,6 +178,7 @@ export const pl = {
   ...notes,
   ...notifications,
   ...products,
+  ...satellite,
   ...economics,
   ...search,
   ...settings,

@@ -9,6 +9,7 @@ import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useAssets } from "../assets";
+import { SatelliteNoOutline, SatellitePanel, useSatellite } from "../satellite";
 import { useToast } from "../../core/toast";
 import { AddParcelDialog, ParcelFacts } from "./AddParcelDialog";
 
@@ -29,6 +30,7 @@ export function FieldLand({ asset, land }: { asset: AssetDto; land: FieldDetailD
   const { can } = useOrg();
   const [adding, setAdding] = useState(false);
   const manage = can("assets.manage");
+  const satellite = useSatellite(asset.id, land);
 
   const shapes = useMemo(() => {
     if (!land) return [];
@@ -48,10 +50,14 @@ export function FieldLand({ asset, land }: { asset: AssetDto; land: FieldDetailD
       {!land ? (
         <Skeleton className="h-64 rounded-card" />
       ) : !land.parcelCount ? (
-        <EmptyState icon={<FieldsIcon size={24} aria-hidden />} title={t("fields.noParcels")} text={manage ? t("fields.noParcelsText") : t("fields.noParcelsView")} action={manage ? <Button variant="primary" icon={<Plus size={18} aria-hidden />} onClick={() => setAdding(true)}>{t("fields.add.title")}</Button> : undefined} />
+        <div className="grid gap-3">
+          <EmptyState icon={<FieldsIcon size={24} aria-hidden />} title={t("fields.noParcels")} text={manage ? t("fields.noParcelsText") : t("fields.noParcelsView")} action={manage ? <Button variant="primary" icon={<Plus size={18} aria-hidden />} onClick={() => setAdding(true)}>{t("fields.add.title")}</Button> : undefined} />
+          <SatelliteNoOutline />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3">
-          <LandMap shapes={shapes} fitKey={land.parcels.map((p) => p.id).join()} className="h-72 sm:h-96" />
+          <LandMap shapes={shapes} fitKey={land.parcels.map((p) => p.id).join()} dataLayers={satellite.dataLayers} raster={satellite.raster} onPick={satellite.onPick} className="h-80 sm:h-96" />
+          <SatellitePanel sat={satellite} fieldId={asset.id} />
 
           <Card className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <Stat title={t("fields.area.forCalc")} value={land.areaHa !== null ? fmt.ha(land.areaHa) : "—"} note={land.areaBasis ? t(`fields.area.basis.${land.areaBasis}`) : undefined} />

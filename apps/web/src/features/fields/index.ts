@@ -1,4 +1,4 @@
 export { FieldLand } from "./FieldLand";
 export { FieldsPage } from "./FieldsPage";
-export { BoundaryShape } from "./LandMap";
+export { BoundaryShape, type MapDataLayers, type MapRaster } from "./LandMap";
 export { useField, useFields } from "./queries";

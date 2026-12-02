@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../../core/i18n";
 import { useToast } from "../../core/toast";
 import type { LandMapProps, MapShape } from "./LandMap";
+import { rasterLayer } from "./LandMapRaster";
 import { cx } from "../../core/ui";
 
 /*
@@ -19,6 +20,7 @@ import { cx } from "../../core/ui";
  *     (EPSG:2180), which this map does not use;
  *   - parcel boundaries and soil class contours: the KIEG WMS. It draws them only when zoomed in
  *     (scale 1:10 000 or closer, which is zoom 17 here), as thin lines without labels.
+ * A screen's own data (a satellite index map) is drawn by LandMapRaster.ts in a pane between the tiles and the outlines.
  */
 const ORTHO =
   "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}";
@@ -30,6 +32,7 @@ const OVERLAY_MIN_ZOOM = 17;
 /** From further out than this an aerial photo is a blur without a single name on it; the street map is shown instead. */
 const AERIAL_MIN_ZOOM = 12;
 const MAX_ZOOM = 21;
+const RASTER_PANE = "landMapRaster";
 const POLAND = L.latLngBounds([49.0, 14.1], [54.9, 24.2]);
 
 /** Leaflet fills a placeholder of the address from an option of the same name, calling it when it is a function. */
@@ -56,22 +59,23 @@ function loadPrefs(): Prefs {
   }
 }
 
-/** Outlines have to read on dark soil, green crops and a pale street map alike. */
-function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null): L.PathOptions {
+/** Outlines have to read on dark soil, green crops and a pale street map alike; over a data layer they are not filled. */
+function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null, overData: boolean): L.PathOptions {
   if (tone === "preview") return { color: "#38bdf8", weight: 3, fillColor: "#38bdf8", fillOpacity: 0.3 };
   if (tone === "parcel") return { color: base === "street" ? "#1c2420" : "#ffffff", weight: 1.5, opacity: 0.9, dashArray: "5 4", fill: false };
   const color = base === "street" ? "#b3261e" : "#ffd84d";
-  return { color, weight: selected ? 4 : 2.5, fillColor: color, fillOpacity: selected ? 0.32 : 0.12 };
+  return { color, weight: selected ? 4 : 2.5, fillColor: color, fillOpacity: overData ? 0 : selected ? 0.32 : 0.12 };
 }
 const drawOrder: Record<MapShape["tone"], number> = { parcel: 0, field: 1, preview: 2 };
 
-export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onShapeClick, onPick, zoomHint, interaction = "page", className }: LandMapProps) {
+export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fitIds, selectedId, onShapeClick, onPick, zoomHint, interaction = "page", className }: LandMapProps) {
   const t = useT();
   const toast = useToast();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const tiles = useRef<Record<Base | "parcels" | "soil", L.TileLayer> | null>(null);
   const drawn = useRef<L.FeatureGroup | null>(null);
+  const [mapReady, setMapReady] = useState<L.Map | null>(null);
   const byId = useRef(new Map<string, L.GeoJSON>());
   /** Labels of the shapes drawn now. Kept here, not looked up in the page: a removed label stays there while it fades out. */
   const labels = useRef<HTMLElement[]>([]);
@@ -114,6 +118,7 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
       soil: overlay("kontury"),
     };
     drawn.current = L.featureGroup().addTo(m);
+    m.createPane(RASTER_PANE).style.zIndex = "350";
     m.fitBounds(POLAND, { animate: false });
 
     m.on("zoomend", () => setZoom(m.getZoom()));
@@ -162,7 +167,9 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(el);
     map.current = m;
+    setMapReady(m);
     return () => {
+      setMapReady(null);
       window.clearTimeout(hintTimer);
       window.clearTimeout(tidyTimer);
       tidyLabels.current = () => {};
@@ -198,7 +205,7 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
     labels.current = [];
     for (const shape of [...shapes].sort((a, b) => drawOrder[a.tone] - drawOrder[b.tone])) {
       const interactive = clickable && shape.tone === "field";
-      const layer = L.geoJSON(shape.geometry, { style: styleOf(shape.tone, shape.id === selectedId, base), interactive });
+      const layer = L.geoJSON(shape.geometry, { style: styleOf(shape.tone, shape.id === selectedId, base, !!raster), interactive });
       if (interactive) {
         layer.on("click", (e) => {
           L.DomEvent.stop(e);
@@ -216,7 +223,15 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
       if (label) labels.current.push(label);
     }
     tidyLabels.current();
-  }, [shapes, selectedId, base, clickable, interaction]);
+  }, [shapes, selectedId, base, clickable, interaction, raster]);
+
+  useEffect(() => {
+    if (!mapReady || !raster) return;
+    const layer = rasterLayer(mapReady, raster, { pane: RASTER_PANE, maxZoom: MAX_ZOOM, opacity: 0.85 }).addTo(mapReady);
+    return () => {
+      layer.remove();
+    };
+  }, [mapReady, raster]);
 
   useEffect(() => {
     const m = map.current;
@@ -239,12 +254,24 @@ export default function LandMapLeaflet({ shapes, fitKey, fitIds, selectedId, onS
   return (
     <div className={cx("land-map relative isolate overflow-hidden rounded-card border border-line bg-surface-2", className)}>
       <div ref={container} className="absolute inset-0" />
-      <div className="absolute right-2 top-2 z-[1000] flex flex-col items-end gap-2">
-        <button type="button" className={controlClass} aria-label={t("map.layers")} title={t("map.layers")} aria-expanded={panel} onClick={() => setPanel((v) => !v)}>
+      <div className="pointer-events-none absolute bottom-2 right-2 top-2 z-[1000] flex flex-col items-end gap-2 [&>*]:pointer-events-auto">
+        <button type="button" className={cx(controlClass, "shrink-0")} aria-label={t("map.layers")} title={t("map.layers")} aria-expanded={panel} onClick={() => setPanel((v) => !v)}>
           <Layers size={19} aria-hidden />
         </button>
         {panel && (
-          <div className="w-60 rounded-card border border-line bg-surface p-1.5 shadow-pop">
+          <div className="min-h-0 w-60 overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-1.5 shadow-pop">
+            {dataLayers && (
+              <>
+                <p className="px-2 pb-0.5 pt-1.5 text-xs font-bold uppercase tracking-wide text-muted">{dataLayers.title}</p>
+                {[{ id: null, label: dataLayers.offLabel }, ...dataLayers.options].map((o) => (
+                  <label key={o.id ?? "off"} className={rowClass}>
+                    <input type="radio" name="land-map-data" className="size-4 accent-primary" checked={dataLayers.value === o.id} onChange={() => dataLayers.onChange(o.id)} />
+                    {o.label}
+                  </label>
+                ))}
+                <div className="my-1 border-t border-line" />
+              </>
+            )}
             {(["ortho", "street"] as const).map((base) => (
               <label key={base} className={rowClass}>
                 <input type="radio" name="land-map-base" className="size-4 accent-primary" checked={prefs.base === base} onChange={() => set({ base })} />

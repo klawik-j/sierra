@@ -25,7 +25,9 @@
     "@turf/union": "^7.4.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
+    "geotiff": "^3.0.5",
     "postgres": "^4.1.1",
+    "proj4": "^2.23.0",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },

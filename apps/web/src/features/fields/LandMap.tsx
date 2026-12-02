@@ -16,8 +16,40 @@ export interface MapShape {
   label?: string;
 }
 
+/**
+ * A grid of coloured pixels drawn over the base map, for index maps and later soil or yield maps. Its pixels are
+ * quadrilaterals placed from the grid's four corners, so a grid in any projection lands where it belongs.
+ */
+export interface MapRaster {
+  /** Changes whenever the picture does. */
+  key: string;
+  width: number;
+  height: number;
+  /** The grid's outer corners, WGS84 `[longitude, latitude]`. */
+  corners: { nw: [number, number]; ne: [number, number]; se: [number, number]; sw: [number, number] };
+  /** RGBA per pixel, row-major from the north-west; alpha 0 is not drawn. */
+  rgba: Uint8ClampedArray;
+  /** 1 where the pixel is drawn hatched (no value there). */
+  hatch?: Uint8Array;
+  /** Drawn only inside this outline. */
+  clip: AreaGeometry;
+  /** Credit line the map shows while the raster is on. */
+  attribution: string;
+}
+
+/** A group of layers a screen offers in the map's layer control, at most one of them on. */
+export interface MapDataLayers {
+  title: string;
+  offLabel: string;
+  options: { id: string; label: string }[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+}
+
 export interface LandMapProps {
   shapes: MapShape[];
+  dataLayers?: MapDataLayers;
+  raster?: MapRaster | null;
   /** The view moves to fit the shapes when the map opens and whenever this value changes. */
   fitKey?: string;
   /** Shapes to fit the view to; all of them when not given. The others are still drawn, as surroundings. */
