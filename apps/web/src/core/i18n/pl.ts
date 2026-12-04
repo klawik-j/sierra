@@ -10,6 +10,7 @@ import { pl as records } from "../../features/records/pl";
 import { pl as satellite } from "../../features/satellite/pl";
 import { pl as economics } from "../../features/economics/pl";
 import { pl as stock } from "../../features/stock/pl";
+import { pl as ksef } from "../../features/ksef/pl";
 import { pl as rotation } from "../../features/rotation/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
@@ -209,6 +210,7 @@ export const pl = {
   ...satellite,
   ...economics,
   ...stock,
+  ...ksef,
   ...rotation,
   ...records,
   ...search,

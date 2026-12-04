@@ -99,6 +99,13 @@
       "when": 1796400530783,
       "tag": "0013_lpis_parcels",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796404849108,
+      "tag": "0014_ksef",
+      "breakpoints": true
     }
   ]
 }

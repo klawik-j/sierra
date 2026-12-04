@@ -12,7 +12,7 @@ How the code is laid out, how a request travels through it, and the patterns eve
 | Feature | `features/<name>/` | One feature: its endpoints, screens, rules and texts | Core, its own files, and other features through their `index.ts` |
 | App | everything else in `src/` | Wiring: `app.ts` and `index.ts` (API), `App.tsx`, `main.tsx` and `app/` (web), `contract.ts` and `index.ts` (shared) | Core, and features through their `index.ts` |
 
-A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `fields`, `lpis`, `satellite`, `fieldwork`, `rotation`, `products`, `records`, `economics`, `stock`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
+A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `fields`, `lpis`, `satellite`, `fieldwork`, `rotation`, `products`, `records`, `economics`, `stock`, `ksef`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
 
 The rules are enforced by `npm run lint` (rule `sierra/boundaries`, in `scripts/eslint/boundaries.js`):
 
@@ -77,6 +77,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `HttpError`, `notFound()`, `forbidden()`, `badRequest(code)` | `core/errors.ts` | Errors with a stable code |
 | `logActivity()`, `notify()`, `activityDto()` | `core/activity.ts` | History entries and in-app notifications |
 | `storage` | `core/storage.ts` | File storage (local disk or S3) |
+| `seal()`, `unseal()`, `secretsReady()` | `core/secrets.ts` | AES-256-GCM for secrets a farm gives Sierra (its KSeF token), with the key from `SECRETS_KEY` |
 | `createSession()`, `hashPassword()`, `userFromRequest()` | `core/session.ts` | Passwords and the session cookie |
 | `injectClient(app)` | `core/inject-client.ts` | In-process HTTP client with a cookie jar, used by tests and the seed |
 | `loadTicket(req, id)`, `visibleTicketIds(req)`, `nextTicketNumber(tx, orgId)`, `createTicket(req, body, alongside?)` | `features/tickets` | Load a ticket the caller may see (else 404); which tickets a restricted employee sees; the next ticket number; create a ticket with every check of `POST /tickets` and more writes in its transaction |
@@ -84,8 +85,9 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `attachParcel()`, `fieldAreas()`, `recordFields()`, `fieldDtos()`, `setBoundary()`, `findField()` | `features/fields` | Save a parcel in the farm and put it on a field (the seed uses it); the area to calculate with of fields in a season (a past season keeps its area when the land changed later), deleted ones included; fields with their land and parcels as documents show them, deleted ones included; the land of live fields; give a field an outline; a live field of the farm (else 404) |
 | `lpisByField()` | `features/lpis` | The declared agricultural parcels of fields (deleted ones too), of a season or all, for the records |
 | `findField()`, `cropFor()`, `seasonQuery()`, `treatmentDtos()`, `cropDtos()`, `yieldDtos()`, `insertCrop()` | `features/fieldwork` | A live field; a crop on that field; `season=` from a query; treatments with their products, crops and yields matching a condition (deleted fields' too); add a crop in a transaction, with the records waiting for it |
-| `assertProductIds()`, `syncRegister()`, `startRegisterSync()` | `features/products` | Verify products belong to the farm and are not archived; check dane.gov.pl for a newer plant protection register and load it |
+| `assertProductIds()`, `syncRegister()`, `startRegisterSync()`, `registerInLines()` | `features/products` | Verify products belong to the farm and are not archived; check dane.gov.pl for a newer plant protection register and load it; register entries whose name an invoice line contains |
 | `loadSettings()` | `features/economics` | How the farm counts money (net or gross, and whether it chose) |
+| `syncFarm()`, `syncIdle()`, `startKsefSync()` | `features/ksef` | Download a farm's purchase invoices from KSeF now; wait for the queue; the daily run |
 | `assertContactIds()` | `features/contacts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `features/team` | Members of the farm |
 | `fileDto()`, `removeOwnerFiles()`, `registerFileOwner()` | `features/files` | Files of a ticket, asset or note |

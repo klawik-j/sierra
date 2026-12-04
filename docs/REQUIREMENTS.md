@@ -67,6 +67,8 @@ Roles are per organization (a person may be an owner on one farm and an employee
 | Update ticket status, comment, add photos, log time | ✅ | ✅ | on tickets they're assigned to / created | on assigned tickets |
 | Delete tickets | ✅ | ✅ | ❌ | ❌ |
 | See reports / cost data (purchases, prices, costs, revenues, the economics report) | ✅ | ✅ | ❌ | ❌ |
+| Connect the farm to KSeF (token) | ✅ | ❌ | ❌ | ❌ |
+| KSeF invoices: download, approve into purchases and costs | ✅ | ✅ | ❌ | ❌ |
 | Record own working hours (current and previous month) | ✅ | ✅ | ✅ | ❌ |
 | Report own vacation or sick leave (also ahead) | ✅ | ✅ | ✅ | ❌ |
 | See who is on vacation | ✅ | ✅ | ✅ | ❌ |
@@ -278,7 +280,7 @@ Decisions (2026-12-01): a season is the harvest year; crops come from a fixed, t
 - FR-C12 **The official product register**: Sierra holds the ministry's register of plant protection products (MRiRW, monthly on dane.gov.pl: products, authorisation numbers, active substances, dates, and every use on the label with crops, pests, dose, timing and method) and keeps it current by itself; its date is shown wherever its data is. A plant protection product is found in it by part of its name, active substance or authorisation number (matches marked, status shown) when it is added to the farm's list or in the treatment form's product picker, where picking it adds it to the list on the spot. Picking fills name, unit, number and substance and links the product to its entry; a product entered by hand is offered the entry with its number or name to link later. Fertilizers, seed and own mixes are entered as before.
 - FR-C13 **Label checks**: for a linked product the treatment form says, without blocking the save, when the label does not cover the crop (winter and spring forms told apart), when the dose per hectare is above the label's maximum for the crop (or above any on the label for a crop it does not cover), and when the treatment's day is past the use-up date or the product has left the register; within the sale-off or use-up period it says until when it may be used. The label's uses for the crop are one tap away. The product list and the product's page show its status (authorised, on sale until, use until, past the use-up date, withdrawn); the page shows the register's data and the label's uses by the farm's crops.
 - FR-C14 **EPPO codes**: every crop of the list has its EPPO code (winter and spring forms apart where EPPO has them), shown with the crop and carried by the crop's data for the plant protection record; a catch crop and an own crop have none.
-- *(Later)* KSeF purchases into the product list (step 4); recurring plans and reminders of a plan's day; label checks of products not linked to the register, of the number of applications per season and of the pre-harvest interval (the register's uses hold them only as text).
+- *(Later)* recurring plans and reminders of a plan's day; label checks of products not linked to the register, of the number of applications per season and of the pre-harvest interval (the register's uses hold them only as text).
 
 Decisions (2026-12-04, by the building agent; not yet confirmed with the client), for FR-C9 to FR-C11:
 
@@ -314,7 +316,7 @@ Decisions (2026-12-01, by the building agent; not yet confirmed with the client)
 - FR-E6a **Deleted fields**: deleting a field changes no figure of a season it has records in. It keeps the area it had when it was deleted, its per-hectare figures and its share of farm-wide costs and subsidies, and is shown as deleted. It takes no part in a season where it has no treatments, yields, costs or revenues (a crop planned on it alone does not count). A live field whose land changed (FR-F15) keeps the area each past season had in the same way.
 - FR-E7 **Exact money**: whole grosze, rounded once per line or share; spread parts add up to the whole.
 - FR-E8 **Privacy**: employees see no prices, costs or results, in the UI or the API.
-- *(Later)* KSeF import (step 4); labour and machine costs (need hourly rates). Stock levels are §4.17.
+- *(Later)* labour and machine costs (need hourly rates). Stock levels are §4.17; the KSeF import of purchase invoices §4.20.
 
 ### 4.15 Satellite layers (view only)
 
@@ -365,7 +367,7 @@ How much of each product the farm has, what it is worth and what planned work st
 - FR-ST6 **Warnings with a fix**: negative stock (used more than bought: add the purchase or an opening stock), short for planned work, below a minimum set per product, still in stock past the register's use-up date or withdrawn, in the use-up period (use by the date), a purchase in a unit that does not convert; each warning has its fix one tap away.
 - FR-ST7 **Screens**: "Magazyn" (phone: a list with big numbers and colour badges; desktop: a table sorted by any column, filtered by kind), reachable from the navigation, the product list and each product's page; stock on the product's page and in the treatment form's product picker and lines ("w magazynie: 120 l"); CSV export.
 - FR-ST8 **Who**: everyone sees quantities, history and warnings; values, prices, sellers and document numbers only those who see economics (FR-E8); counts, opening stocks and minimums are for owners and admins.
-- *(Later)* pack sizes for purchase lines in pieces (with the KSeF import); store rooms and batches; low-stock notifications; stock on a past day.
+- *(Later)* store rooms and batches (pack sizes of KSeF lines in pieces are converted on import, §4.20); low-stock notifications; stock on a past day.
 
 Decisions (2026-12-04, by the building agent; not yet confirmed with the client):
 
@@ -375,7 +377,7 @@ Decisions (2026-12-04, by the building agent; not yet confirmed with the client)
 - Only done treatments use stock; planned ones are shown as planned use and a shortage. Stock includes everything recorded, also days ahead.
 - Employees see stock quantities (they load the sprayer and pick products) but no value, price, seller or document number; purchases appear in their history as a date and a quantity.
 - Counts, opening stocks and minimums use `fieldwork.manage` (whoever keeps the product list), no new capability. A product with stock entries is archived instead of deleted and keeps its kind of unit.
-- Purchase lines can only be in a unit of the product's kind today, so lines in pieces cannot occur yet; such a line is shown and flagged, never guessed. Pack sizes come with the KSeF import.
+- Purchase lines can only be in a unit of the product's kind today, so lines in pieces cannot occur yet; such a line is shown and flagged, never guessed. Pack sizes come with the KSeF import. (Since §4.20 a KSeF line in pieces is converted with its pack size on approval.)
 
 ### 4.18 Crop rotation and planned yields
 
@@ -425,6 +427,32 @@ Decisions (2026-12-04, by the building agent; not yet confirmed with the client)
 - Crop codes: eWniosekPlus names crops in words only; Sierra reads the words (the plant and its winter or spring form) and asks when they do not settle it.
 - Parsing on the server: the matching needs the clipping library there anyway. A small XML reader of our own that refuses document types outright, and EPSG:2180 written out (Krüger's series), so the shared package needs no XML or projection library.
 - The application year is the harvest season; the year in the file name, when it has one, is compared with the one picked and a mismatch is pointed out.
+
+### 4.20 KSeF purchase invoice import
+
+Purchase invoices of the farm downloaded from KSeF (the ministry's National e-Invoice System) and turned into purchases of products and costs: Phase B feature 4 of the roadmap (step 4 of [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md)); details in [agents/farm-assets/ksef.md](agents/farm-assets/ksef.md), the API as verified on the TEST environment in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md) §18.
+
+Decisions (2026-12-04, with the client): the token is kept encrypted at rest (AES-256-GCM, a nonce per record, the key's id stored for rotation) with the key in AWS SSM Parameter Store as a SecureString made by Terraform; the server talks to production KSeF, and only farms the server lists may connect to the TEST environment (the QA farm, set through Terraform).
+
+- FR-K1 **Connect** (owner, Settings → KSeF): the farm's NIP (checksum checked) and a KSeF token the farmer generates in the ministry's KSeF Taxpayer Application with only the invoice-viewing permission, explained step by step (from 1 January 2027 a token has a validity period: the longest, up to 12 months, is advised); the first day to download from (default 1 January). Sierra signs in to KSeF with the token before keeping it; a refused token is not kept and the reason is shown (expired, revoked, another NIP, invalid, no permission). Status: connected, last download and what it brought, complete up to (KSeF's High Water Mark), token valid until (a warning 30 days ahead), KSeF's error in its own words, "Nowy token" (reconnect: the downloads go on where they stopped), "Rozłącz" (optionally removing the downloaded invoices; purchases and costs stay; revoking the token is done in KSeF).
+- FR-K2 **Download**: once a day for every connected farm, one farm at a time, and on "Pobierz faktury" (at least 15 minutes apart, as KSeF asks): the invoices where the farm is the buyer, stored in KSeF since the High Water Mark of the last download (a first download a month at a time), each kept once by its KSeF number with its XML for audit; KSeF's rate limits respected.
+- FR-K3 **Inbox** (Ekonomika → Faktury; owner and admin): invoices to approve, approved, left out; seller, number, day, lines, amount in the farm's VAT basis, corrections marked.
+- FR-K4 **Each line** becomes a purchase of a farm product, a cost of a category (fuel, services, repairs, …; the whole farm), or is left out (household items). Suggested: what the farm decided for the same line from the same seller (or another seller) before, a farm product whose name is in the line, a register product (to add with one tap), a cost category from the words. A line in pieces or packs needs the pack size ("4 szt." of a 5 l canister = 20 l), read from the line's text or remembered; the screen shows what goes into stock and the price per unit.
+- FR-K5 **Approve**: one purchase per invoice (source KSeF, its number kept, the seller as a contact when the farm has one) with a line per product, priced as economics and stock read purchases; a cost per cost line; decisions remembered for the seller (optional). Undo puts the invoice back with its purchase and costs removed.
+- FR-K6 **Corrections** change what their original became (purchase lines and costs, quantities scaled by the same pack size); items new in a correction are decided like lines; a correction waits until its original is approved; an approved correction is final.
+- FR-K7 **Who**: connecting and disconnecting the owner; the inbox, downloading and approving owners and admins (`economics.manage`); employees see no invoices and no prices (FR-E8).
+- *(Later)* a KSeF certificate instead of a token; notifications of new invoices and of an expiring token; VAT RR (FA_RR) and PEF invoices; other currencies; costs targeted at a field or crop on approval; managing remembered decisions.
+
+Decisions (2026-12-04, by the building agent; not yet confirmed with the client):
+
+- A KSeF token, not a certificate: a farmer makes a token in the free ministry app after signing in with Profil Zaufany; a certificate means a key pair and a signing request, too much for most farms. Such a token needs no approval (only one generated from a token session does).
+- Downloads use the recommended export (`POST /invoices/exports`) with the High Water Mark and deduplication by KSeF number; the package is decrypted and read from a temporary file one invoice at a time, so the small server holds one invoice in memory, not the package.
+- The day of a purchase or cost is the invoice's delivery day when it has one, else its issue day; costs go to the whole farm in the season of that day (they can be edited and targeted afterwards in Koszty).
+- A correction does not become a purchase of its own: economics prices a product by its latest purchase, and a purchase of minus one canister would make a nonsense price. It changes the original's purchase lines and costs instead.
+- Only invoices in złoty, in the FA form, can be approved; others can only be left out (and typed in by hand).
+- Flat-rate farmer or VAT payer: both net and gross are stored, the farm's VAT basis decides which counts, as for typed-in purchases.
+- The suggested contact is a contact whose name or company is the seller's name; Sierra keeps no NIP on contacts.
+- Remembered decisions are per seller NIP and line text (folded); the newest from another seller is the fallback.
 
 ## 5. User experience (mobile + desktop)
 
@@ -525,6 +553,10 @@ purchase_lines(purchase_id, product_id?, description, quantity, unit, net_amount
 costs(id, organization_id, season, date, category, field_id?, crop_id?, crop?, crop_name?, net_amount, vat_rate, gross_amount, ...)
 revenues(id, organization_id, season, date, kind[sale|valuation|subsidy|other], field_id?, crop_id?, crop?, crop_name?, output, quantity, unit, net_amount, vat_rate, gross_amount, ...)
 stock_entries(id, organization_id, product_id, kind[opening|count], date, quantity, unit, note, created_by)   -- set the stock on a day; stock itself is worked out from purchases, treatments and these
+ksef_connections(organization_id, nip, environment[prod|test], token_cipher, token_nonce, token_key_id, token_ref, token_valid_to, sync_from, hwm, state[ok|error|reconnect], error, last_sync_at, ...)   -- the KSeF token sealed with AES-256-GCM
+ksef_invoices(id, organization_id, ksef_number, kind, number, issue_date, delivery_date, seller_nip, seller_name, currency, net/vat/gross, corrects, xml, status[new|approved|ignored], purchase_id?, ...)
+ksef_invoice_lines(invoice_id, position, description, unit, quantity, net/gross, vat_rate, before, action[product|cost|ignore]?, product_id?, pack_size?, pack_unit?, cost_category?, purchase_line_id?, cost_id?)
+ksef_mappings(organization_id, seller_nip, line_key, action, product_id?, pack_size?, pack_unit?, cost_category?)   -- remembered decisions
 meter_readings(asset_id, kind[hours|km], value, recorded_at, recorded_by)
 
 tickets(id, organization_id, number, title, description, status, priority, category_id,
@@ -564,7 +596,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14; stock levels over purchases and treatments, §4.17. Step 5 (satellite layers, view only) is built, see §4.15. Steps 4, 6 and 7 (KSeF import, soil test and yield maps, fertilizing maps and tractor export) are on hold.
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14; stock levels over purchases and treatments, §4.17. Step 5 (satellite layers, view only) is built, see §4.15. Step 4 (KSeF import of purchase invoices) is built, see §4.20. Steps 6 and 7 (soil test and yield maps, fertilizing maps and tractor export) are on hold.
 
 **Ideas for later:** fuel log, spare parts inventory, livestock, weather, more reports export (PDF/Excel; the plant protection record, field card and treatment list are built, §4.16).
 
@@ -618,6 +650,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Stock levels (§4.17): stock per product from purchases, done treatments and counts, exact and in the product's unit; value first in, first out (managers only); planned use and shortages; warnings (negative, short for plans, low, past the use-up date) with a one-tap fix; history; counts and opening stocks; at `/stock`, on each product's page and in the treatment form's product picker; CSV.
 - ARiMR application import (§4.19): the eWniosekPlus GML (or a ZIP of it) read on the server, previewed on a map and matched to fields by overlap, parcels linked, made into fields or left out, crops set, re-import of a corrected application with what changed; declared against Sierra's area on the field's page and per season; the agricultural parcels as the location in the plant protection record and on the field card; at `/fields/arimr`.
 - Crop rotation and planned yields (§4.18): fields × seasons grid with crop colours (table on a desktop, a strip per field on a phone), a crop filled on many fields at once, a season copied to another, hectares per crop, the map coloured by a season (also on the fields map), planned against harvested yield per crop and field, rotation hints with GAEC 7 and the eco-scheme's crop structure checked, XLSX and CSV; at `/rotation`.
+- KSeF purchase invoices (§4.20): a farm connected with a KSeF token (kept encrypted, the key in AWS SSM), a daily download by High Water Mark (and on demand), an inbox where each line becomes a product purchase (with pack sizes), a cost or nothing, suggestions remembered per seller, corrections applied to the original; at Ekonomika → Faktury, owner and admin; the QA farm on the ministry's TEST environment.
 - Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
 - Satellite layers (§4.15): vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, the dates without cloud over the field newest first, legend, field or fixed scale, value under a tap; for everyone who can see the field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".

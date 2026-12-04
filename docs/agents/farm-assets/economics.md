@@ -65,13 +65,13 @@ All under `/api/o/:orgId`, all `economics.manage` (owner, admin); an employee ge
 | `GET /costs?season=`, `POST /costs`, `PUT /costs/:id`, `DELETE /costs/:id` | Checks the field (live, kind `field`; a deleted one is kept on update), the crop (on that field) and the contact |
 | `GET /revenues?season=`, `POST /revenues`, `PUT /revenues/:id`, `DELETE /revenues/:id` | As costs |
 
-## Where step 4 (KSeF) attaches
+## KSeF import
 
-An imported invoice becomes a `purchases` row with `source = "ksef"`, `sourceRef` = the KSeF number, `counterparty` = the seller's name, `contactId` when the seller's NIP or name matches a contact, `documentNo` and `date`, and one `purchase_lines` row per invoice line: `description` = the line text ("Roundup 360 Plus 20L"), `quantity`, `unit`, `netAmount`, `vatRate` (KSeF code), `grossAmount`. `productId` stays null until the user matches the line; the report and the price rule only read lines with a product. Two things step 4 must add: a unit or pack size conversion for lines in pieces ("szt." of a 20 l canister), and a way to turn a line that is not a product (fuel, a service) into a `costs` row. A unique index on `(org_id, source, source_ref)` would stop double imports. Stock levels ([stock.md](stock.md)) read these two tables as they are: lines without a product are left out, and a line in pieces will need its pack size to count.
+Purchase invoices from KSeF land in these tables through the `ksef` feature ([ksef.md](ksef.md)): approving an invoice makes a `purchases` row with `source = "ksef"` and `sourceRef` = the KSeF number (a unique index on `(org_id, source, source_ref)` stops double imports), one `purchase_lines` row per line that is a product (in its own unit when it converts, else packs × pack size: "4 szt." of a 5 l canister is 20 l), and a `costs` row per line that is a cost (whole farm, its category). A correction changes those rows. The forms show and edit them like typed-in ones; deleting such a purchase leaves the invoice approved without a purchase. `download()` takes a content type (the invoice's XML).
 
 ## Web
 
-- **`/economics`** (sidebar "Ekonomika"; on a phone under Więcej; only for `economics.manage`), tabs in the URL (`?view=report|purchases|costs|revenues&season=&by=fields|crops`):
+- **`/economics`** (sidebar "Ekonomika"; on a phone under Więcej; only for `economics.manage`), tabs in the URL (`?view=report|purchases|costs|revenues|invoices&season=&by=fields|crops`; "Faktury" is the KSeF inbox, [ksef.md](ksef.md)):
   - **Wynik**: the VAT basis (a warning and "Wybierz" until the farm chooses), totals (revenue, costs, result, result per ha) with the farm's full breakdown on demand, "Czego brakuje" with a button for each gap (add a purchase for the product, set the crop, open the field, add a sale), and rows by field or crop: result and result per hectare (and the previous season's per hectare). A row opens to the breakdown in zł and zł/ha, the harvest and its price, each treatment with each product's quantity, cost and the purchase the price came from, and the costs and revenues on it (whole or as a share). "Eksport CSV": the rows with every figure (";" and decimal comma in Polish).
   - **Zakupy**, **Koszty**, **Przychody**: lists that open the forms.
 - **Forms**: amounts typed net or gross (default: the farm's basis) with a VAT rate (purchases default 8%, costs 23%, sales 7% RR for a flat-rate farmer); seller or buyer as free text with the farm's contacts offered. A purchase has lines: product (or "+ Nowy środek…"), quantity, unit of the same kind, amount, the line text; the price per unit is shown. A cost or revenue picks "Całe gospodarstwo", "Pole" (then the crop of the field in the season is preselected) or "Uprawa" (across fields). A sale can be typed as a price per unit times the quantity.
@@ -85,4 +85,4 @@ API: `apps/api/test/economics.test.ts` (purchases and units, archived products, 
 
 ## Not built
 
-KSeF import (step 4); labour and machine costs from time logs and machine hours (need hourly rates); a per-farm cost category list; budgets or plans; prices per field for sales (a sale always values the whole crop); currencies other than złoty; multi-season comparison beyond the previous season's result per hectare.
+Labour and machine costs from time logs and machine hours (need hourly rates); a per-farm cost category list; budgets or plans; prices per field for sales (a sale always values the whole crop); currencies other than złoty; multi-season comparison beyond the previous season's result per hectare.

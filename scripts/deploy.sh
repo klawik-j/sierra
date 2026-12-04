@@ -13,6 +13,8 @@ tf() { terraform -chdir=infra output -raw "$1"; }
 BUCKET=$(tf releases_bucket)
 INSTANCE=$(tf instance_id)
 URL=$(tf url)
+SECRETS_PARAMETER=$(tf secrets_parameter)
+KSEF_TEST_ORGS=$(tf ksef_test_orgs)
 REGION=${AWS_REGION:-eu-central-1}
 VERSION=$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo "-dirty")
 
@@ -49,6 +51,10 @@ if [ -n "${ALLOW_SIGNUP:-}" ]; then
   [[ "$ALLOW_SIGNUP" =~ ^(true|false)$ ]] || { echo "ALLOW_SIGNUP must be true or false"; exit 1; }
   INSTALL_ENV="ALLOW_SIGNUP=$ALLOW_SIGNUP "
 fi
+# Values that end up in a shell command on the instance: only the characters they may have.
+[[ "$SECRETS_PARAMETER" =~ ^/[A-Za-z0-9_./-]+$ ]] || { echo "bad secrets parameter name"; exit 1; }
+[[ "$KSEF_TEST_ORGS" =~ ^[0-9a-f,-]*$ ]] || { echo "bad ksef_test_orgs"; exit 1; }
+INSTALL_ENV="${INSTALL_ENV}SECRETS_PARAMETER=$SECRETS_PARAMETER KSEF_TEST_ORGS=$KSEF_TEST_ORGS "
 CMD="cloud-init status --wait >/dev/null 2>&1 || true; aws s3 cp s3://$BUCKET/releases/install-release.sh $INSTALLER --only-show-errors && chmod 755 $INSTALLER && $INSTALL_ENV$INSTALLER $BUCKET ${SEED_PASSWORD:-}"
 
 echo "==> install release"

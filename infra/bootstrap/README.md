@@ -5,7 +5,7 @@ Applied once by hand with admin credentials. Creates the GitHub Actions IAM role
 | Resource | Purpose |
 |---|---|
 | `sierra-gha-plan` | assumed by pull requests (`repo:klawik-j/sierra:pull_request`); `ReadOnlyAccess` + state object |
-| `sierra-gha-deploy` | assumed by pushes to `master`; manages only the `sierra` stack, sends the SSM deploy command |
+| `sierra-gha-deploy` | assumed by pushes to `master`; manages only the `sierra` stack (including SSM parameters under `/sierra/*`), sends the SSM deploy command |
 | `sierra-terraform-state` | read/write `sierra/terraform.tfstate` and its lock file |
 
 ```bash

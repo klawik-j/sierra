@@ -1,4 +1,4 @@
-export { ProductForm } from "./ProductForm";
+export { fromRegister, ProductForm } from "./ProductForm";
 export { ProductPage } from "./ProductPage";
 export { ProductPicker } from "./ProductPicker";
 export { ProductsPage } from "./ProductsPage";

@@ -444,3 +444,32 @@ Phase B feature 3: the declared agricultural parcels (działki rolne) of the are
 ### The location in the plant protection record
 
 - Implementing Reg. (EU) 2023/564, Annex: the location of the treatment is the agricultural parcel or the reference parcel as in the IACS/LPIS where the farm applies for aid. Sierra names the field's agricultural parcels of the season's imported application ("działki rolne A, B (wniosek ARiMR 2027)") and keeps the cadastral parcels as the fallback and alongside in the files.
+
+## 18. Findings from building the KSeF import (4 Dec 2026)
+
+Phase B feature 4: purchase invoices from KSeF ([agents/farm-assets/ksef.md](agents/farm-assets/ksef.md), REQUIREMENTS §4.20). Settles most of 4.4. "Tested" here means run against the ministry's TEST environment (`api-test.ksef.mf.gov.pl/v2`) on 4 Dec 2026 with made-up NIPs, with a self-signed certificate (XAdES) built with the official C# client's test utilities; "Docs" the guide at `github.com/CIRFMF/ksef-api` (changelog 2.11.0) and its OpenAPI.
+
+### Access and tokens
+
+- **No vendor registration (Tested):** a random checksum-valid NIP signed in with a self-signed `TINPL-<NIP>` certificate straight away on TEST; no `/testdata` subject or person was needed. On production the farmer signs in to the ministry's Aplikacja Podatnika KSeF (`ap.ksef.mf.gov.pl`) and makes the token there.
+- **Token format (Tested):** `<reference>|nip-<NIP>|exp-<yyyyMMdd>|<64 hex>` for tokens of the new rules (`POST /tokens/rev2`); the OpenAPI still shows a three-part example. Sierra reads the NIP and the last day from it, and accepts three-part tokens too.
+- **Token rules (Docs):** `/tokens/rev2` (validity: `validFrom` up to 60 days ahead, `validTo` up to 365 days after it, default 90 days; statuses incl. `NotYetActive`, `AwaitingApproval`, `ApprovalExpired`, `Expired`) are on TEST since 25 Nov 2026, on DEMO and PROD from **1 Jan 2027** (the regulation). The old `/tokens` endpoints are retired on **30 Sep 2027**. A token generated after signing in with Węzeł Krajowy (Profil Zaufany) or XAdES needs no approval; one generated in a session opened with a token waits up to 24 h for approval (`POST /tokens/{ref}/approve`). At most 100 tokens per context.
+- **Not checked:** the ksef.podatki.gov.pl FAQ still says a token is valid until revoked, and the app's page says it handles tokens "do 31 grudnia 2026 r." — whether tokens made before 2027 keep working after 1 Jan 2027 is not stated. Sierra shows the expiry when KSeF or the token says it and asks for a new token when KSeF refuses one.
+- **Sign-in (Tested):** `POST /auth/ksef-token` answers 202 even for a wrong, revoked or other-NIP token; the refusal is in `GET /auth/rev2/{ref}`: `status.code` 450 with details "Nieprawidłowy token.", "Nieprawidłowe kodowanie tokenu.", "Token unieważniony.", "Token nie może być użyty w kontekście nip-…" (Docs add "Token poza okresem ważności", and 415 for no permissions). The access token lasts 15 minutes, the refresh token 7 days; `DELETE /auth/sessions/current` ends the refresh token, the access token runs out by itself.
+- **A read-only token may read its own status (Tested):** `GET /tokens/rev2/{own reference}` answered 200 with `validTo` in a session opened with an `InvoiceRead`-only token.
+
+### Downloading
+
+- **Export (Tested):** `POST /invoices/exports` answers **201**; the status was ready ~2 s later. A package part is AES-256-CBC/PKCS#7 with the export's key and IV, downloaded without auth from a pre-signed URL valid for an hour; the ZIP holds `{ksefNumber}.xml` (byte-identical to what the seller sent) and `_metadata.json` (`{"invoices": [...]}`, amounts as JSON numbers, negative for a correction, `invoiceType` "Vat"/"Kor"; it does not say which invoice a correction corrects: that is only in the XML's `DaneFaKorygowanej`). An empty export has `parts: []`.
+- **High Water Mark (Tested):** on TEST `permanentStorageHwmDate` trailed the export's completion by about 2 minutes, so a just-sent invoice appears in an HWM-restricted export ~2 minutes later.
+- **Limits (Tested):** `GET /rate-limits` on TEST: export and metadata 8/s, 16/min, **20/h**; export status 10/s, 60/min, 600/h; single invoice 64/h. No rate-limit headers on ordinary answers. Limits count per context and IP, so farms do not share them.
+
+### FA(3) invoices
+
+- **Accepted as written (Tested):** the three fixture invoices (`apps/api/test/ksef-fixtures`: an agricultural supplier's invoice with fertilizer in t, a 5 l canister in "szt.", diesel in l and coffee; a KOR with a state-before row (`StanPrzed`) and a state-after row; a fuel station's invoice) validated against the XSD and were accepted by TEST on the first try. `Podmiot2` needs `JST` and `GV` in FA(3).
+- **Lines:** `P_7` name, `P_8A` unit (free text), `P_8B` quantity, `P_9A` unit net price, `P_11` net value (or `P_11A` gross value on invoices priced gross), `P_11Vat` optional, `P_12` rate code ("23", "8", "5", "0 KR", "zw", "oo", "np I", …), `StanPrzed` on corrections. Totals `P_13_x`, `P_14_x`, `P_15`.
+
+### Not checked
+
+- Whether a flat-rate farmer's own token reads all his purchase invoices (open since §10): the API does not distinguish; he needs a NIP for invoices to be addressed to him.
+- Production behaviour of the High Water Mark lag and package sizes for large farms.

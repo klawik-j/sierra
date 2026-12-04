@@ -3,9 +3,12 @@
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
 import { startGeoportal } from "./geoportal.mjs";
 import { startRegister } from "./register.mjs";
 import { startSatellite } from "./satellite.mjs";
+// Node runs the API tests' KSeF stand-in directly (type stripping): one stand-in for both kinds of test.
+import { startKsefFake } from "../apps/api/test/ksef-fake.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const files = path.join(here, ".server", "files");
@@ -33,6 +36,14 @@ Object.assign(process.env, {
   SATELLITE_RATE_LIMIT: "100000",
   // The plant protection register is loaded from a stand-in as soon as the server is up, never from dane.gov.pl.
   ...(await startRegister()),
+  // KSeF is a stand-in too: any NIP that connects finds the fixture invoices (a supplier's, its correction, a fuel station's).
+  ...(await startKsefFake({ seed: true })).env,
+  SECRETS_KEY: randomBytes(32).toString("base64"),
+  KSEF_SYNC: "off",
+  KSEF_SYNC_MIN_MINUTES: "0",
+  KSEF_POLL_MS: "20",
+  KSEF_RATE_LIMIT: "100000",
+  KSEF_ALLOW_TEST: "true",
 });
 
 // Exit normally when Playwright stops the server, so Node writes its coverage data (NODE_V8_COVERAGE).

@@ -17,6 +17,7 @@ import { CropsPage } from "./features/fieldwork";
 import { RotationPage } from "./features/rotation";
 import { ProductPage, ProductsPage } from "./features/products";
 import { EconomicsPage } from "./features/economics";
+import { InvoicePage } from "./features/ksef";
 import { StockPage } from "./features/stock";
 import { FieldCardPage, ProtectionRecordPage, RecordsPage, TreatmentListPage } from "./features/records";
 import { LoginPage, logout, RegisterPage } from "./features/auth";
@@ -152,6 +153,7 @@ export function App() {
         <Route path="records/fields/:fieldId" element={<FieldCardPage />} />
         <Route path="records/treatments" element={<TreatmentListPage />} />
         <Route path="economics" element={<EconomicsPage />} />
+        <Route path="economics/invoices/:id" element={<InvoicePage />} />
         <Route path="assets/:assetId" element={<AssetPage />} />
         <Route path="notes" element={<NotesPage />} />
         <Route path="contacts" element={<ContactsPage />} />

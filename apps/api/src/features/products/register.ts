@@ -106,3 +106,24 @@ export async function registerSuggestions(products: { id: string; name: string; 
   }
   return found;
 }
+
+/**
+ * Register entries whose name an invoice line contains ("Roundup 360 Plus 5L" -> "Roundup 360 Plus"), by line; the
+ * longest name wins. Lines are matched on their first word, so a handful of queries serve a whole invoice.
+ */
+export async function registerInLines(lines: string[]): Promise<Map<string, RegisterProductDto>> {
+  const found = new Map<string, RegisterProductDto>();
+  const words = (s: string) => ` ${foldText(s).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const firsts = [...new Set(lines.map((l) => words(l).trim().split(" ")[0]!).filter((w) => w.length >= 3))].slice(0, 50);
+  if (!firsts.length) return found;
+  const rows = await db
+    .select()
+    .from(registerProducts)
+    .where(or(...firsts.map((w) => like(registerProducts.search, `${likeText(w)} %`))));
+  for (const line of lines) {
+    const text = words(line);
+    const best = rows.filter((r) => text.includes(words(r.name))).sort((a, b) => b.name.length - a.name.length || Number(!!a.withdrawnOn) - Number(!!b.withdrawnOn))[0];
+    if (best) found.set(line, registerProductDto(best));
+  }
+  return found;
+}
