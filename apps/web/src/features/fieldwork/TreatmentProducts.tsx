@@ -1,11 +1,12 @@
 import { Plus, Search, X } from "lucide-react";
 import { useState } from "react";
-import { lineAmounts, type ProductDto, type TreatmentKind } from "@sierra/shared";
+import { lineAmounts, type CropCode, type ProductDto, type TreatmentKind } from "@sierra/shared";
 import { Button, Group, IconButton, Input } from "../../core/ui";
 import { useLocale, useT, type TFn } from "../../core/i18n";
-import { PickerModal, type PickItem } from "../../core/Pickers";
-import { ProductForm } from "../products";
+import type { PickItem } from "../../core/Pickers";
+import { ProductForm, ProductPicker } from "../products";
 import { inputNumber, parseNumber, productOrder } from "./labels";
+import { LineLabel } from "./LabelChecks";
 
 /**
  * One product in the form. The amount the user typed (`from`) is kept; the other is worked out from the area.
@@ -32,12 +33,22 @@ export function derived(line: Line, areaHa: number | null) {
   return line.from === "dose" ? amounts.quantity : amounts.dose;
 }
 
+/** The dose per hectare a line comes to: typed, worked out from a typed total, or as recorded. */
+export function lineDose(line: Line, areaHa: number | null) {
+  if (line.from === "stored") return line.stored?.dose ?? parseNumber(line.dose);
+  return line.from === "dose" ? parseNumber(line.dose) : derived(line, areaHa);
+}
+
 /** What the picker offers: the products in use, under a heading per kind, the kinds this work usually takes first. */
 export function productChoices(products: ProductDto[], kind: TreatmentKind, t: TFn): PickItem[] {
   return productOrder(kind).flatMap((k) => products.filter((p) => !p.archived && p.kind === k).map((p) => ({ id: p.id, label: `${p.name} (${t(`unit.${p.unit}`)})`, group: t(`productKind.${k}`) })));
 }
 
-export function TreatmentProducts({ lines, onChange, areaHa, kind, products, error }: { lines: Line[]; onChange: (lines: Line[]) => void; areaHa: number | null; kind: TreatmentKind; products: ProductDto[]; error?: string }) {
+/**
+ * The product lines of a treatment. `crops` and `date` are what the labels of register products are checked against:
+ * the crops of the fields being treated, on the treatment's day.
+ */
+export function TreatmentProducts({ lines, onChange, areaHa, kind, products, crops, date, error }: { lines: Line[]; onChange: (lines: Line[]) => void; areaHa: number | null; kind: TreatmentKind; products: ProductDto[]; crops: CropCode[]; date: string; error?: string }) {
   const t = useT();
   const { locale } = useLocale();
   const [adding, setAdding] = useState(false);
@@ -78,6 +89,7 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
                     <Input inputMode="decimal" value={shown("quantity")} onChange={(e) => update(line.key, { quantity: e.target.value, from: "quantity" })} aria-label={`${product?.name ?? ""}: ${t("treatment.total")}`} />
                   </label>
                 </div>
+                {product && <LineLabel product={product} crops={crops} day={date} dose={lineDose(line, areaHa)} />}
               </li>
             );
           })}
@@ -89,19 +101,15 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, err
         </p>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        {choices.length > 0 ? (
-          <Button icon={<Search size={17} aria-hidden />} className="justify-start" onClick={() => setPicking(true)}>
-            {t("treatment.pickProduct")}
-          </Button>
-        ) : (
-          <p className="flex items-center text-sm text-muted">{t("treatment.noProducts")}</p>
-        )}
+        <Button icon={<Search size={17} aria-hidden />} className="justify-start" onClick={() => setPicking(true)}>
+          {choices.length > 0 ? t("treatment.pickProduct") : t("register.pickFromRegister")}
+        </Button>
         <Button icon={<Plus size={17} aria-hidden />} onClick={() => setAdding(true)}>
           {t("treatment.newProduct")}
         </Button>
       </div>
       {/* Mounted only while open, so every search starts empty. */}
-      {picking && <PickerModal open onClose={() => setPicking(false)} title={t("treatment.addProduct")} items={choices} selected={[]} multiple={false} onChange={([id]) => id && add(id)} />}
+      {picking && <ProductPicker items={choices} products={products} onClose={() => setPicking(false)} onPick={add} />}
       {adding && <ProductForm onTop kind={productOrder(kind)[0]} onClose={() => setAdding(false)} onSaved={add} />}
     </Group>
   );

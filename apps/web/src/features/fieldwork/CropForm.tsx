@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { cropCodes, cropRoles, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
+import { cropCodes, cropEppoCodes, cropRoles, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
 import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
@@ -106,7 +106,7 @@ export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; pre
             ))}
           </Select>
         </Field>
-        <Field label={t("crops.crop")} error={form.of("crop")}>
+        <Field label={t("crops.crop")} error={form.of("crop")} hint={cropEppoCodes[f.crop] ? t("crops.eppo", { code: cropEppoCodes[f.crop]! }) : undefined}>
           <Select {...bind("crop")}>
             {codes.map((c) => (
               <option key={c} value={c}>

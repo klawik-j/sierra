@@ -42,7 +42,7 @@ describe("product lines", () => {
 });
 
 describe("the product picker", () => {
-  const product = (name: string, kind: ProductDto["kind"], unit: ProductDto["unit"], archived = false): ProductDto => ({ id: name, name, kind, unit, registrationNo: null, activeSubstance: null, notes: null, archived, useCount: 0, createdAt: "2026-01-01T00:00:00.000Z" });
+  const product = (name: string, kind: ProductDto["kind"], unit: ProductDto["unit"], archived = false): ProductDto => ({ id: name, name, kind, unit, registrationNo: null, activeSubstance: null, notes: null, archived, useCount: 0, createdAt: "2026-01-01T00:00:00.000Z", register: null, registerSuggestion: null });
   const list = [product("Atpolan 80 EC", "other", "ml"), product("Komplet 560 SC", "plant_protection", "l"), product("Mocznik 46%", "fertilizer", "kg"), product("RGT Kilimanjaro", "seed", "su"), product("Saletra 34%", "fertilizer", "kg"), product("Stary oprysk", "plant_protection", "l", true)];
 
   test("products are grouped by kind, the kind this work usually takes first, each with its unit", () => {

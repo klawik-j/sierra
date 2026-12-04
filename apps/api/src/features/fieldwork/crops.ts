@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { cropInput, cropUpdate, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
+import { cropEppoCodes, cropInput, cropUpdate, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
 import { db } from "../../db/client.js";
 import { assets, costs, crops, revenues, treatments, yields } from "../../db/schema.js";
 import { requireCap } from "../../core/context.js";
@@ -37,6 +37,7 @@ export async function cropRoutes(app: FastifyInstance) {
         fieldName,
         season: c.season,
         crop: c.crop as CropCode,
+        eppoCode: cropEppoCodes[c.crop as CropCode] ?? null,
         name: c.name,
         variety: c.variety,
         role: c.role as CropRole,

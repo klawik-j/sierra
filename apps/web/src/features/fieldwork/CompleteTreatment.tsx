@@ -10,6 +10,7 @@ import { useFormErrors, type FieldErrors } from "../../core/validation";
 import { useProducts } from "../products";
 import { inputNumber, parseNumber } from "./labels";
 import { splitLine } from "./plan";
+import { useCrops } from "./queries";
 import { lineBody, newLine, TreatmentProducts, type Line } from "./TreatmentProducts";
 import { TreatmentTotals } from "./TreatmentTargets";
 
@@ -25,7 +26,9 @@ export function CompleteTreatment({ items, date: presetDate, performedBy: preset
   const orgApi = useOrgApi();
   const act = useAct();
   const products = useProducts();
+  const cropList = useCrops();
   const first = items[0]!;
+  const crops = items.flatMap((x) => cropList.data?.find((c) => c.id === x.cropId)?.crop ?? []);
   const spraying = first.kind === "spraying";
   const [busy, setBusy] = useState(false);
   const [date, setDate] = useState(presetDate ?? (first.date < todayStr() ? first.date : todayStr()));
@@ -154,6 +157,8 @@ export function CompleteTreatment({ items, date: presetDate, performedBy: preset
             areaHa={total || null}
             kind={first.kind}
             products={products.data ?? []}
+            crops={crops}
+            date={date}
             error={form.of("products")}
           />
         </div>

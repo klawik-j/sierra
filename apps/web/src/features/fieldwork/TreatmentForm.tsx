@@ -328,6 +328,8 @@ export function TreatmentForm({ treatment, group, preset, onClose }: { treatment
             areaHa={totalArea || null}
             kind={kind}
             products={products.data ?? []}
+            crops={resolved.flatMap((r) => (r.crop ? [r.crop.crop] : []))}
+            date={date}
             error={form.of("products")}
           />
         </div>

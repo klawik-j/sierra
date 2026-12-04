@@ -9,8 +9,10 @@ export const productInput = z.object({
   unit: z.enum(productUnits),
   /** Plant protection products: the authorisation number (numer zezwolenia), which the treatment record names. */
   registrationNo: opt(40),
-  activeSubstance: opt(200),
+  activeSubstance: opt(300),
   notes: opt(2000),
+  /** The entry of the official register the product is (id of `GET /register/products/:id`); null: not linked. */
+  registerId: opt(64),
 });
 
 export type ProductInput = z.input<typeof productInput>;

@@ -219,13 +219,13 @@ Added after step 2 (seasons and crops per field, product list, treatment log, yi
 - **Poland (Docs, ustawa o środkach ochrony roślin, Dz.U. 2026 poz. 624; amendment Dz.U. 2025 poz. 1697):** art. 35 ust. 3 pkt 2 requires the **reason for the treatment** ("przyczyna wykonania zabiegu") in the record (integrated pest management); art. 37 makes the landholder keep a copy when a contractor sprays; art. 76 makes missing records a petty offence. New art. 78a uses both options: treatments before 1 January 2027 need not be electronic, and paper records may be converted by 31 January of the following year. In practice: electronic for the 2027 season, with conversion due by 31 January 2028 (my reading of the two together). Art. 67 of the Polish act is about training providers, not records.
 - **Government tool (Not checked):** the bill's memorandum says the delay is to build an IT tool for farmers; I found no live app or official format. Whether Sierra should export to it can only be decided once it exists.
 - **Fertilizers (Docs, nitrates programme, Dz.U. 2023 poz. 244):** holdings of 10 ha or more, or 10 livestock units or more, keep a nitrogen plan or calculation and a record of nitrogen fertilizing (date, crop and area, fertilizer, dose) for 3 years, paper or electronic.
-- **What Sierra holds:** a spraying stores all of the 2023/564 items except the EPPO code (crops are Sierra codes, mappable later) and the LPIS parcel (a field has its cadastral parcels with TERYT ids; the LPIS "działka rolna" from the area-aid application is a different unit and is not imported). The reason, who did it and the spray volume are stored too. No export is built.
+- **What Sierra holds:** a spraying stores all of the 2023/564 items except the EPPO code (crops are Sierra codes, mappable later; mapped in section 12) and the LPIS parcel (a field has its cadastral parcels with TERYT ids; the LPIS "działka rolna" from the area-aid application is a different unit and is not imported). The reason, who did it and the spray volume are stored too. No export is built.
 
 ### Seasons and crops
 
 - **A season is the harvest year (Not checked against an official source; matches common use and the brief).** Autumn sowing and spraying of winter crops belong to next year's harvest. Sierra stores the season on every record and suggests the crop from the date and the kind of work; the user sees and can change it.
 - **Several crops per field and season** happen (catch crops, split fields). The model allows any number; one main crop is the common case.
-- **Crop list:** a fixed list of about 25 common Polish crops with winter and spring forms apart, plus "other" with a name. EPPO codes for them are **Not checked** and not stored.
+- **Crop list:** a fixed list of about 25 common Polish crops with winter and spring forms apart, plus "other" with a name. EPPO codes for them are **Not checked** and not stored. (Settled in section 12: each crop has its EPPO code.)
 
 ### Units and quantities
 
@@ -282,3 +282,52 @@ Added after step 5 (satellite layers, view only) was built. Steps 4, 6 and 7 are
 - **Server cost:** one image computed at a time, about +15 MB of memory for a usual field and +55 MB at the 3 km limit; three cloud checks at a time.
 
 Details: [agents/farm-assets/satellite.md](agents/farm-assets/satellite.md).
+
+## 12. Findings from building the product register (4 Dec 2026)
+
+Added after Phase A feature 2 (products picked from the official plant protection product register, label checks, EPPO codes) was built. Same labels as above; "Tested" here means downloaded and read on 4 Dec 2026.
+
+### The register on dane.gov.pl (settles "Not checked: how the register is published")
+
+- **Where (Tested):** the ministry (MRiRW) publishes the register as open data, monthly, without a key. The dane.gov.pl API lists each dataset's files, newest first: `https://api.dane.gov.pl/1.4/datasets/<id>/resources?sort=-data_date`; each resource has `title` (with the day it describes, "rejestr podstawowy - 30.11.2026 r."), `data_date` (when it was published, 2026-12-01) and `file_url`.
+- **Dataset 550, "Wyszukiwarka środków ochrony roślin" (Tested), what Sierra reads:** "rejestr podstawowy" (XLSX, 390 KB, 2 963 products: `id_sor`, `nazwa`, `producent_prosty`, `NrZezw`, `Rodzaj`, `Zawartosc_SBCZ_prosty`, `TerminZezw`, `TerminDopSprzedazy`, `TerminDopuszczenia`, `etykieta`, `Op`, `BazowySor`) and "rejestr zastosowań" (XLSX, 1.35 MB, 18 691 uses: `id_sor`, `uprawa`, `agrofag`, `dawka`, `termin`, `grupa`, `maloobszarowe`, `metody_stosowania`, `laczne_stosowanie`). They join on `id_sor` (a GUID in braces); every use has a product and two products have no use. The same dataset has "rejestr kart" (CSV, the label as a document per product) and dictionaries of crops (628 distinct values in the uses), pests, active substances, kinds and groups. The CSVs are **Windows-1250**, `;`-separated, quoted, CRLF.
+- **Ids are stable (Tested):** the October and November files share 2 945 `id_sor` with the same name and number; 18 were new and 8 gone. So a farm's product can keep the id across months.
+- **Dates (Tested):** the three date columns are, in the wording of dataset 981's headers, the authorisation's expiry, the end of the period for selling and distributing stock, and the end of the period for storing and using it. They are dates in Excel's serial form. A product stays listed after its authorisation ends and drops out after its use-up date: the November file still had 8 products past it (e.g. Mepcy, all three dates 15 Oct 2026), and the 8 that left in November had reached it.
+- **Text quirks (Tested):** cells carry `_x000D_` (an escaped carriage return) before line breaks; the dose is free text ("Maksymalna dawka dla jednorazowego zastosowania: 0,8 l/ha", "Zalecana dawka …: 0,33-0,65 l/ha", "1 l/ha", per m², per 100 kg of seed, tank mixes with other products). Sierra reads a maximum per hectare from 16 653 of 18 678 uses (89%); the rest are shown as text only. Crops are comma-separated lists of the dictionary's names, with forms apart ("pszenica ozima") and generic names ("pszenica", "zboża").
+- **Dataset 981, "Rejestr środków ochrony roślin" (Tested):** one XLSX of 2 971 products with the holder's address, hazard classes and packages, no `id_sor` and no uses. Not needed: dataset 550 has everything the checks use.
+- **Dataset 1262, withdrawn products (Tested):** a legacy XLS (BIFF) with month headings in the rows, number and name but no `id_sor`. Not used: Sierra keeps a product that leaves dataset 550 and marks it withdrawn from that month, which is what a farm linked to it needs to know.
+- **Cost on Sierra's server (Tested):** reading both files row by row takes about 0.1 s and 30 MB of memory; loading them into the database (one transaction, batches of 200 and 500 rows) about 1.3 s on PGlite. The list of files is 50 KB, so checking for a new month every few hours costs nothing.
+- **Licence (Docs):** dane.gov.pl publishes the data for reuse under the Polish act on open data (ustawa o otwartych danych); the source is named wherever Sierra shows it ("Rejestr środków ochrony roślin MRiRW, stan na …, dane.gov.pl").
+- **eAgronom (from the earlier research):** its catalogue shows an "in the ŚOR register" flag from a snapshot of 15 Feb 2019. Sierra's register follows the ministry within hours of a new month.
+
+### EPPO codes (settles "EPPO codes Not checked" in 9)
+
+Checked one by one in the EPPO Global Database (`https://gd.eppo.int/taxon/<code>`, and its search) on 4 Dec 2026 (Tested). EPPO has codes of its own for the winter and spring forms of the main cereals and rape, so the record can tell them apart:
+
+| Sierra crop | EPPO code | EPPO name |
+|---|---|---|
+| winter / spring wheat | TRZAW / TRZAS | soft wheat (winter) / (spring) |
+| winter / spring barley | HORVW / HORVS | barley (winter) / (spring) |
+| winter / spring triticale | TTLWI / TTLSO | triticale (winter) / (spring) |
+| winter rye | SECCW | rye (winter) |
+| oats | AVESA | Avena sativa (Sierra has one oats crop; EPPO's AVESW / AVESP are its forms) |
+| cereal mix | YCERE | cereals |
+| winter / spring rapeseed | BRSNW / BRSNS | rape (winter) / (spring) |
+| grain maize, silage maize | ZEAMX | Zea mays (EPPO has no code per use) |
+| sugar beet | BEAVA | Beta vulgaris subsp. vulgaris var. altissima |
+| potatoes | SOLTU | Solanum tuberosum |
+| peas | PIBSX | Pisum sativum |
+| faba bean (bobik) | VICFM | Vicia faba subsp. minor |
+| lupin | LUPSS | Lupinus sp. |
+| soybean | GLXMA | Glycine max |
+| sunflower | HELAN | Helianthus annuus |
+| buckwheat | FAGES | Fagopyrum esculentum |
+| grass | 3GRAC | grass crops |
+| clover | TRFSS | Trifolium sp. |
+| alfalfa | MEDSA | Medicago sativa |
+| fallow | YBRAC | fallow |
+| catch crop, other | none | a mix of species, or the farm's own crop |
+
+Which code the government's record tool will expect for a mix or a group, once it exists, is **Not checked**.
+
+Details: [agents/farm-assets/crops-and-treatments.md](agents/farm-assets/crops-and-treatments.md).
