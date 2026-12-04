@@ -57,6 +57,13 @@
       "when": 1796241088960,
       "tag": "0007_satellite_images",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796377043023,
+      "tag": "0008_treatment_plans",
+      "breakpoints": true
     }
   ]
 }

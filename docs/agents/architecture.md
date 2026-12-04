@@ -79,7 +79,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `storage` | `core/storage.ts` | File storage (local disk or S3) |
 | `createSession()`, `hashPassword()`, `userFromRequest()` | `core/session.ts` | Passwords and the session cookie |
 | `injectClient(app)` | `core/inject-client.ts` | In-process HTTP client with a cookie jar, used by tests and the seed |
-| `loadTicket(req, id)`, `visibleTicketIds(req)`, `nextTicketNumber(tx, orgId)` | `features/tickets` | Load a ticket the caller may see (else 404); which tickets a restricted employee sees; the next ticket number |
+| `loadTicket(req, id)`, `visibleTicketIds(req)`, `nextTicketNumber(tx, orgId)`, `createTicket(req, body, alongside?)` | `features/tickets` | Load a ticket the caller may see (else 404); which tickets a restricted employee sees; the next ticket number; create a ticket with every check of `POST /tickets` and more writes in its transaction |
 | `findAsset()`, `assertAssetIds()`, `onAssetDelete()` | `features/assets` | Verify assets belong to the farm; let a feature keep what it needs of an asset of a kind in the transaction that deletes it |
 | `attachParcel()`, `fieldAreas()` | `features/fields` | Save a parcel in the farm and put it on a field (the seed uses it); the area to calculate with of fields, deleted ones included |
 | `findField()`, `cropFor()`, `seasonQuery()`, `treatmentDtos()` | `features/fieldwork` | A live field; a crop on that field; `season=` from a query; treatments with their products |

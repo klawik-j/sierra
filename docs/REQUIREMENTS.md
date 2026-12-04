@@ -1,6 +1,6 @@
-# Sierra — Requirements (v0.7)
+# Sierra — Requirements (v0.8)
 
-Status: **MVP implemented**, plus fields with a map and Geoportal import, crops, treatments and yields per field, farm economics and satellite layers (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-12-02
+Status: **MVP implemented**, plus fields with a map and Geoportal import, crops, treatments (also on several fields at once, and planned) and yields per field, farm economics and satellite layers (see §11 for what is built and §10 for the defaults chosen) · Date: 2026-12-04
 
 ## 1. Vision
 
@@ -59,6 +59,8 @@ Roles are per organization (a person may be an owner on one farm and an employee
 | Record treatments and yields; add a missing product to the list | ✅ | ✅ | ✅ | ❌ |
 | Change or delete treatments and yields | ✅ | ✅ | own only | ❌ |
 | Set crops per field and season; edit, archive or delete products | ✅ | ✅ | ❌ | ❌ |
+| Plan treatments (one field or many) and hand a plan to a worker as a ticket | ✅ | ✅ | ❌ | ❌ |
+| Mark a planned treatment done | ✅ | ✅ | ✅ | ❌ |
 | Create tickets | ✅ | ✅ | ✅ (configurable) | ❌ |
 | Assign tickets to others | ✅ | ✅ | ❌ (configurable) | ❌ |
 | View all tickets | ✅ | ✅ | configurable (own only / all) | own only |
@@ -252,7 +254,20 @@ Decisions (2026-12-01): a season is the harvest year; crops come from a fixed, t
 - FR-C6 **Yields**: field, crop, date, harvested area, quantity in total or per hectare, unit (t, dt, kg, pieces), main crop or straw, moisture.
 - FR-C7 **Views**: the farm's season (fields with their crops, the treatment log, the yields) and each field's history by season on its page; phone and desktop.
 - FR-C8 **History is kept**: records of a deleted field stay readable; a crop with records cannot be deleted; an employee changes only their own records.
-- *(Later)* KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); EPPO crop codes; one treatment on several fields at once.
+- FR-C9 **One treatment on several fields**: the fields are picked on the map (a tap toggles a field; fields are coloured by the crop they grow for this work) or in a list, a whole crop at once ("every field with winter wheat"). One form fills the work, day, products with dose per hectare, machines, who, notes and the spraying record; saving makes a record per field, each with its own crop (suggested per field as in FR-C4; a field without one is shown and can be resolved on the spot) and area (the field's by default), totals = dose × area. The form shows what to load: the area, each product and the spray liquid in total. The log shows the records as one entry ("Oprysk – 4 pola, 52,3 ha") that opens to its fields; it can be edited or deleted together or field by field. A ticket on several fields offers the record for all of them at once.
+- FR-C10 **Planned treatments**: a treatment can be planned (any day, nobody down for it yet) or done. Plans are shown apart (at the top of the season's log and a field's history, on the dashboard), are marked done in one tap (confirming the day, who, the areas and the doses, and the spraying record's start time and BBCH stage), and can become a ticket for a worker, filled with the fields, the work, the products and amounts (description and checklist) and linked back; once the ticket is done it offers to mark the plan done. Plans do not count as work done: not in economics (costs, the report, missing prices) or in the record of treatments.
+- FR-C11 **Copy**: a treatment or a group is copied to next season (same fields, the same day a year later), to other fields or to another day, into the form to review before saving; a copy dated ahead is a plan.
+- *(Later)* KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); EPPO crop codes; recurring plans and reminders of a plan's day.
+
+Decisions (2026-12-04, by the building agent; not yet confirmed with the client), for FR-C9 to FR-C11:
+
+- A treatment on several fields is stored as one record per field with a shared group id, not as one record with many fields: the plant protection record, the crop, the area and the costs are per field, and every existing screen and report keeps working on records.
+- Shared doses apply to every field; a total typed without a dose is spread over the fields by area. Editing a group keeps a field's own amounts exactly while its area and the products are untouched.
+- Planning is for owners and admins (capability `fieldwork.plan`, as setting crops); marking a plan done is for anyone who may record work (`fieldwork.record`, employees included), whoever planned it. An employee may not turn a record into a plan.
+- A field without a crop for the work is shown with a warning and can be given a crop on the spot (managers), but does not block saving: the records join the crop once it is set, as before.
+- A done treatment dated in the future is refused by the form (a new one is turned into a plan for managers); the API still accepts it, as seeds and imports record ahead.
+- Marking a plan done defaults to today (or the plan's day when it has passed; from a finished ticket, the day it was finished and its first assignee). Planned treatments still count as records of a crop and as uses of a product (a crop with plans cannot be deleted; the product's unit is locked).
+- A plan handed out as a ticket adds its fields to the ticket; a plan with a live ticket cannot be handed out again (after the ticket is deleted it can).
 
 ### 4.14 Farm economics
 
@@ -366,7 +381,7 @@ parcels(id, organization_id, teryt, number, precinct, commune, county, voivodesh
 field_parcels(field_id, parcel_id)   -- many to many
 crops(id, organization_id, field_id, season, crop, name, variety, role[main|catch], area_ha)   -- season = harvest year
 products(id, organization_id, name, kind, unit, registration_no, active_substance, deleted_at)
-treatments(id, organization_id, field_id, crop_id, season, kind, date, start_time, area_ha, ticket_id, performed_by, reason, bbch, water_l_per_ha, notes)
+treatments(id, organization_id, field_id, crop_id, season, kind, status[planned|done], group_id?, date, start_time, area_ha, ticket_id, performed_by, reason, bbch, water_l_per_ha, notes)   -- group_id: one treatment saved on several fields
 treatment_products(treatment_id, product_id, dose, quantity)   -- per ha and total, in the product's unit
 treatment_machines(treatment_id, asset_id)
 yields(id, organization_id, field_id, crop_id, season, date, area_ha, quantity, unit, output, moisture_pct, ticket_id)
@@ -463,7 +478,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Tickets: all fields from §4.2, per-farm numbering (`GZD-12`), list and Kanban board (drag & drop), filters, sorting, search, checklist, comments with @mentions, time log vs. estimate, before / after / other photos, PDF attachments, full history, in-app notifications.
 - Machines and buildings: registry with photos and cover, details, deadlines (inspection, insurance, service), meter readings (engine hours, km), documents, linked contacts, related open and closed tickets.
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
-- Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field.
+- Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field. One treatment on several fields picked on the map or by crop, planned treatments (marked done in one tap, handed to a worker as a ticket, on the dashboard, left out of economics) and copies to next season or other fields (FR-C9 to FR-C11).
 - Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
 - Satellite layers (§4.15): vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, the dates without cloud over the field newest first, legend, field or fixed scale, value under a tap; for everyone who can see the field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".

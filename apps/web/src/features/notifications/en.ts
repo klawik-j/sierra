@@ -41,6 +41,8 @@ export const en: Record<keyof typeof pl, string> = {
   "activity.parcelAdded": "added parcel {number}",
   "activity.parcelRemoved": "removed parcel {number}",
   "activity.treatmentAdded": "recorded a treatment: {kind}, {date}",
+  "activity.treatmentDone": "did a planned treatment: {kind}, {date}",
+  "activity.treatmentPlanned": "planned a treatment: {kind}, {date}",
   "activity.treatmentRemoved": "deleted a treatment: {kind}, {date}",
   "activity.yieldAdded": "recorded a yield: {quantity}",
 };

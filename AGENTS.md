@@ -72,7 +72,7 @@ How requests, permissions, validation and the web data layer work, with a checkl
 | | Vacation and sick leave | `worktime` | [leave.md](docs/agents/workforce-time/leave.md) |
 | Farm assets | Machines and buildings: registry, deadlines, meter readings, linked contacts | `assets` | [machines-and-buildings.md](docs/agents/farm-assets/machines-and-buildings.md) |
 | | Fields: cadastral parcels from Geoportal, boundaries and areas, the map, soil classes | `fields` | [fields.md](docs/agents/farm-assets/fields.md) |
-| | Crops per field and season, treatment log, yields, the product list | `fieldwork`, `products` | [crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md) |
+| | Crops per field and season, treatment log (one treatment on many fields, planned treatments, copies), yields, the product list | `fieldwork`, `products` | [crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md) |
 | | Economics: purchases and prices, costs, revenues, the report per field and crop | `economics` | [economics.md](docs/agents/farm-assets/economics.md) |
 | | Satellite layers: vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, view only | `satellite` | [satellite.md](docs/agents/farm-assets/satellite.md) |
 | Notes and contacts | Notes, dictation, note to ticket | `notes` | [notes.md](docs/agents/notes-and-contacts/notes.md) |

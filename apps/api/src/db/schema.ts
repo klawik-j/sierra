@@ -490,6 +490,10 @@ export const treatments = pgTable(
     cropId: text().references(() => crops.id),
     season: integer().notNull(),
     kind: text().notNull(),
+    /** `planned` or `done`; only done treatments count (economics, the plant protection record). */
+    status: text().notNull().default("done"),
+    /** Shared by the records of one treatment saved on several fields at once. */
+    groupId: text(),
     date: text().notNull(),
     startTime: text(),
     areaHa: doublePrecision().notNull(),
@@ -503,7 +507,7 @@ export const treatments = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.orgId, t.season), index().on(t.fieldId), index().on(t.ticketId), index().on(t.cropId)],
+  (t) => [index().on(t.orgId, t.season), index().on(t.fieldId), index().on(t.ticketId), index().on(t.cropId), index().on(t.orgId, t.groupId)],
 );
 
 /** Products used in a treatment: dose per hectare and total quantity, both in the product's unit. */

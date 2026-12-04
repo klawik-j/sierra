@@ -33,8 +33,9 @@ async function priceCandidates(orgId: string, productIds: string[]): Promise<Pri
   }));
 }
 
+/** Done treatments only: a planned one is not a cost yet, and its missing prices are not a gap. */
 async function treatmentCosts(orgId: string, where: SQL | undefined, basis: CostBasis) {
-  const list = await treatmentDtos(orgId, where);
+  const list = await treatmentDtos(orgId, and(where, eq(treatments.status, "done")));
   return priceTreatments(
     list,
     await priceCandidates(

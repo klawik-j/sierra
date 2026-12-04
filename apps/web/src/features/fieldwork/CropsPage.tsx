@@ -1,7 +1,7 @@
-import { FlaskConical, Plus, Sprout, Wheat } from "lucide-react";
+import { CalendarClock, CalendarPlus, FlaskConical, Plus, SprayCan, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { CropDto } from "@sierra/shared";
+import { canPlanTreatment, type CropDto } from "@sierra/shared";
 import { Button, buttonClass, Card, EmptyState, PageHeader, PageLoader, Segmented, Select, tapHeight, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
@@ -11,7 +11,7 @@ import { FieldsIcon, useAssets } from "../assets";
 import { useFields } from "../fields";
 import { cropName, currentSeason, seasonChoices, treatmentIcons } from "./labels";
 import { useCrops, useTreatments, useYields } from "./queries";
-import { TreatmentList, YieldList } from "./Records";
+import { TreatmentLog, YieldList } from "./Records";
 
 const views = ["fields", "treatments", "yields"] as const;
 type View = (typeof views)[number];
@@ -20,7 +20,7 @@ type View = (typeof views)[number];
 export function CropsPage() {
   const t = useT();
   const fmt = useFmt();
-  const { can } = useOrg();
+  const { can, actor } = useOrg();
   const forms = useForms();
   const [params, setParams] = useSearchParams();
   const season = Number(params.get("season")) || currentSeason();
@@ -44,6 +44,7 @@ export function CropsPage() {
   }, [crops.data]);
   const record = can("fieldwork.record");
   const manage = can("fieldwork.manage");
+  const plan = canPlanTreatment(actor);
   const loaded = assets.data && crops.data && treatments.data && yields.data;
 
   return (
@@ -57,6 +58,11 @@ export function CropsPage() {
               <FlaskConical size={18} aria-hidden />
               {t("nav.products")}
             </Link>
+            {plan && (
+              <Button icon={<CalendarPlus size={18} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { status: "planned" } })}>
+                {t("plan.new")}
+              </Button>
+            )}
             {record && (
               <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={() => forms.open({ kind: "treatment" })}>
                 {t("treatment.new")}
@@ -86,7 +92,8 @@ export function CropsPage() {
             {fields.map((f) => {
               const own = cropsByField.get(f.id) ?? [];
               const area = land.data?.find((l) => l.assetId === f.id)?.areaHa;
-              const done = (treatments.data ?? []).filter((x) => x.fieldId === f.id);
+              const done = (treatments.data ?? []).filter((x) => x.fieldId === f.id && x.status === "done");
+              const planned = (treatments.data ?? []).filter((x) => x.fieldId === f.id && x.status === "planned").length;
               const last = done[0];
               const LastIcon = last ? treatmentIcons[last.kind] : null;
               return (
@@ -125,6 +132,12 @@ export function CropsPage() {
                         {done.length > 1 && <span>(+{done.length - 1})</span>}
                       </p>
                     )}
+                    {planned > 0 && (
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-info">
+                        <CalendarClock size={15} aria-hidden />
+                        {t("plan.plannedCount", { n: planned })}
+                      </p>
+                    )}
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       {manage && (
                         <Button size="sm" className={tapHeight} variant={own.length ? "ghost" : "soft"} icon={<Sprout size={16} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: f.id, season } })}>
@@ -144,7 +157,29 @@ export function CropsPage() {
           </ul>
         )
       ) : view === "treatments" ? (
-        treatments.data!.length ? <TreatmentList treatments={treatments.data!} crops={crops.data!} showField /> : <EmptyState title={t("fieldwork.noTreatments")} />
+        treatments.data!.length ? (
+          <TreatmentLog treatments={treatments.data!} crops={crops.data!} showField />
+        ) : (
+          <EmptyState
+            icon={<SprayCan size={22} aria-hidden />}
+            title={t("fieldwork.noTreatments")}
+            text={t("plan.emptyText")}
+            action={
+              record && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {plan && (
+                    <Button icon={<CalendarPlus size={17} aria-hidden />} onClick={() => forms.open({ kind: "treatment", preset: { status: "planned" } })}>
+                      {t("plan.new")}
+                    </Button>
+                  )}
+                  <Button variant="primary" icon={<Plus size={17} aria-hidden />} onClick={() => forms.open({ kind: "treatment" })}>
+                    {t("treatment.new")}
+                  </Button>
+                </div>
+              )
+            }
+          />
+        )
       ) : (
         <div className="grid grid-cols-1 gap-3">
           {record && (

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { lineAmounts, treatmentInput, type ProductKind, type ProductUnit, type TreatmentDto, type TreatmentKind } from "@sierra/shared";
+import { lineAmounts, treatmentInput, treatmentStatuses, type ProductKind, type ProductUnit, type TreatmentDto, type TreatmentKind, type TreatmentStatus } from "@sierra/shared";
 import { db, type Tx } from "../../db/client.js";
 import { assets, products, treatmentMachines, treatmentProducts, treatments } from "../../db/schema.js";
 import { logActivity } from "../../core/activity.js";
 import { requireCap } from "../../core/context.js";
-import { notFound } from "../../core/errors.js";
+import { badRequest, notFound } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
 import { assertProductIds } from "../products/index.js";
 import { loadTicket } from "../tickets/index.js";
@@ -18,7 +18,8 @@ export async function treatmentDtos(orgId: string, where: SQL | undefined): Prom
     .from(treatments)
     .innerJoin(assets, eq(assets.id, treatments.fieldId))
     .where(and(eq(treatments.orgId, orgId), where))
-    .orderBy(desc(treatments.date), desc(treatments.startTime), desc(treatments.createdAt));
+    // The fields of a group were saved at one moment: by name, so they keep one order.
+    .orderBy(desc(treatments.date), desc(treatments.startTime), desc(treatments.createdAt), asc(assets.name), asc(treatments.id));
   if (!rows.length) return [];
   const ids = rows.map((r) => r.t.id);
   const [lines, machines] = await Promise.all([
@@ -40,6 +41,8 @@ export async function treatmentDtos(orgId: string, where: SQL | undefined): Prom
     cropId: t.cropId,
     season: t.season,
     kind: t.kind as TreatmentKind,
+    status: t.status as TreatmentStatus,
+    groupId: t.groupId,
     date: t.date,
     startTime: t.startTime,
     areaHa: t.areaHa,
@@ -59,37 +62,52 @@ export async function treatmentDtos(orgId: string, where: SQL | undefined): Prom
   }));
 }
 
+/** The history entry of a new treatment: planned work is not work done yet. */
+export const addedAction = (status: TreatmentStatus) => (status === "planned" ? "treatmentPlanned" : "treatmentAdded");
+
+/**
+ * Checks what every record of a treatment shares: the right to plan, the ticket (the caller can see it), the machines,
+ * who did it (an active member; the caller for done work, nobody yet for a plan) and the products (not archived).
+ */
+export async function prepareShared(req: FastifyRequest, body: { status: TreatmentStatus; ticketId: string | null; machineIds: string[]; performedBy: string | null }, productIds: string[]) {
+  const orgId = req.org.id;
+  if (body.status === "planned") requireCap(req, "fieldwork.plan");
+  const ticket = body.ticketId ? await loadTicket(req, body.ticketId) : null;
+  const machineIds = await assertMachines(orgId, body.machineIds);
+  await assertMember(orgId, body.performedBy);
+  await assertProductIds(orgId, productIds);
+  return { ticket, machineIds, performedBy: body.performedBy ?? (body.status === "planned" ? null : req.user.id) };
+}
+
 /** Checks everything a treatment refers to and works out its season and product amounts. */
 async function prepare(req: FastifyRequest, raw: unknown) {
   const orgId = req.org.id;
   const body = treatmentInput.parse(raw);
   const field = await findField(orgId, body.fieldId);
   const crop = await cropFor(orgId, field.id, body.cropId);
-  const ticket = body.ticketId ? await loadTicket(req, body.ticketId) : null;
-  const machineIds = await assertMachines(orgId, body.machineIds);
-  await assertMember(orgId, body.performedBy);
-  await assertProductIds(
-    orgId,
+  const shared = await prepareShared(
+    req,
+    body,
     body.products.map((p) => p.productId),
   );
-  const { kind, date, startTime, areaHa, ticketId, cropId, reason, bbch, waterLPerHa, notes } = body;
+  const { kind, status, date, startTime, areaHa, ticketId, cropId, reason, bbch, waterLPerHa, notes } = body;
   return {
     field,
-    ticket,
-    machineIds,
-    values: { kind, date, startTime, areaHa, ticketId, cropId, reason, bbch, waterLPerHa, notes, fieldId: field.id, season: crop?.season ?? body.season, performedBy: body.performedBy ?? req.user.id },
+    ticket: shared.ticket,
+    machineIds: shared.machineIds,
+    values: { kind, status, date, startTime, areaHa, ticketId, cropId, reason, bbch, waterLPerHa, notes, fieldId: field.id, season: crop?.season ?? body.season, performedBy: shared.performedBy },
     lines: body.products.map((l, position) => ({ productId: l.productId, position, ...lineAmounts(l.dose, l.quantity, body.areaHa) })),
   };
 }
 
-async function saveLinks(tx: Tx, orgId: string, treatmentId: string, data: Awaited<ReturnType<typeof prepare>>) {
+export async function saveLinks(tx: Tx, orgId: string, treatmentId: string, data: { lines: { productId: string; position: number; dose: number; quantity: number }[]; machineIds: string[] }) {
   await tx.delete(treatmentProducts).where(and(eq(treatmentProducts.orgId, orgId), eq(treatmentProducts.treatmentId, treatmentId)));
   await tx.delete(treatmentMachines).where(and(eq(treatmentMachines.orgId, orgId), eq(treatmentMachines.treatmentId, treatmentId)));
   if (data.lines.length) await tx.insert(treatmentProducts).values(data.lines.map((l) => ({ id: randomUUID(), orgId, treatmentId, ...l })));
   if (data.machineIds.length) await tx.insert(treatmentMachines).values(data.machineIds.map((assetId) => ({ orgId, treatmentId, assetId })));
 }
 
-async function findTreatment(orgId: string, id: string) {
+export async function findTreatment(orgId: string, id: string) {
   const [row] = await db
     .select()
     .from(treatments)
@@ -101,8 +119,18 @@ async function findTreatment(orgId: string, id: string) {
 export async function treatmentRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /treatments", async (req) => {
     const season = seasonQuery(req.query.season);
-    const { fieldId, ticketId } = req.query;
-    return treatmentDtos(req.org.id, and(season === undefined ? undefined : eq(treatments.season, season), fieldId ? eq(treatments.fieldId, fieldId) : undefined, ticketId ? eq(treatments.ticketId, ticketId) : undefined));
+    const { fieldId, ticketId, status, groupId } = req.query;
+    if (status && !(treatmentStatuses as readonly string[]).includes(status)) throw badRequest("validation", "status: planned or done is expected");
+    return treatmentDtos(
+      req.org.id,
+      and(
+        season === undefined ? undefined : eq(treatments.season, season),
+        fieldId ? eq(treatments.fieldId, fieldId) : undefined,
+        ticketId ? eq(treatments.ticketId, ticketId) : undefined,
+        status ? eq(treatments.status, status) : undefined,
+        groupId ? eq(treatments.groupId, groupId) : undefined,
+      ),
+    );
   });
 
   orgRoute(app, "POST /treatments", async (req) => {
@@ -113,7 +141,7 @@ export async function treatmentRoutes(app: FastifyInstance) {
     await db.transaction(async (tx) => {
       await tx.insert(treatments).values({ id, orgId, ...data.values, createdBy: req.user.id });
       await saveLinks(tx, orgId, id, data);
-      const entry = { orgId, actorId: req.user.id, action: "treatmentAdded", data: { kind: data.values.kind, date: data.values.date, field: data.field.name } };
+      const entry = { orgId, actorId: req.user.id, action: addedAction(data.values.status), data: { kind: data.values.kind, date: data.values.date, field: data.field.name } };
       await logActivity(tx, { ...entry, entityType: "asset", entityId: data.field.id, entityLabel: data.field.name });
       if (data.ticket) await logActivity(tx, { ...entry, entityType: "ticket", entityId: data.ticket.row.id, entityLabel: data.ticket.label });
     });
@@ -131,6 +159,8 @@ export async function treatmentRoutes(app: FastifyInstance) {
         .set({ ...data.values, updatedAt: new Date() })
         .where(and(eq(treatments.orgId, orgId), eq(treatments.id, row.id)));
       await saveLinks(tx, orgId, row.id, data);
+      if (row.status === "planned" && data.values.status === "done")
+        await logActivity(tx, { orgId, entityType: "asset", entityId: data.field.id, entityLabel: data.field.name, actorId: req.user.id, action: "treatmentDone", data: { kind: data.values.kind, date: data.values.date } });
     });
     return { ok: true as const };
   });

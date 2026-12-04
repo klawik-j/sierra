@@ -10,7 +10,8 @@ import { useAssets } from "../assets";
 import { cropName, currentSeason, inputNumber, parseNumber, seasonChoices } from "./labels";
 
 /** Set what a field grows in a season, or correct it. */
-export function CropForm({ crop, preset, onClose }: { crop?: CropDto; preset?: { fieldId?: string; season?: number }; onClose: () => void }) {
+/** `onTop`: opened from another dialog (the treatment form sets a missing crop without leaving it). */
+export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; preset?: { fieldId?: string; season?: number }; onClose: () => void; onTop?: boolean }) {
   const t = useT();
   const { locale } = useLocale();
   const { can } = useOrg();
@@ -64,6 +65,7 @@ export function CropForm({ crop, preset, onClose }: { crop?: CropDto; preset?: {
   return (
     <Modal
       open
+      onTop={onTop}
       onClose={onClose}
       onSubmit={submit}
       title={crop ? t("crops.edit") : t("crops.set")}

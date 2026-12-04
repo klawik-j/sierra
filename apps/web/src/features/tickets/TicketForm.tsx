@@ -9,11 +9,12 @@ import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useFormErrors, type FieldErrors } from "../../core/validation";
+import type { TicketPreset } from "../../core/forms";
 import { useTicketDrawer } from "./drawer";
 
 interface Props {
   ticket?: TicketDetailDto;
-  preset?: { assetIds?: string[]; contactIds?: string[] };
+  preset?: TicketPreset;
   onClose: () => void;
 }
 
@@ -29,15 +30,15 @@ export function TicketForm({ ticket, preset, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(!!ticket);
   const [f, setF] = useState(() => ({
-    title: ticket?.title ?? "",
-    description: ticket?.description ?? "",
+    title: ticket?.title ?? preset?.title ?? "",
+    description: ticket?.description ?? preset?.description ?? "",
     status: (ticket?.status ?? "todo") as TicketStatus,
     priority: (ticket?.priority ?? "normal") as Priority,
     categoryId: ticket?.categoryId ?? "",
     assigneeIds: ticket?.assigneeIds ?? [],
     assetIds: ticket?.assetIds ?? preset?.assetIds ?? [],
     contactIds: ticket?.contactIds ?? preset?.contactIds ?? [],
-    dueDate: ticket?.dueDate ?? "",
+    dueDate: ticket?.dueDate ?? preset?.dueDate ?? "",
     estimate: minutesToHours(ticket?.estimateMinutes ?? null),
     labels: (ticket?.labels ?? []).join(", "),
   }));
@@ -56,6 +57,7 @@ export function TicketForm({ ticket, preset, onClose }: Props) {
     setF((prev) => ({ ...prev, [key]: value }));
   };
   const canAssign = can("tickets.assign");
+  const checklist = ticket ? [] : (preset?.checklist ?? []);
 
   const submit = async () => {
     const labels = f.labels
@@ -90,8 +92,11 @@ export function TicketForm({ ticket, preset, onClose }: Props) {
       const before: Record<string, unknown> = { ...ticket, description: ticket.description ?? "" };
       const changed = Object.fromEntries(Object.entries({ ...body, description: body.description.trim() }).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
       result = Object.keys(changed).length ? await act(() => orgApi.patch("/tickets/:id", { id: ticket.id }, changed), t("common.saved"), form) : true;
+    } else if (preset?.treatmentIds?.length) {
+      // A plan handed to a worker: the ticket is created linked to the planned treatments.
+      result = await act(() => orgApi.post("/treatments/ticket", { treatmentIds: preset.treatmentIds!, ticket: { ...body, checklist } }), undefined, form);
     } else {
-      result = await act(() => orgApi.post("/tickets", body), undefined, form);
+      result = await act(() => orgApi.post("/tickets", { ...body, checklist }), undefined, form);
     }
     if (!result) setMore(true);
     setBusy(false);
@@ -126,6 +131,19 @@ export function TicketForm({ ticket, preset, onClose }: Props) {
         <Field label={t("ticket.description")} error={form.of("description")} action={<DictateButton onText={(text) => set("description", appendText(f.description, text))} />}>
           <Textarea value={f.description} onChange={(e) => set("description", e.target.value)} placeholder={t("ticket.descriptionPlaceholder")} rows={4} />
         </Field>
+
+        {checklist.length > 0 && (
+          <Group label={t("ticket.checklist")}>
+            <ul className="grid gap-1 rounded-card border border-line bg-surface-2 p-3 text-sm">
+              {checklist.map((item, i) => (
+                <li key={i} className="flex gap-2">
+                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-muted" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </Group>
+        )}
 
         <Group label={t("ticket.priority")}>
           <Segmented label={t("ticket.priority")} value={f.priority} onChange={(v) => set("priority", v)} options={priorities.map((p) => ({ value: p, label: t(`priority.${p}`) }))} className="flex w-full" />

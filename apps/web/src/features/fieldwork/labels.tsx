@@ -1,5 +1,5 @@
 import { Ellipsis, Shovel, SprayCan, Sprout, Wheat, Package, type LucideIcon } from "lucide-react";
-import { workSeason, type CropDto, type ProductKind, type TreatmentKind } from "@sierra/shared";
+import { workSeason, type CropCode, type CropDto, type ProductKind, type TreatmentKind } from "@sierra/shared";
 import type { TFn } from "../../core/i18n";
 import { todayStr } from "../../core/format";
 
@@ -47,3 +47,39 @@ export function parseNumber(text: string) {
 
 /** A number for an input: no grouping, up to 4 decimals. */
 export const inputNumber = (n: number | null | undefined, locale: string) => (n === null || n === undefined ? "" : new Intl.NumberFormat(locale, { maximumFractionDigits: 4, useGrouping: false }).format(n));
+
+/** A colour per crop, for maps and legends: grain in golds, rapeseed yellow, maize orange, legumes and grass in greens. Readable on aerial photos. */
+export const cropColors: Record<CropCode, string> = {
+  winter_wheat: "#e0a526",
+  spring_wheat: "#f2c94c",
+  winter_barley: "#c9b458",
+  spring_barley: "#e6d98a",
+  winter_triticale: "#b8860b",
+  spring_triticale: "#d4a84f",
+  winter_rye: "#a0785a",
+  oats: "#d9c9a3",
+  cereal_mix: "#c7a56b",
+  winter_rapeseed: "#ffe600",
+  spring_rapeseed: "#fff27a",
+  grain_maize: "#ff8c1a",
+  silage_maize: "#f4a259",
+  sugar_beet: "#c2408f",
+  potatoes: "#8d5a3c",
+  peas: "#5cb85c",
+  faba_bean: "#3f8f4f",
+  lupin: "#7b6fd6",
+  soybean: "#9acd32",
+  sunflower: "#f9a602",
+  buckwheat: "#d98cb3",
+  grass: "#2e9e5b",
+  clover: "#6abf69",
+  alfalfa: "#43a047",
+  catch_crop: "#26a69a",
+  fallow: "#9e9e9e",
+  other: "#4f8fd6",
+};
+
+/** A field with no crop for the work in question. */
+export const noCropColor = "#94a3b8";
+
+export const cropColor = (crop: Pick<CropDto, "crop"> | null | undefined) => (crop ? cropColors[crop.crop] : noCropColor);

@@ -164,6 +164,8 @@ export const pl = {
   "quick.treatmentHint": "Oprysk, nawożenie, siew – na którym polu i czym",
   "err.crop_in_use": "Do tej uprawy są zapisane zabiegi lub plony, więc nie można jej usunąć. Można ją poprawić.",
   "err.product_unit_locked": "Środek był już użyty w zabiegach lub zakupach, więc nie można zmienić jego jednostki.",
+  "err.treatment_done": "Ten zabieg jest już wykonany. Odśwież widok.",
+  "err.treatment_has_ticket": "Do tego zabiegu jest już zadanie.",
   "err.satellite_busy": "Serwer liczy teraz inne zdjęcie satelitarne. Spróbuj za chwilę.",
   "err.satellite_unavailable": "Serwis zdjęć satelitarnych nie odpowiada. Spróbuj później.",
 

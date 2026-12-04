@@ -46,6 +46,14 @@ export const treatmentKinds = ["tillage", "sowing", "fertilizing", "spraying", "
 
 export type TreatmentKind = (typeof treatmentKinds)[number];
 
+/**
+ * A treatment is planned (work to do, on a day that may be ahead, nobody has done it yet) or done (the record of
+ * work done). Only done treatments count: in economics, in the plant protection record and in a field's history of work.
+ */
+export const treatmentStatuses = ["planned", "done"] as const;
+
+export type TreatmentStatus = (typeof treatmentStatuses)[number];
+
 /** `dt` is a decitonne (100 kg, kwintal); `pcs` counts pieces such as bales. */
 export const yieldUnits = ["t", "dt", "kg", "pcs"] as const;
 

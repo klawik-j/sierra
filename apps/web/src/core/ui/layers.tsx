@@ -78,7 +78,8 @@ interface ModalProps {
   footer?: ReactNode;
   /** When set the panel is a <form>; put a submit button in `footer`. */
   onSubmit?: () => void;
-  size?: "md" | "lg";
+  /** `xl`: room for a map beside a list on a large screen. */
+  size?: "md" | "lg" | "xl";
   /** Stack above every other overlay, the full-screen photo viewer included: for a dialog anything on screen may open. */
   onTop?: boolean;
 }
@@ -111,7 +112,7 @@ export function Modal({ open, onClose, title, children, footer, onSubmit, size =
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={cx("relative flex w-full animate-sheet-in flex-col overflow-hidden rounded-t-sheet bg-surface shadow-pop outline-none sm:rounded-sheet", size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
+        className={cx("relative flex w-full animate-sheet-in flex-col overflow-hidden rounded-t-sheet bg-surface shadow-pop outline-none sm:rounded-sheet", size === "xl" ? "sm:max-w-5xl" : size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
       >
         {onSubmit ? (
           <form

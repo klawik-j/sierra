@@ -14,10 +14,10 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
 export function Section({ title, count, actions, children, className }: { title: ReactNode; count?: number; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={className}>
-      <div className="mb-2.5 flex min-h-9 items-center gap-2">
+      <div className="mb-2.5 flex min-h-9 flex-wrap items-center gap-2">
         <h2 className="text-base font-bold">{title}</h2>
         {count !== undefined && <span className="rounded-full bg-surface-3 px-2 text-xs font-bold leading-5 text-muted">{count}</span>}
-        <div className="ml-auto flex items-center gap-1.5">{actions}</div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">{actions}</div>
       </div>
       {children}
     </section>

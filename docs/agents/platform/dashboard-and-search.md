@@ -17,13 +17,14 @@ Feature folders: `dashboard` and `search`, in the web app only.
 
 ## Dashboard
 
-Everything is computed in the browser from `useTickets()`, `useAssets()`, `useActivity(12)` and `useWorkTime()`. Because those lists are already filtered by the server for the caller, the dashboard needs no permission logic beyond choosing sections.
+Everything is computed in the browser from `useTickets()`, `useAssets()`, `useActivity(12)`, `useWorkTime()` and the planned treatments. Because those lists are already filtered by the server for the caller, the dashboard needs no permission logic beyond choosing sections.
 
 | Section | Shown to | Source |
 |---|---|---|
 | Counters: mine, overdue, urgent or high, open | everyone | Open tickets; each links to `/tickets` with matching query parameters |
 | My tickets | everyone | Open tickets assigned to the user |
 | Overdue (other people's) and Unassigned | `tickets.editAny` | Open tickets |
+| Planned treatments (`PlannedTreatments` of `fieldwork`) | everyone, when there are any | `GET /treatments?status=planned`: count, the soonest five (a treatment on several fields as one), late ones marked; each opens its season's log |
 | Today's hours (`HoursCard`) | everyone | Own `work_days`; the button opens the day dialog |
 | Who is away (`AwaySection`) | everyone | `useAway(30)`; privacy is already applied by the API |
 | Needs attention | everyone | Assets with status `attention` or `out_of_service`, and machines with a deadline overdue or within 30 days |

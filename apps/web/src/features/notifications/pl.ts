@@ -39,6 +39,8 @@ export const pl = {
   "activity.parcelAdded": "· dodano działkę {number}",
   "activity.parcelRemoved": "· usunięto działkę {number}",
   "activity.treatmentAdded": "· zapisano zabieg: {kind}, {date}",
+  "activity.treatmentDone": "· wykonano zaplanowany zabieg: {kind}, {date}",
+  "activity.treatmentPlanned": "· zaplanowano zabieg: {kind}, {date}",
   "activity.treatmentRemoved": "· usunięto zabieg: {kind}, {date}",
   "activity.yieldAdded": "· zapisano plon: {quantity}",
 } as const;

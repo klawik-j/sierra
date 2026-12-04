@@ -4,6 +4,12 @@ import { winterCrops, type CropCode, type CropRole, type TreatmentKind } from ".
 /** Recording work is for everyone with `fieldwork.record`; a record can be changed by whoever made it, or by a manager. */
 export const canEditFieldRecord = (a: Actor, createdBy: string | null) => can(a.role, "fieldwork.manage", a.settings) || (can(a.role, "fieldwork.record", a.settings) && createdBy === a.userId);
 
+/** Planning treatments ahead and handing them to a worker as a ticket: owner and admin. */
+export const canPlanTreatment = (a: Actor) => can(a.role, "fieldwork.plan", a.settings);
+
+/** A plan is marked done by whoever could record the work, the worker who did it included, whoever planned it. */
+export const canCompleteTreatment = (a: Actor) => can(a.role, "fieldwork.record", a.settings);
+
 /** Harvested in autumn, so a crop of this year is still standing when next season's work starts. */
 const lateCrops: readonly CropCode[] = ["grain_maize", "silage_maize", "sugar_beet", "potatoes", "sunflower", "soybean"];
 
@@ -49,4 +55,20 @@ export function lineAmounts(dose: number | null, quantity: number | null, areaHa
   if (dose !== null) return { dose, quantity: round6(dose * areaHa) };
   if (quantity !== null) return { dose: round6(quantity / areaHa), quantity };
   throw new Error("A dose or a quantity is needed");
+}
+
+/**
+ * Amounts of one shared product line on each field of a treatment done on several fields (`areas` in hectares, one per
+ * field). A dose applies to every field; a total is spread over the fields by area and, without a dose, gives the dose.
+ * With one field this is `lineAmounts`.
+ */
+export function spreadLine(dose: number | null, quantity: number | null, areas: readonly number[]) {
+  const total = areas.reduce((sum, a) => sum + a, 0);
+  if (quantity === null) {
+    if (dose === null) throw new Error("A dose or a quantity is needed");
+    return areas.map((a) => ({ dose, quantity: round6(dose * a) }));
+  }
+  const perHa = dose ?? round6(quantity / total);
+  if (areas.length === 1) return [{ dose: perHa, quantity }];
+  return areas.map((a) => ({ dose: perHa, quantity: round6((quantity * a) / total) }));
 }
