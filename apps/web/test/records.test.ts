@@ -72,7 +72,7 @@ const treatment = (over: Partial<TreatmentDto>): TreatmentDto => ({
   ...over,
 });
 
-const crop = (over: Partial<CropDto> = {}): CropDto => ({ id: "c1", fieldId: "f1", fieldName: "Za lasem", season: 2027, crop: "winter_wheat", eppoCode: "TRZAW", name: null, variety: null, role: "main", areaHa: null, notes: null, recordCount: 1, createdAt: "", ...over });
+const crop = (over: Partial<CropDto> = {}): CropDto => ({ id: "c1", fieldId: "f1", fieldName: "Za lasem", season: 2027, crop: "winter_wheat", eppoCode: "TRZAW", name: null, variety: null, role: "main", areaHa: null, notes: null, plannedYield: null, plannedUnit: "t", recordCount: 1, createdAt: "", ...over });
 
 const record = (treatments: TreatmentDto[]): ProtectionRecordDto => ({
   from: "2027-01-01",

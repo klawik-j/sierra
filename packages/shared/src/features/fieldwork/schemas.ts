@@ -20,6 +20,9 @@ const cropFields = z.object({
   /** Hectares when the crop covers only part of the field; empty means the whole field. */
   areaHa: nullable(hectares),
   notes: opt(2000),
+  /** The yield the farm plans per hectare (main output), in `plannedUnit`; empty: no plan. */
+  plannedYield: nullable(z.number().gt(0).max(1e6)),
+  plannedUnit: z.enum(yieldUnits).default("t"),
 });
 
 const nameForOther = (value: { crop?: string; name?: string | null }, ctx: z.RefinementCtx) => {

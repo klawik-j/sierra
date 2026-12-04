@@ -4,6 +4,7 @@ import { cropInput, cropUpdate, treatmentBatchInput, treatmentCompleteInput, tre
 import { issues, parsed } from "./helpers";
 
 const treatment = { fieldId: "f1", season: 2027, kind: "spraying", date: "2026-09-20", areaHa: 4.5 };
+const pickPlan = (v: { plannedYield: number | null; plannedUnit: string }) => [v.plannedYield, v.plannedUnit];
 
 describe("crop input", () => {
   test("a crop from the list on a field in a season; the whole field unless an area is given", () => {
@@ -16,8 +17,17 @@ describe("crop input", () => {
       role: "main",
       areaHa: null,
       notes: null,
+      plannedYield: null,
+      plannedUnit: "t",
     });
     assert.equal(parsed(cropInput, { fieldId: "f1", season: 2027, crop: "catch_crop", role: "catch", areaHa: 2 }).areaHa, 2);
+  });
+
+  test("a planned yield is per hectare, positive, in a yield unit", () => {
+    assert.deepEqual(pickPlan(parsed(cropUpdate, { season: 2027, crop: "winter_wheat", plannedYield: 8.5 })), [8.5, "t"]);
+    assert.deepEqual(pickPlan(parsed(cropUpdate, { season: 2027, crop: "sugar_beet", plannedYield: 650, plannedUnit: "dt" })), [650, "dt"]);
+    assert.deepEqual(issues(cropUpdate, { season: 2027, crop: "oats", plannedYield: 0 }), ["plannedYield:too_small"]);
+    assert.deepEqual(issues(cropUpdate, { season: 2027, crop: "oats", plannedYield: 5, plannedUnit: "l" }), ["plannedUnit:invalid_value"]);
   });
 
   test("a crop that is not on the list is named by the farm", () => {

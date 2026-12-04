@@ -12,6 +12,7 @@ import { label, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useOrgApi } from "../../core/queries";
 import { useAssets } from "../assets";
+import { useCropColoring } from "../rotation";
 import { useTickets } from "../tickets";
 import { useFields } from "./queries";
 
@@ -41,6 +42,7 @@ export function FieldsPage() {
   const [view, setView] = useState<"list" | "map">("list");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const coloring = useCropColoring();
 
   const land = useMemo(() => new Map((fields.data ?? []).map((f) => [f.assetId, f])), [fields.data]);
   const all = useMemo(() => (assets.data ?? []).filter((a) => a.kind === "field"), [assets.data]);
@@ -48,13 +50,14 @@ export function FieldsPage() {
     const needle = q.trim().toLowerCase();
     return needle ? all.filter((a) => `${a.name} ${label(t, "assetType", a.type)} ${land.get(a.id)?.soilClasses.join(" ") ?? ""}`.toLowerCase().includes(needle)) : all;
   }, [all, land, q, t]);
+  const colorOf = coloring.colorOf;
   const shapes = useMemo(
     () =>
       shown.flatMap((a): MapShape[] => {
         const boundary = land.get(a.id)?.boundary;
-        return boundary ? [{ id: a.id, geometry: boundary, tone: "field", label: a.name }] : [];
+        return boundary ? [{ id: a.id, geometry: boundary, tone: "field", label: a.name, color: colorOf(a.id) }] : [];
       }),
-    [shown, land],
+    [shown, land, colorOf],
   );
   const openCount = useMemo(() => {
     const counts = new Map<string, number>();
@@ -67,6 +70,7 @@ export function FieldsPage() {
   const add = () => forms.open({ kind: "asset", assetKind: "field" });
   const showList = desktop || view === "list";
   const showMap = desktop || view === "map";
+  const showMapControls = desktop;
 
   return (
     <>
@@ -90,6 +94,7 @@ export function FieldsPage() {
               <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("common.search")} aria-label={t("common.search")} className="pl-10" />
             </div>
+            {showMapControls && <div className="max-lg:hidden">{coloring.control}</div>}
             <Segmented
               label={t("fields.view")}
               value={view}
@@ -142,8 +147,10 @@ export function FieldsPage() {
                 onShapeClick={setSelected}
                 onPick={() => setSelected(null)}
                 interaction="full"
-                className="h-[calc(100dvh-20rem)] min-h-80 lg:h-[calc(100dvh-13rem)]"
+                className={cx("min-h-80", coloring.on ? "h-[calc(100dvh-24rem)] lg:h-[calc(100dvh-17rem)]" : "h-[calc(100dvh-20rem)] lg:h-[calc(100dvh-13rem)]")}
               />
+              <div className="mt-2 grid gap-2 lg:hidden">{coloring.control}</div>
+              {coloring.legend && <div className="mt-2">{coloring.legend}</div>}
               {picked && (
                 <div className="absolute bottom-6 left-2 right-20 z-10 flex items-center gap-2 rounded-card border border-line bg-surface p-2.5 pl-3.5 shadow-pop lg:bottom-2 lg:right-auto lg:w-80">
                   <span className="min-w-0 flex-1">

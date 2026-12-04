@@ -78,6 +78,13 @@
       "when": 1796387466167,
       "tag": "0010_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796390588672,
+      "tag": "0011_planned_yields",
+      "breakpoints": true
     }
   ]
 }

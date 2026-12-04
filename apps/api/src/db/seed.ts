@@ -200,7 +200,7 @@ for (const offset of [-9, -8, -7, -6]) {
   if (weekday !== 0 && weekday !== 6) await own.marek.ok("PUT", `${o}/worktime/${member.marek}/${day(offset)}`, { kind: "sick", note: "Zwolnienie lekarskie" });
 }
 
-// Crops, products, treatments and yields: this season (named by its harvest year) and the one before.
+// Crops, products, treatments and yields: this season (named by its harvest year) and the one before; crops from three seasons back to the next one.
 const season = workSeason(day(0));
 const notAfterToday = (date: string) => (date > day(0) ? day(0) : date);
 const product = async (name: string, kind: string, unit: string) => (await api.ok("POST", `${o}/products`, { name, kind, unit })).id as string;
@@ -211,10 +211,20 @@ await product("Mospilan 20 SP", "plant_protection", "g");
 const wheatSeed = await product("Pszenica ozima RGT Kilimanjaro, kwalifikat", "seed", "kg");
 const crop = async (fieldId: string, cropSeason: number, code: string, extra: object = {}) => (await api.ok("POST", `${o}/crops`, { fieldId, season: cropSeason, crop: code, ...extra })).id as string;
 const lasArea = (await api.ok("GET", `${o}/fields/${zaLasem}`)).areaHa as number;
-const rapeseed = await crop(zaLasem, season - 1, "winter_rapeseed", { variety: "DK Exstorm" });
-const wheat = await crop(zaLasem, season, "winter_wheat", { variety: "RGT Kilimanjaro" });
-const maize = await crop(strzyzewo, season, "grain_maize");
+const rapeseed = await crop(zaLasem, season - 1, "winter_rapeseed", { variety: "DK Exstorm", plannedYield: 3.8 });
+const wheat = await crop(zaLasem, season, "winter_wheat", { variety: "RGT Kilimanjaro", plannedYield: 8.5 });
+const maize = await crop(strzyzewo, season, "grain_maize", { plannedYield: 10 });
 await crop(laka, season, "grass");
+// Earlier seasons and next year's plan, for the rotation grid: maize after maize on Strzyżewo is flagged.
+await crop(zaLasem, season - 3, "winter_wheat", { variety: "Patras" });
+await crop(zaLasem, season - 2, "spring_barley", { variety: "KWS Atrika" });
+await crop(zaLasem, season - 2, "catch_crop", { role: "catch", name: "Gorczyca" });
+await crop(zaLasem, season + 1, "sugar_beet", { plannedYield: 65 });
+await crop(strzyzewo, season - 3, "winter_rapeseed");
+await crop(strzyzewo, season - 2, "winter_wheat");
+await crop(strzyzewo, season - 1, "grain_maize");
+await crop(strzyzewo, season + 1, "spring_barley", { plannedYield: 6 });
+for (const s of [season - 3, season - 2, season - 1]) await crop(laka, s, "grass");
 const treatment = (body: object) => api.ok("POST", `${o}/treatments`, { fieldId: zaLasem, areaHa: lasArea, performedBy: member.piotr, ...body });
 await treatment({ cropId: rapeseed, season: season - 1, kind: "harvest", date: notAfterToday(`${season - 1}-07-24`), machineIds: [claas] });
 await api.ok("POST", `${o}/yields`, { fieldId: zaLasem, cropId: rapeseed, season: season - 1, date: notAfterToday(`${season - 1}-07-24`), areaHa: lasArea, quantity: Math.round(lasArea * 3.6 * 10) / 10, unit: "t", moisturePct: 8.5 });

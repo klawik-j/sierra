@@ -1,4 +1,4 @@
-import { Bell, Boxes, ChartColumn, ChevronRight, Clock, Contact, FileCheck2, FlaskConical, Settings, Sprout, Users, type LucideIcon } from "lucide-react";
+import { Bell, Boxes, ChartColumn, ChevronRight, Clock, Contact, FileCheck2, FlaskConical, Rows3, Settings, Sprout, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { BuildingsIcon, FieldsIcon } from "../features/assets";
 import { RoleBadge } from "../features/team";
@@ -17,6 +17,7 @@ export function MorePage() {
     { to: "/buildings", icon: BuildingsIcon, label: t("nav.buildings"), hint: t("more.buildings") },
     { to: "/fields", icon: FieldsIcon, label: t("nav.fields"), hint: t("more.fields") },
     { to: "/crops", icon: Sprout, label: t("nav.crops"), hint: t("more.crops") },
+    { to: "/rotation", icon: Rows3, label: t("nav.rotation"), hint: t("more.rotation") },
     { to: "/products", icon: FlaskConical, label: t("nav.products"), hint: t("more.products") },
     { to: "/stock", icon: Boxes, label: t("nav.stock"), hint: t("more.stock") },
     { to: "/records", icon: FileCheck2, label: t("nav.records"), hint: t("more.records") },

@@ -11,6 +11,7 @@ export * from "./features/notes";
 export * from "./features/notifications";
 export * from "./features/products";
 export * from "./features/records";
+export * from "./features/rotation";
 export * from "./features/satellite";
 export * from "./features/stock";
 export * from "./features/team";

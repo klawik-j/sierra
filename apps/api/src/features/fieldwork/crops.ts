@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { cropEppoCodes, cropInput, cropUpdate, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
-import { db } from "../../db/client.js";
+import { cropEppoCodes, cropInput, cropUpdate, type CropCode, type CropDto, type CropRole, type YieldUnit } from "@sierra/shared";
+import { db, type Tx } from "../../db/client.js";
 import { assets, costs, crops, revenues, treatments, yields } from "../../db/schema.js";
 import { requireCap } from "../../core/context.js";
 import { HttpError, notFound } from "../../core/errors.js";
@@ -41,10 +41,40 @@ export async function cropDtos(orgId: string, where: SQL | undefined): Promise<C
       role: c.role as CropRole,
       areaHa: c.areaHa,
       notes: c.notes,
+      plannedYield: c.plannedYield,
+      plannedUnit: c.plannedUnit as YieldUnit,
       recordCount: n,
       createdAt: c.createdAt.toISOString(),
     }),
   );
+}
+
+type NewCrop = Omit<typeof crops.$inferInsert, "id" | "orgId" | "createdAt" | "updatedAt">;
+
+/**
+ * Adds a crop to a field (checked by the caller) and answers its id. Work, costs and revenues recorded on the field in
+ * that season before any crop was set join it when it is the season's only crop.
+ */
+export async function insertCrop(tx: Tx, orgId: string, values: NewCrop) {
+  const id = randomUUID();
+  const { fieldId, season } = values;
+  const [{ n }] = await tx
+    .select({ n: count() })
+    .from(crops)
+    .where(and(eq(crops.orgId, orgId), eq(crops.fieldId, fieldId), eq(crops.season, season)));
+  await tx.insert(crops).values({ ...values, id, orgId });
+  if (n === 0) {
+    await tx
+      .update(treatments)
+      .set({ cropId: id })
+      .where(and(eq(treatments.orgId, orgId), eq(treatments.fieldId, fieldId), eq(treatments.season, season), isNull(treatments.cropId)));
+    await tx
+      .update(yields)
+      .set({ cropId: id })
+      .where(and(eq(yields.orgId, orgId), eq(yields.fieldId, fieldId), eq(yields.season, season), isNull(yields.cropId)));
+    for (const t of [costs, revenues]) await tx.update(t).set({ cropId: id }).where(and(eq(t.orgId, orgId), eq(t.fieldId, fieldId), eq(t.season, season), isNull(t.cropId)));
+  }
+  return id;
 }
 
 export async function cropRoutes(app: FastifyInstance) {
@@ -58,24 +88,7 @@ export async function cropRoutes(app: FastifyInstance) {
     const orgId = req.org.id;
     const body = cropInput.parse(req.body);
     const field = await findField(orgId, body.fieldId);
-    const id = randomUUID();
-    await db.transaction(async (tx) => {
-      const [{ n }] = await tx
-        .select({ n: count() })
-        .from(crops)
-        .where(and(eq(crops.orgId, orgId), eq(crops.fieldId, field.id), eq(crops.season, body.season)));
-      await tx.insert(crops).values({ id, orgId, ...body, fieldId: field.id });
-      // Work recorded before the crop was set belongs to it when it is the season's only crop.
-      if (n === 0) {
-        const orphans = and(eq(treatments.orgId, orgId), eq(treatments.fieldId, field.id), eq(treatments.season, body.season), isNull(treatments.cropId));
-        await tx.update(treatments).set({ cropId: id }).where(orphans);
-        await tx
-          .update(yields)
-          .set({ cropId: id })
-          .where(and(eq(yields.orgId, orgId), eq(yields.fieldId, field.id), eq(yields.season, body.season), isNull(yields.cropId)));
-        for (const t of [costs, revenues]) await tx.update(t).set({ cropId: id }).where(and(eq(t.orgId, orgId), eq(t.fieldId, field.id), eq(t.season, body.season), isNull(t.cropId)));
-      }
-    });
+    const id = await db.transaction((tx) => insertCrop(tx, orgId, { ...body, fieldId: field.id }));
     return { id };
   });
 

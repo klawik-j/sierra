@@ -9,6 +9,7 @@ import { pl as records } from "../../features/records/pl";
 import { pl as satellite } from "../../features/satellite/pl";
 import { pl as economics } from "../../features/economics/pl";
 import { pl as stock } from "../../features/stock/pl";
+import { pl as rotation } from "../../features/rotation/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
 import { pl as team } from "../../features/team/pl";
@@ -158,6 +159,8 @@ export const pl = {
   "nav.crops": "Uprawy",
   "nav.products": "Środki",
   "nav.stock": "Magazyn",
+  "nav.rotation": "Płodozmian",
+  "more.rotation": "Uprawy pól sezon po sezonie, planowany plon, mapa upraw",
   "more.stock": "Stan środków, braki do zaplanowanych zabiegów",
   "nav.economics": "Ekonomika",
   "more.economics": "Koszty, przychody, wynik pól i upraw",
@@ -189,6 +192,7 @@ export const pl = {
   ...satellite,
   ...economics,
   ...stock,
+  ...rotation,
   ...records,
   ...search,
   ...settings,
