@@ -448,12 +448,79 @@ export const products = pgTable(
     registrationNo: text(),
     activeSubstance: text(),
     notes: text(),
+    /** The official register's entry (`register_products.id`) the product is. No foreign key: the register is reloaded every month and keeps its ids. */
+    registerId: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: ts("deleted_at"),
   },
   (t) => [index().on(t.orgId)],
 );
+
+/**
+ * The official register of plant protection products (MRiRW, published monthly on dane.gov.pl). The same for every
+ * farm: no `org_id`, and nobody writes to it but the import (`features/products/register-sync.ts`), which replaces it
+ * in one transaction. A product that leaves the register is kept, marked `withdrawnOn`, because farms link to it.
+ */
+export const registerProducts = pgTable(
+  "register_products",
+  {
+    /** The register's id_sor, lower case without braces. */
+    id: text().primaryKey(),
+    name: text().notNull(),
+    registrationNo: text().notNull(),
+    /** `registrationKey()` of the number, to match a farm's product by it. */
+    registrationKey: text().notNull(),
+    kind: text().notNull(),
+    holder: text(),
+    substances: text(),
+    /** YYYY-MM-DD. */
+    authorisedUntil: text(),
+    saleUntil: text(),
+    useUntil: text(),
+    withdrawnOn: text(),
+    unit: text().notNull(),
+    labelUrl: text(),
+    /** Name, number and substances folded (`foldText`), what a search looks in. */
+    search: text().notNull(),
+  },
+  (t) => [index().on(t.registrationKey)],
+);
+
+/** The uses on a register product's label, in the register's order. Replaced with the product's data on every import. */
+export const registerUses = pgTable(
+  "register_uses",
+  {
+    productId: text()
+      .notNull()
+      .references(() => registerProducts.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    crops: text().notNull(),
+    pests: text(),
+    dose: text(),
+    maxDose: doublePrecision(),
+    doseUnit: text(),
+    timing: text(),
+    method: text(),
+    grp: integer(),
+    minorUse: boolean().notNull().default(false),
+    combined: text(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.position] })],
+);
+
+/** One row (`id` 1): which register is loaded, and how the last check for a newer one went. */
+export const registerState = pgTable("register_state", {
+  id: integer().primaryKey(),
+  /** The day the register describes. */
+  dataDate: text(),
+  loadedAt: ts("loaded_at"),
+  checkedAt: ts("checked_at"),
+  /** Why the last check failed; null when it worked. */
+  error: text(),
+  products: integer().notNull().default(0),
+  uses: integer().notNull().default(0),
+});
 
 /** What a field grows in a season. A season is its harvest year; a field can carry a main crop and catch crops, or be split. */
 export const crops = pgTable(

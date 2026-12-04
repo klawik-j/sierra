@@ -12,6 +12,7 @@ describe("product input", () => {
       registrationNo: "R-12/2019",
       activeSubstance: null,
       notes: null,
+      registerId: null,
     });
     assert.deepEqual(issues(productInput, { name: " ", kind: "fertilizer", unit: "kg" }), ["name:too_small"]);
     assert.deepEqual(issues(productInput, { name: "x", kind: "fuel", unit: "kg" }), ["kind:invalid_value"]);

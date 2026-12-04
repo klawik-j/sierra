@@ -83,7 +83,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `findAsset()`, `assertAssetIds()`, `onAssetDelete()` | `features/assets` | Verify assets belong to the farm; let a feature keep what it needs of an asset of a kind in the transaction that deletes it |
 | `attachParcel()`, `fieldAreas()` | `features/fields` | Save a parcel in the farm and put it on a field (the seed uses it); the area to calculate with of fields, deleted ones included |
 | `findField()`, `cropFor()`, `seasonQuery()`, `treatmentDtos()` | `features/fieldwork` | A live field; a crop on that field; `season=` from a query; treatments with their products |
-| `assertProductIds()` | `features/products` | Verify products belong to the farm and are not archived |
+| `assertProductIds()`, `syncRegister()`, `startRegisterSync()` | `features/products` | Verify products belong to the farm and are not archived; check dane.gov.pl for a newer plant protection register and load it |
 | `assertContactIds()` | `features/contacts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `features/team` | Members of the farm |
 | `fileDto()`, `removeOwnerFiles()`, `registerFileOwner()` | `features/files` | Files of a ticket, asset or note |

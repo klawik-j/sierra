@@ -45,7 +45,7 @@ const treatment = (id: string, over: Partial<TreatmentDto> = {}): TreatmentDto =
   updatedAt: "2027-04-20T08:00:00Z",
   ...over,
 });
-const crop = (id: string, fieldId: string, over: Partial<CropDto> = {}): CropDto => ({ id, fieldId, fieldName: fieldId, season: 2027, crop: "winter_wheat", name: null, variety: null, role: "main", areaHa: null, notes: null, recordCount: 0, createdAt: "", ...over });
+const crop = (id: string, fieldId: string, over: Partial<CropDto> = {}): CropDto => ({ id, fieldId, fieldName: fieldId, season: 2027, crop: "winter_wheat", eppoCode: "TRZAW", name: null, variety: null, role: "main", areaHa: null, notes: null, recordCount: 0, createdAt: "", ...over });
 
 describe("a treatment log with treatments on several fields", () => {
   test("records of one group make one entry where the first of them stands; the rest keep their order", () => {

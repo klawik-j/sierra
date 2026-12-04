@@ -18,7 +18,7 @@ How the app runs locally and in production, and what an agent may and may not to
 | `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
 | `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
 | `.github/workflows/test.yaml`, `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
-| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and stand-ins for the Geoportal parcel services (`e2e/geoportal.mjs`) and for the satellite image catalogue and bucket (`e2e/satellite.mjs`) |
+| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and stand-ins for the Geoportal parcel services (`e2e/geoportal.mjs`), for the satellite image catalogue and bucket (`e2e/satellite.mjs`) and for dane.gov.pl's plant protection register (`e2e/register.mjs`) |
 | `scripts/coverage.mjs`, `scripts/check-generated.sh` | Coverage with its minimum; check that migrations and the icon sheet are up to date |
 
 ## Local
@@ -47,6 +47,7 @@ How the app runs locally and in production, and what an agent may and may not to
 | `STAC_URL` | `https://earth-search.aws.element84.com/v1` | Sentinel-2 catalogue (see [satellite.md](../farm-assets/satellite.md)); the server reads the images from AWS's public bucket |
 | `SATELLITE_RATE_LIMIT` | `120` | Satellite requests per client and minute (the dates list is polled while dates are checked) |
 | `SATELLITE_CHECK_BUDGET_MS` | `5000` | How long one dates request spends checking dates for cloud before answering with the rest pending |
+| `SOR_API_URL`, `SOR_SYNC`, `SOR_SYNC_DELAY_MS`, `SOR_SYNC_HOURS` | dane.gov.pl's API, on, `30000`, `6` | Where and how often the plant protection register is checked for a new month (see [product-register.md](../farm-assets/product-register.md)); `SOR_SYNC=off` turns it off. Started by `src/index.ts` only, so tests and the seed never download it |
 | `ULDK_REQUESTS_PER_MINUTE` | | Only after GUGiK has whitelisted the server's IP: our own ULDK ceiling instead of the public limits |
 | `NODE_ENV` | | `production` turns on `Secure` cookies |
 | `LOG_LEVEL` | `info` | Fastify logger |

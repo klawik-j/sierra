@@ -4,6 +4,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startGeoportal } from "./geoportal.mjs";
+import { startRegister } from "./register.mjs";
 import { startSatellite } from "./satellite.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -30,6 +31,8 @@ Object.assign(process.env, {
   // So do satellite images, never to Earth Search or the image bucket.
   ...(await startSatellite()),
   SATELLITE_RATE_LIMIT: "100000",
+  // The plant protection register is loaded from a stand-in as soon as the server is up, never from dane.gov.pl.
+  ...(await startRegister()),
 });
 
 // Exit normally when Playwright stops the server, so Node writes its coverage data (NODE_V8_COVERAGE).

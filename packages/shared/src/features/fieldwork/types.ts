@@ -10,6 +10,8 @@ export interface CropDto {
   /** Harvest year. */
   season: number;
   crop: CropCode;
+  /** The crop's EPPO code (`cropEppoCodes`), which the plant protection record names it by; null for a catch crop and "other". */
+  eppoCode: string | null;
   name: string | null;
   variety: string | null;
   role: CropRole;
