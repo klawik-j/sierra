@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { absenceKinds, assetStatuses, assetTypes, contactCategories, costBases, cropCodes, cropRoles, fileTags, meterKinds, notificationTypes, priorities, productKinds, productUnits, recordGaps, reportCostKeys, revenueKinds, roles, ticketStatuses, treatmentKinds, treatmentStatuses, vatRates, yieldOutputs, yieldUnits } from "@sierra/shared";
+import { absenceKinds, assetStatuses, assetTypes, contactCategories, costBases, cropCodes, cropRoles, fileTags, meterKinds, notificationTypes, priorities, productKinds, productUnits, recordGaps, reportCostKeys, revenueKinds, roles, stockEntryKinds, stockWarnings, ticketStatuses, treatmentKinds, treatmentStatuses, vatRates, yieldOutputs, yieldUnits } from "@sierra/shared";
 import { en } from "../src/core/i18n/en";
 import { pl } from "../src/core/i18n/pl";
 
@@ -91,6 +91,9 @@ describe("enum labels", () => {
     ["VAT rate", vatRates.map((v) => `vat.${v}`)],
     ["cost basis", costBases.flatMap((v) => [`economics.basis.${v}`, `economics.basisOption.${v}`, `economics.basisOption.${v}.hint`])],
     ["harvest pool unit", ["t", "pcs"].map((v) => `yieldUnit.${v}`)],
+    ["stock entry kind", stockEntryKinds.flatMap((v) => [`stockEntryKind.${v}`, `stock.entry.kindHint.${v}`, `stock.move.${v}`])],
+    ["stock warning, as a label, a badge and a sentence", stockWarnings.flatMap((v) => [`stockWarning.${v}`, `stock.badge.${v}`, `stock.warn.${v}`])],
+    ["stock value basis", costBases.map((v) => `stock.valueHint.${v}`)],
     ["photo tag (except document)", fileTags.filter((v) => v !== "document").map((v) => `photos.tag.${v}`)],
   ];
 

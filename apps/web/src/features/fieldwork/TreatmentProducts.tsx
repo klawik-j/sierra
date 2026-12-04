@@ -5,6 +5,7 @@ import { Button, Group, IconButton, Input } from "../../core/ui";
 import { useLocale, useT, type TFn } from "../../core/i18n";
 import type { PickItem } from "../../core/Pickers";
 import { ProductForm, ProductPicker } from "../products";
+import { StockHint } from "../stock";
 import { inputNumber, parseNumber, productOrder } from "./labels";
 import { LineLabel } from "./LabelChecks";
 
@@ -70,7 +71,10 @@ export function TreatmentProducts({ lines, onChange, areaHa, kind, products, cro
             return (
               <li key={line.key} className="rounded-card border border-line bg-surface-2 p-3">
                 <div className="flex items-start gap-2">
-                  <p className="min-w-0 flex-1 pt-1.5 text-[0.9375rem] font-bold break-words">{product?.name ?? "…"}</p>
+                  <p className="min-w-0 flex-1 pt-1.5 text-[0.9375rem] font-bold break-words">
+                    {product?.name ?? "…"}
+                    <StockHint productId={line.productId} className="ml-2 inline-block" />
+                  </p>
                   <IconButton label={t("treatment.removeProduct")} className="-mr-1.5 -mt-1" onClick={() => onChange(lines.filter((l) => l.key !== line.key))}>
                     <X size={18} aria-hidden />
                   </IconButton>

@@ -296,7 +296,7 @@ Decisions (2026-12-01, by the building agent; not yet confirmed with the client)
 - FR-E6a **Deleted fields**: deleting a field changes no figure of a season it has records in. It keeps the area it had when it was deleted, its per-hectare figures and its share of farm-wide costs and subsidies, and is shown as deleted. It takes no part in a season where it has no treatments, yields, costs or revenues (a crop planned on it alone does not count).
 - FR-E7 **Exact money**: whole grosze, rounded once per line or share; spread parts add up to the whole.
 - FR-E8 **Privacy**: employees see no prices, costs or results, in the UI or the API.
-- *(Later)* KSeF import (step 4); stock levels; labour and machine costs (need hourly rates).
+- *(Later)* KSeF import (step 4); labour and machine costs (need hourly rates). Stock levels are §4.17.
 
 ### 4.15 Satellite layers (view only)
 
@@ -334,6 +334,30 @@ Decisions (2026-12-04, by the building agent; not yet confirmed with the client)
 - The default period is the calendar year (paper records are converted by 31 January of the next year); a season and any days are offered too.
 - Everyone who can see fields may see and download the record and the field card: no prices are in them.
 - Documents are built in the browser (jsPDF, loaded only on the records screens; a small own XLSX writer), so the server only answers JSON and the t4g.nano carries no PDF work.
+
+### 4.17 Stock levels
+
+How much of each product the farm has, what it is worth and what planned work still needs: a view over purchases (§4.14) and treatments (§4.13), plus stock counts. Phase A feature 4 of the roadmap; details in [agents/farm-assets/stock.md](agents/farm-assets/stock.md).
+
+- FR-ST1 **Stock per product** = purchased − used in done treatments ± corrections, in the product's unit (purchases in another unit of the same kind converted: t to kg, ml to l), counted exactly (no rounding drift); a purchase line whose unit does not convert is shown but not counted, and flagged.
+- FR-ST2 **Value** of the stock on hand at purchase prices, first in, first out, net or gross by the farm's VAT basis; what has no purchase to price it by is shown as unpriced, never as zero.
+- FR-ST3 **Planned use**: what planned treatments need, what is left after them, and "missing X kg for planned work" when stock does not cover them.
+- FR-ST4 **Counts and opening stock**: an owner or admin records what was counted at the end of a day (inwentaryzacja), or what there was at the start of a day before the farm used Sierra (stan początkowy), with a note; the stock becomes that quantity and the difference is a correction. Entries can be corrected or deleted.
+- FR-ST5 **History** per product: purchases, uses (work, field, day), counts and opening stocks, each with what it changed and the stock after it; planned uses listed apart.
+- FR-ST6 **Warnings with a fix**: negative stock (used more than bought: add the purchase or an opening stock), short for planned work, below a minimum set per product, still in stock past the register's use-up date or withdrawn, in the use-up period (use by the date), a purchase in a unit that does not convert; each warning has its fix one tap away.
+- FR-ST7 **Screens**: "Magazyn" (phone: a list with big numbers and colour badges; desktop: a table sorted by any column, filtered by kind), reachable from the navigation, the product list and each product's page; stock on the product's page and in the treatment form's product picker and lines ("w magazynie: 120 l"); CSV export.
+- FR-ST8 **Who**: everyone sees quantities, history and warnings; values, prices, sellers and document numbers only those who see economics (FR-E8); counts, opening stocks and minimums are for owners and admins.
+- *(Later)* pack sizes for purchase lines in pieces (with the KSeF import); store rooms and batches; low-stock notifications; stock on a past day.
+
+Decisions (2026-12-04, by the building agent; not yet confirmed with the client):
+
+- A feature of its own (`stock`), reading products, purchases and treatments; nothing is stored but counts, opening stocks and the minimum, so stock can never disagree with the records it comes from.
+- Value is first in, first out: what is on hand is what was bought last, at those purchases' prices. It matches what is physically on the shelf when prices change, and equals the economics price rule (latest purchase) whenever the last purchase covers the stock. A counted surplus or an opening stock is priced by the economics price rule; an opening stock has no value field of its own (a farm that knows the price enters the old purchase instead).
+- A count or opening stock sets the stock (it is an observation), rather than adding or taking away a quantity: entering a missing purchase later changes the correction, not the counted stock. An opening stock is the start of its day, a count its end; purchases come in before the day's work. A loss (a spilled canister) is recorded by counting.
+- Only done treatments use stock; planned ones are shown as planned use and a shortage. Stock includes everything recorded, also days ahead.
+- Employees see stock quantities (they load the sprayer and pick products) but no value, price, seller or document number; purchases appear in their history as a date and a quantity.
+- Counts, opening stocks and minimums use `fieldwork.manage` (whoever keeps the product list), no new capability. A product with stock entries is archived instead of deleted and keeps its kind of unit.
+- Purchase lines can only be in a unit of the product's kind today, so lines in pieces cannot occur yet; such a line is shown and flagged, never guessed. Pack sizes come with the KSeF import.
 
 ## 5. User experience (mobile + desktop)
 
@@ -414,7 +438,7 @@ fields(asset_id, organization_id, boundary (GeoJSON), boundary_source[parcels|ma
 parcels(id, organization_id, teryt, number, precinct, commune, county, voivodeship, geometry (GeoJSON), area_ha, area_source[registry|computed], computed_area_ha, soil_classes[], fetched_at)
 field_parcels(field_id, parcel_id)   -- many to many
 crops(id, organization_id, field_id, season, crop, name, variety, role[main|catch], area_ha)   -- season = harvest year
-products(id, organization_id, name, kind, unit, registration_no, active_substance, register_id?, deleted_at)   -- register_id: the official register's entry
+products(id, organization_id, name, kind, unit, registration_no, active_substance, register_id?, stock_min?, deleted_at)   -- register_id: the official register's entry; stock_min: the low-stock minimum
 register_products(id, name, registration_no, registration_key, kind, holder, substances, authorised_until, sale_until, use_until, withdrawn_on, unit, label_url, search)   -- global (no organization): the MRiRW register
 register_uses(product_id, position, crops, pests, dose, max_dose, dose_unit, timing, method, grp, minor_use, combined)   -- the uses on a label
 register_state(id, data_date, loaded_at, checked_at, error, products, uses)   -- which register is loaded
@@ -429,6 +453,7 @@ purchases(id, organization_id, date, counterparty, contact_id, document_no, sour
 purchase_lines(purchase_id, product_id?, description, quantity, unit, net_amount, vat_rate, gross_amount)   -- money in grosze
 costs(id, organization_id, season, date, category, field_id?, crop_id?, crop?, crop_name?, net_amount, vat_rate, gross_amount, ...)
 revenues(id, organization_id, season, date, kind[sale|valuation|subsidy|other], field_id?, crop_id?, crop?, crop_name?, output, quantity, unit, net_amount, vat_rate, gross_amount, ...)
+stock_entries(id, organization_id, product_id, kind[opening|count], date, quantity, unit, note, created_by)   -- set the stock on a day; stock itself is worked out from purchases, treatments and these
 meter_readings(asset_id, kind[hours|km], value, recorded_at, recorded_by)
 
 tickets(id, organization_id, number, title, description, status, priority, category_id,
@@ -468,7 +493,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Phase 3 (SaaS):** self-service tenant signup, plans & limits, Stripe billing, custom workflows/fields per tenant, super-admin panel, custom domain, data export.
 
-**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14. Step 5 (satellite layers, view only) is built, see §4.15. Steps 4, 6 and 7 (KSeF import, soil test and yield maps, fertilizing maps and tractor export) are on hold.
+**Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14; stock levels over purchases and treatments, §4.17. Step 5 (satellite layers, view only) is built, see §4.15. Steps 4, 6 and 7 (KSeF import, soil test and yield maps, fertilizing maps and tractor export) are on hold.
 
 **Ideas for later:** fuel log, spare parts inventory, livestock, weather, more reports export (PDF/Excel; the plant protection record, field card and treatment list are built, §4.16).
 
@@ -518,6 +543,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
 - Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field. One treatment on several fields picked on the map or by crop, planned treatments (marked done in one tap, handed to a worker as a ticket, on the dashboard, left out of economics) and copies to next season or other fields (FR-C9 to FR-C11). The ministry's plant protection product register kept current from dane.gov.pl: products found and picked from it (also in the treatment form), status badges, the label's uses on the product's page, and label warnings in the treatment form (crop not covered, dose above the label, past the use-up date); EPPO codes for every crop (FR-C12 to FR-C14).
 - Records and printouts (§4.16): the plant protection record for a year, a season or any days, checked for completeness with a way to fix each gap, as PDF, XLSX, CSV and JSON (always in Polish); the field card per field and season on screen and as PDF; the season's treatment list filtered and exported to XLSX or CSV; at `/records`, for every member.
+- Stock levels (§4.17): stock per product from purchases, done treatments and counts, exact and in the product's unit; value first in, first out (managers only); planned use and shortages; warnings (negative, short for plans, low, past the use-up date) with a one-tap fix; history; counts and opening stocks; at `/stock`, on each product's page and in the treatment form's product picker; CSV.
 - Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
 - Satellite layers (§4.15): vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, the dates without cloud over the field newest first, legend, field or fixed scale, value under a tap; for everyone who can see the field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".

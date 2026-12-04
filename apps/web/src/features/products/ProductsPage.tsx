@@ -1,6 +1,6 @@
-import { Archive, ChevronRight, FlaskConical, Link2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, Boxes, ChevronRight, FlaskConical, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { productKinds, type ProductDto, type ProductKind } from "@sierra/shared";
 import { Badge, Button, Chip, cx, EmptyState, IconButton, PageHeader, PageLoader, Section, tapHeight, useConfirm } from "../../core/ui";
 import { useForms } from "../../core/forms";
@@ -8,6 +8,7 @@ import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useToast } from "../../core/toast";
+import { StockHint } from "../stock";
 import { useProducts } from "./queries";
 import { RegisterBadge, RegisterNote } from "./RegisterParts";
 
@@ -25,6 +26,7 @@ export function ProductsPage() {
   const archived = useMemo(() => (products.data ?? []).filter((p) => p.archived), [products.data]);
   const shown = kind === "all" ? live : live.filter((p) => p.kind === kind);
   const add = () => forms.open({ kind: "product" });
+  const navigate = useNavigate();
 
   return (
     <>
@@ -32,11 +34,16 @@ export function ProductsPage() {
         title={t("nav.products")}
         subtitle={t("products.subtitle")}
         actions={
-          canAdd && (
-            <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={add}>
-              {t("products.new")}
+          <>
+            <Button icon={<Boxes size={18} aria-hidden />} onClick={() => navigate("/stock")}>
+              {t("nav.stock")}
             </Button>
-          )
+            {canAdd && (
+              <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={add}>
+                {t("products.new")}
+              </Button>
+            )}
+          </>
         }
       />
       {!products.data ? (
@@ -104,6 +111,7 @@ function ProductList({ products, manage }: { products: ProductDto[]; manage: boo
             <p className="text-sm text-muted">
               {[t(`productKind.${p.kind}`), t(`unitName.${p.unit}`), p.registrationNo, p.activeSubstance, p.useCount ? t("products.used", { n: p.useCount }) : null].filter(Boolean).join(" · ")}
             </p>
+            <StockHint productId={p.id} className="text-sm" />
           </Link>
           {!manage && <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />}
           {manage && (
