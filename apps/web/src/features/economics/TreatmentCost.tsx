@@ -5,18 +5,22 @@ import { useOrg } from "../../core/org";
 import { useMoney } from "./labels";
 import { useTreatmentCosts } from "./queries";
 
-/** What a treatment's products cost, for owners and admins in the treatment lists; nothing for anyone else. */
-export function TreatmentCost({ treatmentId }: { treatmentId: string }) {
+/**
+ * What a treatment's products cost (all fields of a group added up), for owners and admins in the treatment lists;
+ * nothing for anyone else. A planned treatment costs nothing yet, so it shows nothing.
+ */
+export function TreatmentCost({ treatmentIds }: { treatmentIds: string[] }) {
   const { can } = useOrg();
-  return can("economics.manage") ? <Cost treatmentId={treatmentId} /> : null;
+  return can("economics.manage") ? <Cost treatmentIds={treatmentIds} /> : null;
 }
 
-function Cost({ treatmentId }: { treatmentId: string }) {
+function Cost({ treatmentIds }: { treatmentIds: string[] }) {
   const t = useT();
   const money = useMoney();
   const costs = useTreatmentCosts();
-  const cost = costs.data?.find((c) => c.treatmentId === treatmentId);
-  if (!cost || !cost.lines.length) return null;
+  const found = (costs.data ?? []).filter((c) => treatmentIds.includes(c.treatmentId) && c.lines.length);
+  if (!found.length) return null;
+  const cost = { total: found.reduce((s, c) => s + c.total, 0), areaHa: found.reduce((s, c) => s + c.areaHa, 0), unpriced: found.reduce((s, c) => s + c.unpriced, 0) };
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
       <span className="font-semibold">{t("economics.treatmentCost", { value: money.zl(cost.total) })}</span>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { cropInput, cropUpdate, treatmentInput, yieldInput } from "../src/features/fieldwork/schemas";
+import { cropInput, cropUpdate, treatmentBatchInput, treatmentCompleteInput, treatmentInput, treatmentTicketInput, yieldInput } from "../src/features/fieldwork/schemas";
 import { issues, parsed } from "./helpers";
 
 const treatment = { fieldId: "f1", season: 2027, kind: "spraying", date: "2026-09-20", areaHa: 4.5 };
@@ -77,5 +77,45 @@ describe("yield input", () => {
     assert.deepEqual(issues(yieldInput, { fieldId: "f1", season: 2026, areaHa: 4, quantity: 0, unit: "t" }), ["quantity:too_small"]);
     assert.deepEqual(issues(yieldInput, { fieldId: "f1", season: 2026, areaHa: 4, quantity: 3, unit: "bushel" }), ["unit:invalid_value"]);
     assert.deepEqual(issues(yieldInput, { fieldId: "f1", season: 2026, areaHa: 4, quantity: 3, unit: "t", moisturePct: 101 }), ["moisturePct:too_big"]);
+  });
+});
+
+describe("treatments planned and on several fields", () => {
+  test("a treatment is done unless it is planned", () => {
+    assert.equal(parsed(treatmentInput, treatment).status, "done");
+    assert.equal(parsed(treatmentInput, { ...treatment, status: "planned" }).status, "planned");
+    assert.deepEqual(issues(treatmentInput, { ...treatment, status: "maybe" }), ["status:invalid_value"]);
+  });
+
+  const shared = { kind: "spraying", date: "2027-04-20", status: "planned", products: [{ productId: "p1", dose: 1 }] };
+
+  test("several fields share one form; each has its own crop and area", () => {
+    const value = parsed(treatmentBatchInput, { ...shared, fields: [{ fieldId: "f1", season: 2027, areaHa: 4 }, { fieldId: "f2", cropId: "c2", season: 2027, areaHa: 2.5, products: [{ productId: "p1", quantity: 3 }] }] });
+    assert.deepEqual(value.fields[0], { fieldId: "f1", cropId: null, season: 2027, areaHa: 4 });
+    assert.deepEqual(value.fields[1]!.products, [{ productId: "p1", dose: null, quantity: 3 }]);
+    assert.equal(value.performedBy, null);
+    assert.equal("fieldId" in value, false);
+  });
+
+  test("at least one field, each once, and every field has an area", () => {
+    assert.deepEqual(issues(treatmentBatchInput, { ...shared, fields: [] }), ["fields:too_small"]);
+    assert.deepEqual(issues(treatmentBatchInput, { ...shared, fields: [{ fieldId: "f1", season: 2027, areaHa: 4 }, { fieldId: "f1", season: 2027, areaHa: 2 }] }), ["fields:custom"]);
+    assert.deepEqual(issues(treatmentBatchInput, { ...shared, fields: [{ id: "t1", fieldId: "f1", season: 2027, areaHa: 4 }, { id: "t1", fieldId: "f2", season: 2027, areaHa: 2 }] }), ["fields:custom"]);
+    assert.deepEqual(issues(treatmentBatchInput, { ...shared, fields: [{ fieldId: "f1", season: 2027 }] }), ["fields.0.areaHa:invalid_type"]);
+  });
+
+  test("marking done names the treatments once, the day, and what changed", () => {
+    const value = parsed(treatmentCompleteInput, { ids: ["t1", "t2"], date: "2027-04-22", areas: [{ id: "t1", areaHa: 3.5 }] });
+    assert.deepEqual(value.areas, [{ id: "t1", areaHa: 3.5 }]);
+    assert.equal(value.products, undefined, "without products each record keeps its own");
+    assert.deepEqual(issues(treatmentCompleteInput, { ids: [], date: "2027-04-22" }), ["ids:too_small"]);
+    assert.deepEqual(issues(treatmentCompleteInput, { ids: ["t1", "t1"], date: "2027-04-22" }), ["ids:custom"]);
+    assert.deepEqual(issues(treatmentCompleteInput, { ids: ["t1"], date: "2027-02-30" }), ["date:invalid_format"]);
+  });
+
+  test("a plan becomes a ticket with the ticket's own fields", () => {
+    const value = parsed(treatmentTicketInput, { treatmentIds: ["t1"], ticket: { title: "Oprysk", checklist: ["Za lasem"] } });
+    assert.deepEqual(value.ticket.checklist, ["Za lasem"]);
+    assert.deepEqual(issues(treatmentTicketInput, { treatmentIds: ["t1"], ticket: { title: "" } }), ["ticket.title:too_small"]);
   });
 });

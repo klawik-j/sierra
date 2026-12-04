@@ -60,7 +60,8 @@ function loadPrefs(): Prefs {
 }
 
 /** Outlines have to read on dark soil, green crops and a pale street map alike; over a data layer they are not filled. */
-function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null, overData: boolean): L.PathOptions {
+function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null, overData: boolean, fill?: string): L.PathOptions {
+  if (tone === "field" && fill) return { color: selected ? (base === "street" ? "#1c2420" : "#ffffff") : fill, weight: selected ? 4 : 2, fillColor: fill, fillOpacity: overData ? 0 : selected ? 0.65 : 0.3 };
   if (tone === "preview") return { color: "#38bdf8", weight: 3, fillColor: "#38bdf8", fillOpacity: 0.3 };
   if (tone === "parcel") return { color: base === "street" ? "#1c2420" : "#ffffff", weight: 1.5, opacity: 0.9, dashArray: "5 4", fill: false };
   const color = base === "street" ? "#b3261e" : "#ffd84d";
@@ -205,7 +206,8 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
     labels.current = [];
     for (const shape of [...shapes].sort((a, b) => drawOrder[a.tone] - drawOrder[b.tone])) {
       const interactive = clickable && shape.tone === "field";
-      const layer = L.geoJSON(shape.geometry, { style: styleOf(shape.tone, shape.id === selectedId, base, !!raster), interactive });
+      const selected = shape.id === selectedId || !!shape.selected;
+      const layer = L.geoJSON(shape.geometry, { style: styleOf(shape.tone, selected, base, !!raster, shape.color), interactive });
       if (interactive) {
         layer.on("click", (e) => {
           L.DomEvent.stop(e);
@@ -214,7 +216,7 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
       }
       // A field seen from far away is a few pixels wide; its label is the part a finger can hit.
       if (shape.label) {
-        const className = cx("land-map-label", shape.tone === "preview" && "land-map-label-preview", shape.id === selectedId && "land-map-label-selected");
+        const className = cx("land-map-label", shape.tone === "preview" && "land-map-label-preview", selected && "land-map-label-selected");
         layer.bindTooltip(shape.label, { permanent: true, direction: "center", className, interactive });
       }
       group.addLayer(layer);

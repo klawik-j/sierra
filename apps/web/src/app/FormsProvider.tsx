@@ -1,11 +1,11 @@
 import { ClipboardList, Clock, Contact, SprayCan, StickyNote, TreePalm } from "lucide-react";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { AssetForm, BuildingsIcon, FieldsIcon, MachinesIcon } from "../features/assets";
 import { Modal } from "../core/ui";
 import { useT } from "../core/i18n";
 import { useOrg } from "../core/org";
 import { ContactForm } from "../features/contacts";
-import { CropForm, TreatmentForm, YieldForm } from "../features/fieldwork";
+import { CompleteTreatment, CropForm, TreatmentForm, YieldForm } from "../features/fieldwork";
 import { ProductForm } from "../features/products";
 import { CostForm, PurchaseForm, RevenueForm } from "../features/economics";
 import { NoteForm } from "../features/notes";
@@ -16,25 +16,34 @@ import { FormsContext, type FormRequest } from "../core/forms";
 /** One place that owns every create/edit dialog, so any screen can open them. */
 export function FormsProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<FormRequest | null>(null);
-  const open = useCallback((r: FormRequest) => setRequest(r), []);
+  // A form opened from another one (a copy of a treatment) starts afresh instead of keeping the first one's state.
+  const opened = useRef(0);
+  const [key, setKey] = useState(0);
+  const open = useCallback((r: FormRequest) => {
+    setKey(++opened.current);
+    setRequest(r);
+  }, []);
   const close = useCallback(() => setRequest(null), []);
   const value = useMemo(() => ({ open }), [open]);
   return (
     <FormsContext.Provider value={value}>
       {children}
+      <Fragment key={key}>
       {request?.kind === "ticket" && <TicketForm ticket={request.ticket} preset={request.preset} onClose={close} />}
       {request?.kind === "note" && <NoteForm note={request.note} preset={request.preset} onClose={close} />}
       {request?.kind === "asset" && <AssetForm asset={request.asset} kind={request.assetKind} onClose={close} />}
       {request?.kind === "contact" && <ContactForm contact={request.contact} onClose={close} />}
       {request?.kind === "workday" && <WorkDayForm userId={request.userId} date={request.date} dayKind={request.dayKind} onClose={close} />}
       {request?.kind === "crop" && <CropForm crop={request.crop} preset={request.preset} onClose={close} />}
-      {request?.kind === "treatment" && <TreatmentForm treatment={request.treatment} preset={request.preset} onClose={close} />}
+      {request?.kind === "treatment" && <TreatmentForm treatment={request.treatment} group={request.group} preset={request.preset} onClose={close} />}
+      {request?.kind === "treatmentDone" && <CompleteTreatment items={request.items} date={request.date} performedBy={request.performedBy} onClose={close} />}
       {request?.kind === "yield" && <YieldForm record={request.record} preset={request.preset} onClose={close} />}
       {request?.kind === "product" && <ProductForm product={request.product} onClose={close} />}
       {request?.kind === "purchase" && <PurchaseForm purchase={request.purchase} productId={request.productId} onClose={close} />}
       {request?.kind === "cost" && <CostForm cost={request.cost} preset={request.preset} onClose={close} />}
       {request?.kind === "revenue" && <RevenueForm revenue={request.revenue} preset={request.preset} onClose={close} />}
       {request?.kind === "quick" && <QuickAdd onClose={close} onPick={open} />}
+      </Fragment>
     </FormsContext.Provider>
   );
 }

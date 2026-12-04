@@ -5,7 +5,7 @@ import { label, type TFn } from "../../core/i18n";
 export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) => string, day: (d: string) => string, minutes: (m: number) => string): string {
   const d = a.data as Record<string, any>;
   // Recorded on both the field and the ticket it came from.
-  if (a.action === "treatmentAdded") return t("activity.treatmentAdded", { kind: label(t, "treatmentKind", String(d.kind)), date: day(String(d.date)) });
+  if (a.action === "treatmentAdded" || a.action === "treatmentPlanned" || a.action === "treatmentDone") return t(`activity.${a.action}`, { kind: label(t, "treatmentKind", String(d.kind)), date: day(String(d.date)) });
   if (a.entityType === "asset") {
     if (a.action === "created") return t("activity.assetCreated");
     if (a.action === "status") return t("activity.assetStatus", { to: label(t, "assetStatus", String(d.to)) });

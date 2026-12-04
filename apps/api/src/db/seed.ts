@@ -204,7 +204,7 @@ for (const offset of [-9, -8, -7, -6]) {
 const season = workSeason(day(0));
 const notAfterToday = (date: string) => (date > day(0) ? day(0) : date);
 const product = async (name: string, kind: string, unit: string) => (await api.ok("POST", `${o}/products`, { name, kind, unit })).id as string;
-await product("Saletra amonowa 34%", "fertilizer", "kg");
+const saletra = await product("Saletra amonowa 34%", "fertilizer", "kg");
 const polifoska = await product("Polifoska 6", "fertilizer", "kg");
 const komplet = await product("Komplet 560 SC", "plant_protection", "l");
 await product("Mospilan 20 SP", "plant_protection", "g");
@@ -213,7 +213,7 @@ const crop = async (fieldId: string, cropSeason: number, code: string, extra: ob
 const lasArea = (await api.ok("GET", `${o}/fields/${zaLasem}`)).areaHa as number;
 const rapeseed = await crop(zaLasem, season - 1, "winter_rapeseed", { variety: "DK Exstorm" });
 const wheat = await crop(zaLasem, season, "winter_wheat", { variety: "RGT Kilimanjaro" });
-await crop(strzyzewo, season, "grain_maize");
+const maize = await crop(strzyzewo, season, "grain_maize");
 await crop(laka, season, "grass");
 const treatment = (body: object) => api.ok("POST", `${o}/treatments`, { fieldId: zaLasem, areaHa: lasArea, performedBy: member.piotr, ...body });
 await treatment({ cropId: rapeseed, season: season - 1, kind: "harvest", date: notAfterToday(`${season - 1}-07-24`), machineIds: [claas] });
@@ -231,6 +231,20 @@ await treatment({
   bbch: 12,
   waterLPerHa: 200,
   products: [{ productId: komplet, dose: 0.5 }],
+});
+// Planned: nitrogen on the wheat and the maize field in ten days, one treatment on two fields, nobody assigned yet.
+const strzyzewoArea = ((await api.ok("GET", `${o}/fields/${strzyzewo}`)).areaHa as number | null) ?? 1;
+await api.ok("POST", `${o}/treatments/batch`, {
+  kind: "fertilizing",
+  status: "planned",
+  date: day(10),
+  machineIds: [deere],
+  notes: "Pierwsza dawka azotu wiosną",
+  products: [{ productId: saletra, dose: 150 }],
+  fields: [
+    { fieldId: zaLasem, cropId: wheat, season, areaHa: lasArea },
+    { fieldId: strzyzewo, cropId: maize, season, areaHa: strzyzewoArea },
+  ],
 });
 
 // Economics: purchases price the products (the seed wheat is left unpriced, so the report shows a gap), a few costs,

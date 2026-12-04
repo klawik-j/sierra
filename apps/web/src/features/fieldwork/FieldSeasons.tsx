@@ -1,6 +1,6 @@
-import { Plus, Sprout, Wheat } from "lucide-react";
+import { CalendarPlus, Plus, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
-import type { AssetDto } from "@sierra/shared";
+import { canPlanTreatment, type AssetDto } from "@sierra/shared";
 import { Button, cx, EmptyState, Section, tapHeight } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
@@ -8,13 +8,13 @@ import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { cropName, currentSeason } from "./labels";
 import { useCrops, useTreatments, useYields } from "./queries";
-import { TreatmentList, YieldList } from "./Records";
+import { TreatmentLog, YieldList } from "./Records";
 
 /** The field's history by season, newest first: its crops, the treatments and the yields. */
 export function FieldSeasons({ field }: { field: AssetDto }) {
   const t = useT();
   const fmt = useFmt();
-  const { can } = useOrg();
+  const { can, actor } = useOrg();
   const forms = useForms();
   const crops = useCrops({ fieldId: field.id }).data;
   const treatments = useTreatments({ fieldId: field.id }).data;
@@ -35,6 +35,11 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
       actions={
         record && (
           <>
+            {canPlanTreatment(actor) && (
+              <Button size="sm" className={cx(tapHeight, "min-w-tap")} icon={<CalendarPlus size={16} aria-hidden />} aria-label={t("plan.new")} onClick={() => forms.open({ kind: "treatment", preset: { fieldId: field.id, status: "planned" } })}>
+                <span className="hidden sm:inline">{t("plan.new")}</span>
+              </Button>
+            )}
             <Button size="sm" className={cx(tapHeight, "min-w-tap")} icon={<Wheat size={16} aria-hidden />} aria-label={t("yield.new")} onClick={() => forms.open({ kind: "yield", preset: { fieldId: field.id } })}>
               <span className="hidden sm:inline">{t("yield.new")}</span>
             </Button>
@@ -80,7 +85,7 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-2">
-                  {done.length > 0 && <TreatmentList treatments={done} crops={crops ?? []} />}
+                  {done.length > 0 && <TreatmentLog treatments={done} crops={crops ?? []} />}
                   {got.length > 0 && <YieldList yields={got} crops={crops ?? []} />}
                   {!done.length && !got.length && <p className="text-sm text-muted">{t("fieldwork.noTreatments")}</p>}
                 </div>

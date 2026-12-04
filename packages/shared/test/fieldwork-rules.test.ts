@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Actor } from "../src/core/permissions";
-import { canEditFieldRecord, lineAmounts, suggestCrop, workSeason, type CropChoice } from "../src/features/fieldwork/rules";
+import { canCompleteTreatment, canEditFieldRecord, canPlanTreatment, lineAmounts, spreadLine, suggestCrop, workSeason, type CropChoice } from "../src/features/fieldwork/rules";
 
 const actor = (role: Actor["role"]): Actor => ({ userId: "me", role, settings: { employeesSeeAllTickets: true, employeesCreateTickets: true } });
 
@@ -14,6 +14,17 @@ describe("who may change a treatment or a yield", () => {
     assert.equal(canEditFieldRecord(actor("employee"), "me"), true);
     assert.equal(canEditFieldRecord(actor("employee"), "someone"), false);
     assert.equal(canEditFieldRecord(actor("employee"), null), false);
+  });
+});
+
+describe("who may plan a treatment and who may mark it done", () => {
+  test("managers plan; anyone who records work marks a plan done", () => {
+    for (const role of ["owner", "admin"] as const) {
+      assert.equal(canPlanTreatment(actor(role)), true);
+      assert.equal(canCompleteTreatment(actor(role)), true);
+    }
+    assert.equal(canPlanTreatment(actor("employee")), false);
+    assert.equal(canCompleteTreatment(actor("employee")), true);
   });
 });
 
@@ -70,5 +81,43 @@ describe("product amounts", () => {
     assert.deepEqual(lineAmounts(0.025, null, 12.3456), { dose: 0.025, quantity: 0.30864 });
     assert.deepEqual(lineAmounts(2, 9, 4), { dose: 2, quantity: 9 }, "a measured total is kept as given");
     assert.throws(() => lineAmounts(null, null, 4));
+  });
+});
+
+describe("one product line over several fields", () => {
+  test("a dose applies to every field, each total from its own area", () => {
+    assert.deepEqual(spreadLine(1.5, null, [10, 2.5, 0.3333]), [
+      { dose: 1.5, quantity: 15 },
+      { dose: 1.5, quantity: 3.75 },
+      { dose: 1.5, quantity: 0.49995 },
+    ]);
+  });
+
+  test("a total without a dose is spread by area and gives the dose", () => {
+    assert.deepEqual(spreadLine(null, 30, [10, 5]), [
+      { dose: 2, quantity: 20 },
+      { dose: 2, quantity: 10 },
+    ]);
+    assert.deepEqual(spreadLine(null, 10, [1, 2]), [
+      { dose: 3.333333, quantity: 3.333333 },
+      { dose: 3.333333, quantity: 6.666667 },
+    ]);
+  });
+
+  test("a measured total with a dose keeps the dose and spreads the total", () => {
+    assert.deepEqual(spreadLine(2, 33, [10, 5]), [
+      { dose: 2, quantity: 22 },
+      { dose: 2, quantity: 11 },
+    ]);
+  });
+
+  test("one field is the same as lineAmounts", () => {
+    for (const [dose, quantity] of [
+      [2.5, null],
+      [null, 10],
+      [2, 9],
+    ] as const)
+      assert.deepEqual(spreadLine(dose, quantity, [4]), [lineAmounts(dose, quantity, 4)]);
+    assert.throws(() => spreadLine(null, null, [4]));
   });
 });

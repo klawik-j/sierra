@@ -14,6 +14,10 @@ export interface MapShape {
   tone: "field" | "parcel" | "preview";
   /** Shown on the shape. */
   label?: string;
+  /** A field filled with its own colour (what it grows) instead of the map's outline colour. */
+  color?: string;
+  /** Highlighted, as one of several picked (see also `selectedId`). */
+  selected?: boolean;
 }
 
 /**

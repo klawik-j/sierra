@@ -7,6 +7,7 @@ import { activityText, useActivity } from "../notifications";
 import { assetDeadlines, assetIcon, AssetStatusBadge, useAssets } from "../assets";
 import { Avatar, Badge, Button, Card, cx, EmptyState, PageLoader, Section } from "../../core/ui";
 import { AwayList, useAway, useWorkTime } from "../worktime";
+import { PlannedTreatments } from "../fieldwork";
 import { smartSort, TicketLink, TicketList, useTickets } from "../tickets";
 import { useForms } from "../../core/forms";
 import { dayStr, dueState, todayStr, useFmt } from "../../core/format";
@@ -99,6 +100,8 @@ export function DashboardPage() {
           >
             {data.mine.length ? <TicketList tickets={data.mine.slice(0, 6)} assets={assetMap} /> : <EmptyState icon={<CircleCheck size={24} aria-hidden />} title={t("dash.noTasks")} text={t("dash.noTasksText")} />}
           </Section>
+
+          <PlannedTreatments />
 
           {secondary.length > 0 && (
             <Section title={t("dash.overdue")} count={secondary.length}>

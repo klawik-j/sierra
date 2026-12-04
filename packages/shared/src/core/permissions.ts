@@ -21,6 +21,8 @@ export const capabilities = [
   "fieldwork.record",
   /** Plan crops per field and season, keep the product list, correct anyone's records. */
   "fieldwork.manage",
+  /** Plan treatments ahead (on one or many fields) and hand a plan to a worker as a ticket. Marking a plan done is `fieldwork.record`. */
+  "fieldwork.plan",
   /** Prices, purchases, costs, revenues and the economics report. Employees see no money at all. */
   "economics.manage",
 ] as const;

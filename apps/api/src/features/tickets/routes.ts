@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { canEditTicket, canViewTicket, canWorkOnTicket, ticketCreateInput, ticketInput } from "@sierra/shared";
+import { canEditTicket, canViewTicket, canWorkOnTicket, ticketInput } from "@sierra/shared";
 import { db } from "../../db/client.js";
 import { activity, checklistItems, comments, files, ticketAssets, ticketAssignees, ticketContacts, tickets, timeLogs } from "../../db/schema.js";
 import { activityDto, logActivity, notify } from "../../core/activity.js";
@@ -12,8 +11,8 @@ import { assertAssetIds } from "../assets/index.js";
 import { assertContactIds } from "../contacts/index.js";
 import { fileDto, type FileOwner, registerFileOwner } from "../files/index.js";
 import { orgRoute } from "../../core/route.js";
-import { nextTicketNumber } from "./numbering.js";
 import { toDtos } from "./dto.js";
+import { createTicket } from "./create.js";
 import { assertMembers, assertCategory } from "./refs.js";
 import { categoryRoutes } from "./categories.js";
 import { checklistRoutes } from "./checklist.js";
@@ -90,28 +89,7 @@ export async function ticketRoutes(app: FastifyInstance) {
     };
   });
 
-  orgRoute(app, "POST /tickets", async (req) => {
-    requireCap(req, "tickets.create");
-    const orgId = req.org.id;
-    const actorId = req.user.id;
-    const { assigneeIds, assetIds, contactIds, checklist, ...fields } = ticketCreateInput.parse(req.body);
-    if (!allowed(req, "tickets.assign") && assigneeIds.some((u) => u !== actorId)) throw forbidden("You can only assign tickets to yourself");
-    await Promise.all([assertMembers(orgId, assigneeIds), assertAssetIds(orgId, assetIds), assertContactIds(orgId, contactIds), assertCategory(orgId, fields.categoryId)]);
-
-    const id = randomUUID();
-    const number = await db.transaction(async (tx) => {
-      const next = await nextTicketNumber(tx, orgId);
-      await tx.insert(tickets).values({ id, orgId, number: next, ...fields, reporterId: actorId, completedAt: fields.status === "done" ? new Date() : null });
-      if (assigneeIds.length) await tx.insert(ticketAssignees).values([...new Set(assigneeIds)].map((userId) => ({ orgId, ticketId: id, userId })));
-      if (assetIds.length) await tx.insert(ticketAssets).values([...new Set(assetIds)].map((assetId) => ({ orgId, ticketId: id, assetId })));
-      if (contactIds.length) await tx.insert(ticketContacts).values([...new Set(contactIds)].map((contactId) => ({ orgId, ticketId: id, contactId })));
-      if (checklist.length) await tx.insert(checklistItems).values(checklist.map((text, position) => ({ id: randomUUID(), orgId, ticketId: id, text, position })));
-      await logActivity(tx, { orgId, entityType: "ticket", entityId: id, entityLabel: `${req.org.ticketPrefix}-${next} ${fields.title}`, actorId, action: "created" });
-      await notify(tx, { orgId, ticketId: id, actorId, type: "assigned", userIds: assigneeIds });
-      return next;
-    });
-    return { id, key: `${req.org.ticketPrefix}-${number}` };
-  });
+  orgRoute(app, "POST /tickets", (req) => createTicket(req, req.body));
 
   orgRoute(app, "PATCH /tickets/:id", async (req) => {
     const orgId = req.org.id;

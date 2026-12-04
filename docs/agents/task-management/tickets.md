@@ -11,7 +11,7 @@ Feature folder: `tickets`.
 | Where | Holds |
 |---|---|
 | `packages/shared/src/features/tickets/` | `enums.ts` (`ticketStatuses`, `openStatuses`, `isOpenStatus()`, `priorities`), `rules.ts` (`canViewTicket()`, `canWorkOnTicket()`, `canEditTicket()`), `schemas.ts` (`ticketInput`, `ticketCreateInput`, `commentInput`, `checklistItemInput`, `checklistItemUpdate`, `timeLogInput`, `categoryInput`), `types.ts` (`TicketDto` for lists, `TicketDetailDto` for one ticket, `CategoryDto`), `contract.ts` |
-| `apps/api/src/features/tickets/` | `routes.ts` (list, read, create, update, delete; the ticket's file rules, `ticketFiles`), `comments.ts`, `checklist.ts`, `time.ts`, `categories.ts` (their endpoints), `access.ts` (`loadTicket()`, `touchTicket()`, `visibleTicketIds()`), `dto.ts` (`toDtos()`), `refs.ts` (`assertMembers()`, `assertCategory()`), `numbering.ts` (`nextTicketNumber()`) |
+| `apps/api/src/features/tickets/` | `routes.ts` (list, read, create, update, delete; the ticket's file rules, `ticketFiles`), `comments.ts`, `checklist.ts`, `time.ts`, `categories.ts` (their endpoints), `access.ts` (`loadTicket()`, `touchTicket()`, `visibleTicketIds()`), `dto.ts` (`toDtos()`), `refs.ts` (`assertMembers()`, `assertCategory()`), `numbering.ts` (`nextTicketNumber()`), `create.ts` (`createTicket()`: `POST /tickets` with every check, plus writes of another feature in the same transaction; fieldwork turns a plan into a ticket with it) |
 | `apps/web/src/features/tickets/` | `TicketsPage.tsx` (`/tickets`: list, filters), `TicketBoard.tsx`, `TicketDrawer.tsx` (one ticket: status, people, photos, history) with `TicketChecklist.tsx`, `TicketTimeLogs.tsx`, `TicketComments.tsx` and `TicketBlock.tsx`, `TicketForm.tsx` (create and edit), `TicketRow.tsx` (`TicketRow`, `TicketList`, `TicketCounters`, `smartSort()`), `drawer.tsx` (`useTicketDrawer()`, `TicketLink`), `badges.tsx` (`StatusBadge`, `statusMeta`, `PriorityMark`, `DueBadge`, `CategoryTag`), `queries.ts` (`useTickets()`, `useTicket()`) |
 | `apps/web/src/features/settings/CategoriesPanel.tsx` | Managing categories |
 | `apps/web/src/core/AvatarStack.tsx` | `AvatarStack` |
@@ -63,7 +63,7 @@ All under `/api/o/:orgId`.
 
 ## Rules
 
-- **Numbering.** `nextTicketNumber(tx, orgId)` increments `organizations.ticketSeq`; `POST /tickets` calls it and inserts the ticket in one transaction, and the row lock on the farm keeps numbers unique per farm. Anything else that creates tickets must do the same (`POST /notes/:id/convert` does).
+- **Numbering.** `nextTicketNumber(tx, orgId)` increments `organizations.ticketSeq`; `POST /tickets` calls it and inserts the ticket in one transaction, and the row lock on the farm keeps numbers unique per farm. Anything else that creates tickets must do the same (`POST /notes/:id/convert` does), or call `createTicket()` (`POST /treatments/ticket` does).
 - **References.** `assigneeIds` must be active members, `assetIds` and `contactIds` live rows of the same farm, `categoryId` a category of the farm; otherwise 400 `invalid_reference`.
 - **PATCH semantics.** `assetIds` and `contactIds` replace the whole set. `assigneeIds` is diffed against the current assignees. Only keys present in the body are touched. An id listed twice in any of the three counts once, on create and on edit.
 - **Status.** Any status can follow any other. `completedAt` is set when the status becomes `done` and cleared otherwise.
@@ -80,7 +80,7 @@ All under `/api/o/:orgId`.
 - The board has four columns (`todo`, `in_progress`, `blocked`, `done`); cancelled tickets only appear in the list with scope `all`. The done column shows the last 14 days unless the scope is `all`. Dragging a card to another column changes the status; a card is draggable only when `canWorkOnTicket`.
 - A ticket opens in `TicketDrawer`, mounted once in `Layout` and driven by the `?t=<ticketId>` query parameter, so it works on top of any screen and as a deep link. Open one with `useTicketDrawer().open(id)` or render a `TicketLink`.
 - The drawer footer offers the one obvious next step for the current status (start, done, resume, reopen), "blocked" while in progress, and a photo button that tags the photo "before" on a to-do ticket and "after" otherwise.
-- `TicketForm` is opened with `useForms().open({ kind: "ticket", ticket?, preset? })`. When editing it sends only the fields that changed: the history stays meaningful, and an untouched field (assignees, for example) is not checked against a permission the user may lack. After creating, it opens the new ticket in the drawer.
+- `TicketForm` is opened with `useForms().open({ kind: "ticket", ticket?, preset? })`; a preset may fill the title, description, checklist (shown read-only, sent on create), due day, assets and contacts, and with `treatmentIds` the form creates the ticket through `POST /treatments/ticket` (a planned treatment handed to a worker). When editing it sends only the fields that changed: the history stays meaningful, and an untouched field (assignees, for example) is not checked against a permission the user may lack. After creating, it opens the new ticket in the drawer.
 - `smartSort` is the default order everywhere tickets are listed: open first, then due date, priority, status, newest.
 
 ## Tests

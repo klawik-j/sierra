@@ -162,6 +162,8 @@ export const en: Record<keyof typeof pl, string> = {
   "quick.treatmentHint": "Spraying, fertilizing, sowing – which field and with what",
   "err.crop_in_use": "Treatments or yields are recorded for this crop, so it cannot be deleted. It can be corrected.",
   "err.product_unit_locked": "Treatments or purchases already use this product, so its unit cannot change.",
+  "err.treatment_done": "This treatment is already done. Refresh the view.",
+  "err.treatment_has_ticket": "This treatment already has a ticket.",
   "err.satellite_busy": "The server is processing another satellite image. Try again in a moment.",
   "err.satellite_unavailable": "The satellite image service is not responding. Try again later.",
 

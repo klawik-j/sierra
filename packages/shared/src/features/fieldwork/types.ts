@@ -1,5 +1,5 @@
 import type { ProductKind, ProductUnit } from "../products";
-import type { CropCode, CropRole, TreatmentKind, YieldOutput, YieldUnit } from "./enums";
+import type { CropCode, CropRole, TreatmentKind, TreatmentStatus, YieldOutput, YieldUnit } from "./enums";
 
 /** What a field grows in one season. */
 export interface CropDto {
@@ -40,6 +40,10 @@ export interface TreatmentDto {
   cropId: string | null;
   season: number;
   kind: TreatmentKind;
+  /** Planned treatments do not count as work done: not in economics, not in the plant protection record. */
+  status: TreatmentStatus;
+  /** Shared by the records of one treatment saved on several fields at once; null for a treatment of one field. */
+  groupId: string | null;
   date: string;
   startTime: string | null;
   areaHa: number;
@@ -54,6 +58,12 @@ export interface TreatmentDto {
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A treatment saved on several fields: the group (null for one field) and one record per field, in the order sent. */
+export interface TreatmentBatchDto {
+  groupId: string | null;
+  ids: string[];
 }
 
 export interface YieldDto {

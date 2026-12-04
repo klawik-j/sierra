@@ -35,3 +35,9 @@
 .land-map .land-map-label::before {
   display: none;
 }
+
+/* A field picked among several (selecting fields for a treatment). */
+.land-map .land-map-label-selected {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
