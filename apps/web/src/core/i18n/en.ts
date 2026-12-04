@@ -11,6 +11,7 @@ import { en as records } from "../../features/records/en";
 import { en as satellite } from "../../features/satellite/en";
 import { en as economics } from "../../features/economics/en";
 import { en as stock } from "../../features/stock/en";
+import { en as ksef } from "../../features/ksef/en";
 import { en as rotation } from "../../features/rotation/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
@@ -207,6 +208,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...satellite,
   ...economics,
   ...stock,
+  ...ksef,
   ...rotation,
   ...records,
   ...search,

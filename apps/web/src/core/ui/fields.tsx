@@ -1,5 +1,5 @@
 import { CircleAlert } from "lucide-react";
-import { useId, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cx } from "./cx";
 
 const controlClass =
@@ -79,8 +79,16 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
 }
 
 export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // On a narrow screen the options scroll sideways: keep the chosen one in view.
+  useEffect(() => {
+    const box = ref.current;
+    const on = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
+    if (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [value]);
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex max-w-full gap-1 overflow-x-auto rounded-control bg-surface-3 p-1 scrollbar-none", className)}>
+    <div ref={ref} role="radiogroup" aria-label={label} className={cx("relative inline-flex max-w-full gap-1 overflow-x-auto rounded-control bg-surface-3 p-1 scrollbar-none", className)}>
       {options.map((o) => (
         <button
           key={o.value}

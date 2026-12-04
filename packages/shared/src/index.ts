@@ -8,6 +8,7 @@ export * from "./features/fields";
 export * from "./features/fieldwork";
 export * from "./features/lpis";
 export * from "./features/files";
+export * from "./features/ksef";
 export * from "./features/notes";
 export * from "./features/notifications";
 export * from "./features/products";

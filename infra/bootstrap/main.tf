@@ -116,6 +116,23 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"]
   }
 
+  # The main stack's own parameters (/sierra/*), e.g. the SecureString key that encrypts farms' secrets.
+  # SecureStrings use the AWS-managed aws/ssm key, whose key policy already allows the account's principals via SSM.
+  statement {
+    sid = "AppParameters"
+    actions = [
+      "ssm:PutParameter", "ssm:GetParameter", "ssm:GetParameters", "ssm:DeleteParameter",
+      "ssm:AddTagsToResource", "ssm:ListTagsForResource",
+    ]
+    resources = ["arn:${local.partition}:ssm:${var.aws_region}:${local.account_id}:parameter/${local.prefix}/*"]
+  }
+
+  statement {
+    sid       = "DescribeParameters"
+    actions   = ["ssm:DescribeParameters"]
+    resources = ["*"]
+  }
+
   statement {
     sid       = "AmiParameter"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]

@@ -5,3 +5,4 @@ export { RevenueForm } from "./RevenueForm";
 export { TreatmentCost } from "./TreatmentCost";
 export { download } from "./exportCsv";
 export { useMoney } from "./labels";
+export { useEconomicsSettings } from "./queries";

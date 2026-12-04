@@ -766,7 +766,8 @@ export const purchases = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.orgId, t.date)],
+  // One purchase per imported document: a KSeF invoice cannot become two purchases. Typed-in ones have no `sourceRef`.
+  (t) => [index().on(t.orgId, t.date), uniqueIndex().on(t.orgId, t.source, t.sourceRef)],
 );
 
 /** One line of a purchase. Money in whole grosze. `productId` is null only for an imported line not matched to a product yet. */
@@ -859,6 +860,125 @@ export const revenues = pgTable(
     unit: text(),
   },
   (t) => [index().on(t.orgId, t.season), index().on(t.cropId)],
+);
+
+/**
+ * A farm's link to KSeF (one per farm): its NIP and the KSeF token the owner pasted, sealed with AES-256-GCM
+ * (`core/secrets.ts`; never sent back to a browser), how far invoices have been read and how the last sync went.
+ */
+export const ksefConnections = pgTable("ksef_connections", {
+  orgId: orgId().primaryKey(),
+  nip: text().notNull(),
+  /** "prod" or "test" (the ministry's test environment, for farms the server allows). */
+  environment: text().notNull().default("prod"),
+  tokenCipher: text().notNull(),
+  tokenNonce: text().notNull(),
+  tokenKeyId: text().notNull(),
+  /** The token's reference number (its first part, not secret): what KSeF lists it under. */
+  tokenRef: text().notNull(),
+  tokenValidTo: ts("token_valid_to"),
+  /** YYYY-MM-DD: invoices stored in KSeF from this day were asked for at the first sync. */
+  syncFrom: text().notNull(),
+  /** KSeF's High Water Mark after the last sync: every invoice stored before it has been read. The next sync starts here. */
+  hwm: ts("hwm"),
+  /** "ok", "error" or "reconnect", with the error's code and KSeF's own words. */
+  state: text().notNull().default("ok"),
+  error: text(),
+  errorDetail: text(),
+  /** When the last sync started (also one that failed), and how many new invoices the last finished one brought. */
+  lastSyncAt: ts("last_sync_at"),
+  lastSyncCount: integer(),
+  connectedBy: userRef(),
+  connectedAt: ts("connected_at").notNull().defaultNow(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * Purchase invoices downloaded from KSeF (the farm is the buyer), each once (`ksefNumber`). `xml` is the invoice as KSeF
+ * keeps it, for audit; its lines are read into `ksef_invoice_lines`. Approving makes a purchase (`purchaseId`) and costs.
+ */
+export const ksefInvoices = pgTable(
+  "ksef_invoices",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    ksefNumber: text().notNull(),
+    environment: text().notNull(),
+    kind: text().notNull(),
+    number: text().notNull(),
+    issueDate: text().notNull(),
+    deliveryDate: text(),
+    sellerNip: text(),
+    sellerName: text(),
+    buyerNip: text(),
+    buyerName: text(),
+    currency: text().notNull().default("PLN"),
+    netAmount: money().notNull(),
+    vatAmount: money().notNull(),
+    grossAmount: money().notNull(),
+    /** A correction: the KSeF number of the invoice it corrects. */
+    corrects: text(),
+    correctionReason: text(),
+    /** Why the invoice could not be read; such an invoice can only be left out. */
+    readError: text(),
+    permanentStorageAt: ts("permanent_storage_at"),
+    xml: text().notNull(),
+    status: text().notNull().default("new"),
+    purchaseId: text().references(() => purchases.id, { onDelete: "set null" }),
+    decidedBy: userRef(),
+    decidedAt: ts("decided_at"),
+    importedAt: ts("imported_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.orgId, t.ksefNumber), index().on(t.orgId, t.status)],
+);
+
+/** The lines of an imported invoice as the seller wrote them, and, once approved, what each became. Money in grosze. */
+export const ksefInvoiceLines = pgTable(
+  "ksef_invoice_lines",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    invoiceId: text()
+      .notNull()
+      .references(() => ksefInvoices.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    description: text().notNull(),
+    code: text(),
+    unit: text(),
+    quantity: doublePrecision(),
+    unitPrice: doublePrecision(),
+    netAmount: money().notNull(),
+    grossAmount: money().notNull(),
+    vatRate: text(),
+    before: boolean().notNull().default(false),
+    /** "product", "cost" or "ignore"; null until approved. */
+    action: text(),
+    productId: text().references(() => products.id, { onDelete: "set null" }),
+    packSize: doublePrecision(),
+    packUnit: text(),
+    costCategory: text(),
+    purchaseLineId: text().references(() => purchaseLines.id, { onDelete: "set null" }),
+    costId: text().references(() => costs.id, { onDelete: "set null" }),
+  },
+  (t) => [index().on(t.invoiceId), index().on(t.orgId)],
+);
+
+/** What the farm decided for a line, per seller and line text (`lineKey`), suggested for that seller's next invoices. */
+export const ksefMappings = pgTable(
+  "ksef_mappings",
+  {
+    orgId: orgId(),
+    /** The seller's NIP; "" when the invoice had none. */
+    sellerNip: text().notNull(),
+    lineKey: text().notNull(),
+    action: text().notNull(),
+    productId: text().references(() => products.id, { onDelete: "cascade" }),
+    packSize: doublePrecision(),
+    packUnit: text(),
+    costCategory: text(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.sellerNip, t.lineKey] })],
 );
 
 /**

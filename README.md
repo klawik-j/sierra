@@ -74,6 +74,7 @@ flowchart LR
 | Files | private S3 bucket, versioned, noncurrent versions expire after 30 days |
 | Edge | CloudFront default certificate, `PriceClass_100`, `/assets/*` cached, everything else pass-through |
 | Access | no SSH; SSM Session Manager / Run Command; IMDSv2 required |
+| Secrets | the key that encrypts farms' KSeF tokens: an SSM SecureString (`/sierra/secrets-key`, random, made by Terraform), written into `/etc/sierra.env` on each deploy |
 | IaC | Terraform in `infra/` (+ `infra/bootstrap/` for CI roles), state in `s3://static-sites-terraform-state-<account>/sierra/` |
 
 ```bash
@@ -93,6 +94,8 @@ terraform -chdir=infra output url
 ```
 
 **Sign-up.** A fresh deployment lets anyone with the address create a farm. Create yours at `/register`, then close sign-up: set the repository variable `ALLOW_SIGNUP` to `false` (applied on the next deploy) or run `ALLOW_SIGNUP=false npm run deploy`. People still join existing farms through invitation links.
+
+**KSeF test environment.** Farms listed in `ksef_test_orgs` (`infra/production.auto.tfvars`) may connect to the ministry's KSeF TEST environment; everyone else uses production KSeF.
 
 Shell on the instance: `aws ssm start-session --target $(terraform -chdir=infra output -raw instance_id)`.
 Logs: `journalctl -u sierra`. Settings: `/etc/sierra.env`.

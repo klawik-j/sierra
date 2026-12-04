@@ -32,6 +32,12 @@ data "aws_iam_policy_document" "app" {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.releases.arn}/*"]
   }
+  # The key that encrypts farms' secrets, read by install-release.sh. SecureString with the AWS-managed aws/ssm key,
+  # whose key policy lets every principal of the account decrypt through SSM: no KMS statement is needed.
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = [aws_ssm_parameter.secrets_key.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "app" {

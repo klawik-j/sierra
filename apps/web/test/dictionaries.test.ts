@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { absenceKinds, assetStatuses, assetTypes, contactCategories, costBases, cropCodes, cropRoles, fileTags, gmlErrors, gmlWarnings, lpisActions, lpisChangeKinds, lpisStatuses, meterKinds, notificationTypes, priorities, productKinds, productUnits, recordGaps, reportCostKeys, revenueKinds, roles, stockEntryKinds, stockWarnings, ticketStatuses, treatmentKinds, treatmentStatuses, vatRates, yieldOutputs, yieldUnits } from "@sierra/shared";
+import { absenceKinds, ksefConnectionStates, ksefInvoiceKinds, ksefInvoiceStatuses, ksefLineActions, ksefSuggestionSources, assetStatuses, assetTypes, contactCategories, costBases, cropCodes, cropRoles, fileTags, gmlErrors, gmlWarnings, lpisActions, lpisChangeKinds, lpisStatuses, meterKinds, notificationTypes, priorities, productKinds, productUnits, recordGaps, reportCostKeys, revenueKinds, roles, stockEntryKinds, stockWarnings, ticketStatuses, treatmentKinds, treatmentStatuses, vatRates, yieldOutputs, yieldUnits } from "@sierra/shared";
 import { en } from "../src/core/i18n/en";
 import { pl } from "../src/core/i18n/pl";
 
@@ -99,6 +99,11 @@ describe("enum labels", () => {
     ["ARiMR import action, and its map legend", lpisActions.flatMap((v) => [`lpis.action.${v}`, `lpis.legend.${v}`])],
     ["ARiMR parcel status", lpisStatuses.map((v) => `lpis.status.${v}`)],
     ["ARiMR parcel change", lpisChangeKinds.map((v) => `lpis.change.${v}`)],
+    ["KSeF invoice status, and its filter", ksefInvoiceStatuses.flatMap((v) => [`ksef.status.${v}`, `ksef.filter.${v}`])],
+    ["KSeF invoice kind", ksefInvoiceKinds.map((v) => `ksef.kind.${v}`)],
+    ["KSeF line action, and how a correction applies to it", ksefLineActions.flatMap((v) => [`ksef.action.${v}`, `ksef.applies.${v}`])],
+    ["KSeF suggestion source", ksefSuggestionSources.map((v) => `ksef.suggestion.${v}`)],
+    ["KSeF connection state", [...ksefConnectionStates, "off", "syncing", "expiring"].map((v) => `ksef.state.${v}`)],
     ["photo tag (except document)", fileTags.filter((v) => v !== "document").map((v) => `photos.tag.${v}`)],
   ];
 

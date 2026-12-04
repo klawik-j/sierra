@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>{{DATETIME}}</DataWytworzeniaFa>
+		<SystemInfo>Sierra test fixture</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>{{SELLER_NIP}}</NIP>
+			<Nazwa>Agro-Hurt Testowy Sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Nawozowa 12</AdresL1>
+			<AdresL2>62-200 Gniezno</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>biuro@agro-hurt.example</Email>
+			<Telefon>611234567</Telefon>
+		</DaneKontaktowe>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>{{BUYER_NIP}}</NIP>
+			<Nazwa>Gospodarstwo Rolne Jan Testowy</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>Polna 7</AdresL1>
+			<AdresL2>62-230 Witkowo</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>{{DATE}}</P_1>
+		<P_1M>Gniezno</P_1M>
+		<P_2>{{NUMBER}}</P_2>
+		<P_13_1>1690.00</P_13_1>
+		<P_14_1>388.70</P_14_1>
+		<P_13_2>5381.00</P_13_2>
+		<P_14_2>430.48</P_14_2>
+		<P_15>7890.18</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Saletra amonowa 34% luz</P_7>
+			<P_8A>t</P_8A>
+			<P_8B>2.5</P_8B>
+			<P_9A>1850.00</P_9A>
+			<P_11>4625.00</P_11>
+			<P_12>8</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Roundup 360 Plus 5L</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>4</P_8B>
+			<P_9A>189.00</P_9A>
+			<P_11>756.00</P_11>
+			<P_12>8</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>3</NrWierszaFa>
+			<P_7>Olej napędowy</P_7>
+			<P_8A>l</P_8A>
+			<P_8B>300</P_8B>
+			<P_9A>5.20</P_9A>
+			<P_11>1560.00</P_11>
+			<P_12>23</P_12>
+			<GTU>GTU_02</GTU>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>4</NrWierszaFa>
+			<P_7>Kawa ziarnista 1kg</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>2</P_8B>
+			<P_9A>65.00</P_9A>
+			<P_11>130.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<Platnosc>
+			<TerminPlatnosci>
+				<Termin>{{DATE}}</Termin>
+			</TerminPlatnosci>
+			<FormaPlatnosci>6</FormaPlatnosci>
+			<RachunekBankowy>
+				<NrRB>61109010140000071219812874</NrRB>
+			</RachunekBankowy>
+		</Platnosc>
+	</Fa>
+</Faktura>

@@ -6,6 +6,8 @@ import { logout } from "../auth";
 import { Categories } from "./CategoriesPanel";
 import { Profile, Appearance, Password } from "./ProfilePanels";
 import { Farm, Farms } from "./FarmPanels";
+import { Panel } from "./Panel";
+import { KsefConnection } from "../ksef";
 
 export function SettingsPage() {
   const t = useT();
@@ -18,6 +20,13 @@ export function SettingsPage() {
         <Appearance />
         <Password />
         {can("org.manage") && <Farm />}
+        {can("org.manage") && (
+          <div id="ksef" className="scroll-mt-20">
+            <Panel title={t("ksef.settingsTitle")} text={t("ksef.settingsText")}>
+              <KsefConnection />
+            </Panel>
+          </div>
+        )}
         {can("categories.manage") && <Categories />}
         <Farms />
         <div className="flex justify-start border-t border-line pt-6">

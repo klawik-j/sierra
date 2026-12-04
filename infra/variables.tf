@@ -41,3 +41,14 @@ variable "node_major" {
   type        = number
   default     = 24
 }
+
+variable "ksef_test_orgs" {
+  description = "Farms (organization ids, comma-separated) that may connect to the KSeF TEST environment instead of production. Empty: none."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^[0-9a-f,-]*$", var.ksef_test_orgs))
+    error_message = "Organization ids (lowercase UUIDs) separated by commas."
+  }
+}

@@ -14,11 +14,11 @@ How the app runs locally and in production, and what an agent may and may not to
 | `apps/api/build.mjs` | esbuild bundle of the API (workspace packages inlined, npm packages external) |
 | `apps/web/vite.config.ts` | Dev server on 5174, `/api` proxied to the API |
 | `docker-compose.yml` | Optional PostgreSQL 17 and MinIO for local use |
-| `infra/` | Terraform: EC2, EBS, S3, CloudFront, IAM; `user-data.sh.tftpl` (first boot), `install-release.sh` (each release) |
-| `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand |
+| `infra/` | Terraform: EC2, EBS, S3, CloudFront, IAM, the SSM SecureString `/sierra/secrets-key` (`secrets.tf`); `user-data.sh.tftpl` (first boot), `install-release.sh` (each release: also writes `SECRETS_KEY` from SSM and `KSEF_TEST_ORGS` into `/etc/sierra.env`); `production.auto.tfvars` (non-secret production settings: `ksef_test_orgs`) |
+| `infra/bootstrap/` | IAM roles for GitHub Actions, applied by hand (the deploy role may manage SSM parameters under `/sierra/*`) |
 | `scripts/deploy.sh` | Build, upload to S3, install on the instance through SSM |
 | `.github/workflows/test.yaml`, `.github/workflows/plan.yaml`, `.github/workflows/deploy.yaml` | CI |
-| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and stand-ins for the Geoportal parcel services (`e2e/geoportal.mjs`), for the satellite image catalogue and bucket (`e2e/satellite.mjs`) and for dane.gov.pl's plant protection register (`e2e/register.mjs`) |
+| `playwright.config.ts`, `e2e/server.mjs` | Browser tests: start the built app on port 3102 with a throwaway database, and stand-ins for the Geoportal parcel services (`e2e/geoportal.mjs`), for the satellite image catalogue and bucket (`e2e/satellite.mjs`), for dane.gov.pl's plant protection register (`e2e/register.mjs`) and for KSeF (`apps/api/test/ksef-fake.ts`, the API tests' stand-in, run through Node's type stripping) |
 | `scripts/coverage.mjs`, `scripts/check-generated.sh` | Coverage with its minimum; check that migrations and the icon sheet are up to date |
 
 ## Local
@@ -48,6 +48,11 @@ How the app runs locally and in production, and what an agent may and may not to
 | `SATELLITE_RATE_LIMIT` | `120` | Satellite requests per client and minute (the dates list is polled while dates are checked) |
 | `SATELLITE_CHECK_BUDGET_MS` | `5000` | How long one dates request spends checking dates for cloud before answering with the rest pending |
 | `SOR_API_URL`, `SOR_SYNC`, `SOR_SYNC_DELAY_MS`, `SOR_SYNC_HOURS` | dane.gov.pl's API, on, `30000`, `6` | Where and how often the plant protection register is checked for a new month (see [product-register.md](../farm-assets/product-register.md)); `SOR_SYNC=off` turns it off. Started by `src/index.ts` only, so tests and the seed never download it |
+| `SECRETS_KEY`, `SECRETS_KEY_PREVIOUS` | made up outside production | 32-byte key (base64 or hex) that encrypts farms' secrets (KSeF tokens) in the database; the previous one while rotating. Production reads it from SSM; without it there, KSeF cannot be connected. Locally a key is made in `.data/secrets.key` (or memory) |
+| `KSEF_URL`, `KSEF_TEST_URL` | the ministry's production and TEST API 2.0 | Where KSeF is (see [ksef.md](../farm-assets/ksef.md)) |
+| `KSEF_TEST_ORGS`, `KSEF_ALLOW_TEST` | empty, off | Farms (ids) that may connect to KSeF TEST; `true`: every farm. Production: the Terraform variable `ksef_test_orgs` |
+| `KSEF_SYNC`, `KSEF_SYNC_HOURS`, `KSEF_SYNC_DELAY_MS`, `KSEF_SYNC_MIN_MINUTES` | on, `24`, `120000`, `15` | The daily download (`off` turns it off; started by `src/index.ts` only); the least time between two syncs of a farm |
+| `KSEF_POLL_MS`, `KSEF_AUTH_TIMEOUT_MS`, `KSEF_EXPORT_TIMEOUT_MS`, `KSEF_MAX_EXPORTS`, `KSEF_MAX_PACKAGE_MB`, `KSEF_RATE_LIMIT` | `1000`, `60000`, `600000`, `12`, `200`, `10` | Polling of KSeF operations, exports per sync, the largest package, connect attempts per client and minute |
 | `ULDK_REQUESTS_PER_MINUTE` | | Only after GUGiK has whitelisted the server's IP: our own ULDK ceiling instead of the public limits |
 | `NODE_ENV` | | `production` turns on `Secure` cookies |
 | `LOG_LEVEL` | `info` | Fastify logger |
@@ -84,6 +89,6 @@ Consequences for code:
 ## What an agent must not do
 
 - Run `npm run deploy`, `scripts/deploy.sh`, `terraform apply` or `terraform destroy`, or any AWS command that changes state.
-- Change `infra/bootstrap/` (IAM roles for CI) or the workflows' permissions without being asked.
+- Change `infra/bootstrap/` (IAM roles for CI) or the workflows' permissions without being asked. (Phase B4 was asked to: the SSM statement, applied by hand following its README.)
 - Commit `.env`, `.data/` or credentials.
 - Merge to `master`: that deploys.

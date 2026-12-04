@@ -56,8 +56,8 @@ export function reportCsv(report: EconomicsReportDto, by: "fields" | "crops", t:
 }
 
 /** Hands a text file to the browser as a download. */
-export function download(fileName: string, content: string) {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+export function download(fileName: string, content: string, type = "text/csv;charset=utf-8") {
+  const blob = new Blob([content], { type });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = fileName;

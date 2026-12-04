@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>{{DATETIME}}</DataWytworzeniaFa>
+		<SystemInfo>Sierra test fixture</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>{{SELLER_NIP}}</NIP>
+			<Nazwa>Stacja Paliw Testowa s.c.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Paliwowa 3</AdresL1>
+			<AdresL2>62-230 Witkowo</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>stacja@paliwa.example</Email>
+			<Telefon>611234567</Telefon>
+		</DaneKontaktowe>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>{{BUYER_NIP}}</NIP>
+			<Nazwa>Gospodarstwo Rolne Jan Testowy</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>Polna 7</AdresL1>
+			<AdresL2>62-230 Witkowo</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>{{DATE}}</P_1>
+		<P_1M>Witkowo</P_1M>
+		<P_2>{{NUMBER}}</P_2>
+		<P_13_1>699.00</P_13_1>
+		<P_14_1>160.77</P_14_1>
+		<P_15>859.77</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Olej napędowy ON</P_7>
+			<P_8A>l</P_8A>
+			<P_8B>120</P_8B>
+			<P_9A>5.45</P_9A>
+			<P_11>654.00</P_11>
+			<P_12>23</P_12>
+			<GTU>GTU_02</GTU>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>AdBlue 10L</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9A>45.00</P_9A>
+			<P_11>45.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<Platnosc>
+			<Zaplacono>1</Zaplacono>
+			<DataZaplaty>{{DATE}}</DataZaplaty>
+			<FormaPlatnosci>2</FormaPlatnosci>
+		</Platnosc>
+	</Fa>
+</Faktura>
