@@ -1,8 +1,8 @@
-import { parcelText, type FieldCardDto, type ProtectionRecordDto, type TreatmentDto } from "@sierra/shared";
+import { locationText, type FieldCardDto, type ProtectionRecordDto, type TreatmentDto } from "@sierra/shared";
 import { dayStr } from "../../core/format";
 import { label, type TFn } from "../../core/i18n";
 import { cropName } from "../fieldwork";
-import { decimal, periodText, plDay, rowCrop, type FarmInfo } from "./protection";
+import { decimal, lpisLabel, periodText, plDay, rowCrop, type FarmInfo } from "./protection";
 
 /** A table cell of a PDF; `missing` cells hold an item the record lacks and are tinted. */
 export interface PdfCell {
@@ -58,7 +58,7 @@ export function protectionPdfModel(record: ProtectionRecordDto, farm: FarmInfo, 
   const body = record.rows.map((r, i): PdfCell[] => [
     cell(i + 1),
     cell(`${plDay(r.date)}\n${r.startTime ?? dash}`, missing("startTime", r)),
-    cell([r.fieldName + (r.fieldDeleted ? ` (${t("rec.fieldDeleted")})` : ""), parcelText(r.parcels) || dash].join("\n"), missing("location", r)),
+    cell([r.fieldName + (r.fieldDeleted ? ` (${t("rec.fieldDeleted")})` : ""), locationText(r, lpisLabel(t)) || dash].join("\n"), missing("location", r)),
     cell(r.crop ? [rowCrop(t, r), r.eppoCode ?? ""].filter(Boolean).join("\n") : null, missing("crop", r)),
     cell(r.bbch, missing("bbch", r)),
     cell(r.productId ? `${r.productName}\n${t("rec.pdf.regNo")} ${r.registrationNo ?? dash}` : null, missing("product", r) || missing("registrationNo", r)),
@@ -130,6 +130,17 @@ export function fieldCardPdfModel(card: FieldCardDto, farm: FarmInfo, t: TFn, lo
       [t("fields.soilClasses"), f.soilClasses.join(", ") || dash],
     ],
     tables: [
+      ...(card.lpis.length
+        ? [
+            {
+              title: t("card.lpis", { year: card.season }),
+              head: [t("card.lpisDesignation"), t("card.lpisCrop"), t("card.lpisDeclared")],
+              widths: [30, 70, 30],
+              body: card.lpis.map((l) => [cell(l.designation), cell(l.cropName), cell(ha(l.declaredAreaHa, locale))]),
+              empty: "",
+            },
+          ]
+        : []),
       {
         title: t("card.parcels"),
         head: [t("card.parcelId"), t("card.precinct"), t("card.commune"), t("card.parcelArea"), t("fields.soilClasses")],

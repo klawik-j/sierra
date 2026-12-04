@@ -66,11 +66,15 @@ function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null, o
   if (tone === "field" && fill) return { color: selected ? (base === "street" ? "#1c2420" : "#ffffff") : fill, weight: selected ? 4 : 2, fillColor: fill, fillOpacity: overData ? 0 : selected ? 0.65 : 0.3 };
   if (tone === "preview") return { color: "#38bdf8", weight: 3, fillColor: "#38bdf8", fillOpacity: 0.3 };
   if (tone === "exclusion") return { color: "#f97316", weight: 2, dashArray: "4 3", fillColor: "#f97316", fillOpacity: overData ? 0 : 0.35 };
+  if (tone === "lpis") {
+    const color = fill ?? "#38bdf8";
+    return { color: selected ? (base === "street" ? "#1c2420" : "#ffffff") : color, weight: selected ? 4 : 2.5, dashArray: "7 5", fillColor: color, fillOpacity: overData ? 0 : selected ? 0.45 : 0.2 };
+  }
   if (tone === "parcel") return { color: base === "street" ? "#1c2420" : "#ffffff", weight: 1.5, opacity: 0.9, dashArray: "5 4", fill: false };
   const color = base === "street" ? "#b3261e" : "#ffd84d";
   return { color, weight: selected ? 4 : 2.5, fillColor: color, fillOpacity: overData ? 0 : selected ? 0.32 : 0.12 };
 }
-const drawOrder: Record<MapShape["tone"], number> = { parcel: 0, field: 1, exclusion: 2, preview: 3 };
+const drawOrder: Record<MapShape["tone"], number> = { parcel: 0, field: 1, lpis: 2, exclusion: 3, preview: 4 };
 
 export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fitIds, selectedId, onShapeClick, onPick, editor, zoomHint, interaction = "page", className }: LandMapProps) {
   const t = useT();
@@ -210,7 +214,7 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
     byId.current.clear();
     labels.current = [];
     for (const shape of [...shapes].sort((a, b) => drawOrder[a.tone] - drawOrder[b.tone])) {
-      const interactive = clickable && shape.tone === "field";
+      const interactive = clickable && (shape.tone === "field" || shape.tone === "lpis");
       const selected = shape.id === selectedId || !!shape.selected;
       const layer = L.geoJSON(shape.geometry, { style: styleOf(shape.tone, selected, base, !!raster, shape.color), interactive });
       if (interactive) {

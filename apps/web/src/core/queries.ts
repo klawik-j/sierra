@@ -34,6 +34,10 @@ export function useOrgApi() {
         form.append("file", file);
         return api<ResOf<RouteOf<OrgRoutes, "POST", "/files">>>(`/api/o/${orgId}/files`, { method: "POST", body: form });
       },
+      /** A `multipart/form-data` endpoint of the contract (one without path parameters); append text fields before the file. */
+      postForm<P extends PathsOf<OrgRoutes, "POST">>(path: P, form: FormData) {
+        return api<ResOf<RouteOf<OrgRoutes, "POST", P>>>(`/api/o/${orgId}${path}`, { method: "POST", body: form });
+      },
       fileUrl: (id: string, variant?: Parameters<typeof fileUrl>[2]) => fileUrl(orgId, id, variant),
     }),
     [orgId],

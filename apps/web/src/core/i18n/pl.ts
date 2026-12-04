@@ -4,6 +4,7 @@ import { pl as notes } from "../../features/notes/pl";
 import { pl as assets } from "../../features/assets/pl";
 import { pl as fields } from "../../features/fields/pl";
 import { pl as fieldwork } from "../../features/fieldwork/pl";
+import { pl as lpis } from "../../features/lpis/pl";
 import { pl as products } from "../../features/products/pl";
 import { pl as records } from "../../features/records/pl";
 import { pl as satellite } from "../../features/satellite/pl";
@@ -200,6 +201,7 @@ export const pl = {
   ...dashboard,
   ...fields,
   ...fieldwork,
+  ...lpis,
   ...files,
   ...notes,
   ...notifications,

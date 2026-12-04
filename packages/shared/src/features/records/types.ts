@@ -1,11 +1,15 @@
 import type { CropCode, CropDto, TreatmentDto, TreatmentKind, YieldDto } from "../fieldwork";
 import type { FieldDto, ParcelDataDto } from "../fields";
 import type { FileDto } from "../files";
+import type { LpisParcelDto } from "../lpis";
 import type { ProductUnit } from "../products";
 import type { RecordGap } from "./enums";
 
 /** A cadastral parcel as the records name it: identifier, precinct, area and soil classes, without the outline. */
 export type RecordParcelDto = Omit<ParcelDataDto, "geometry" | "computedAreaHa">;
+
+/** A declared agricultural parcel (działka rolna) of the area-aid application as the records name it. */
+export type RecordLpisDto = Pick<LpisParcelDto, "season" | "designation" | "cropName" | "cropCode" | "declaredAreaHa">;
 
 /**
  * One line of the plant protection record (ewidencja zabiegów środkami ochrony roślin): one plant protection product
@@ -25,7 +29,12 @@ export interface ProtectionRowDto {
   fieldName: string;
   /** The field was deleted later; its records stay. */
   fieldDeleted: boolean;
-  /** The location: the field's cadastral parcels (TERYT identifiers), in identifier order. */
+  /**
+   * The location, as Implementing Reg. (EU) 2023/564 wants it: the field's agricultural parcels (działki rolne) of the
+   * season's area-aid application, by designation, when it was imported; otherwise the cadastral parcels below.
+   */
+  lpis: string[];
+  /** The field's cadastral parcels (TERYT identifiers), in identifier order. */
   parcels: Pick<RecordParcelDto, "teryt" | "number" | "precinct">[];
   cropId: string | null;
   crop: CropCode | null;
@@ -77,6 +86,8 @@ export interface FieldCardDto {
     deleted: boolean;
   };
   parcels: RecordParcelDto[];
+  /** The field's agricultural parcels of the season's area-aid application, when it was imported. */
+  lpis: RecordLpisDto[];
   crops: CropDto[];
   /** Done treatments of the season, oldest first. */
   treatments: TreatmentDto[];

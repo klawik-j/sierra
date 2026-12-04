@@ -6,7 +6,7 @@ import type { ProtectionRowDto } from "./types";
 export interface ProtectionSource {
   treatments: readonly TreatmentDto[];
   crops: readonly Pick<CropDto, "id" | "crop" | "name" | "eppoCode">[];
-  fields: readonly { id: string; name: string; deleted: boolean; parcels: ProtectionRowDto["parcels"] }[];
+  fields: readonly { id: string; name: string; deleted: boolean; parcels: ProtectionRowDto["parcels"]; lpis?: readonly { season: number; designation: string }[] }[];
   /** The authorisation number of each product: the farm's own, else its register entry's. */
   products: readonly { id: string; registrationNo: string | null }[];
   people: readonly { id: string; name: string }[];
@@ -22,7 +22,7 @@ export function rowGaps(row: Omit<ProtectionRowDto, "gaps">): RecordGap[] {
     eppo: !row.cropId || !!row.eppoCode,
     bbch: row.bbch !== null,
     reason: !!row.reason?.trim(),
-    location: row.parcels.length > 0,
+    location: row.lpis.length > 0 || row.parcels.length > 0,
   };
   return recordGaps.filter((g) => !has[g]);
 }
@@ -58,6 +58,7 @@ export function protectionRows(src: ProtectionSource): ProtectionRowDto[] {
       fieldId: t.fieldId,
       fieldName: field?.name ?? t.fieldName,
       fieldDeleted: field?.deleted ?? false,
+      lpis: (field?.lpis ?? []).filter((l) => l.season === t.season).map((l) => l.designation),
       parcels: field?.parcels ?? [],
       cropId: crop ? t.cropId : null,
       crop: crop?.crop ?? null,
@@ -119,6 +120,14 @@ export function parcelText(parcels: ProtectionRowDto["parcels"]): string {
     groups.set(prefix, group);
   }
   return [...groups].map(([prefix, g]) => `${g.name ? `${g.name} (${prefix})` : prefix}: ${g.numbers.join(", ")}`).join("; ");
+}
+
+/**
+ * The location of a line as the record prints it: the agricultural parcels of the season's application when there are
+ * any ("działki rolne A, B (wniosek 2027)" in the words `lpisLabel` gives), else the cadastral parcels (`parcelText`).
+ */
+export function locationText(row: Pick<ProtectionRowDto, "lpis" | "parcels" | "season">, lpisLabel: (designations: string, season: number) => string): string {
+  return row.lpis.length ? lpisLabel(row.lpis.join(", "), row.season) : parcelText(row.parcels);
 }
 
 /** A calendar year as a period of the record. */

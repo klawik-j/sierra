@@ -1,7 +1,7 @@
 /**
  * What a line of the plant protection record can lack (Implementing Reg. (EU) 2023/564, Annex, and art. 35 ust. 3 of
  * the Polish act): a spraying without a plant protection product, a product without its authorisation number, the start
- * time, the crop, the crop's EPPO code, the BBCH stage, the reason, the location (the field has no cadastral parcels).
+ * time, the crop, the crop's EPPO code, the BBCH stage, the reason, the location (the field has neither agricultural parcels of the season's application nor cadastral parcels).
  */
 export const recordGaps = ["product", "registrationNo", "startTime", "crop", "eppo", "bbch", "reason", "location"] as const;
 export type RecordGap = (typeof recordGaps)[number];

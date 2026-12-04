@@ -13,9 +13,10 @@ export interface MapShape {
   geometry: AreaGeometry;
   /**
    * `field`: a field's outline. `parcel`: a cadastral parcel inside it. `preview`: a parcel being looked at, not saved
-   * yet, or a shape being worked out. `exclusion`: an area of a field that is not treated.
+   * yet, or a shape being worked out. `exclusion`: an area of a field that is not treated. `lpis`: an agricultural
+   * parcel of the area-aid application (dashed, in `color` when given); tappable like a field.
    */
-  tone: "field" | "parcel" | "preview" | "exclusion";
+  tone: "field" | "parcel" | "preview" | "exclusion" | "lpis";
   /** Shown on the shape. */
   label?: string;
   /** A field filled with its own colour (what it grows) instead of the map's outline colour. */

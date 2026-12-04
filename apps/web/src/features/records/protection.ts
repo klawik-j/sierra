@@ -1,4 +1,4 @@
-import { parcelText, recordGapSeverity, type ProtectionRecordDto, type ProtectionRowDto, type RecordGap } from "@sierra/shared";
+import { locationText, recordGapSeverity, type ProtectionRecordDto, type ProtectionRowDto, type RecordGap } from "@sierra/shared";
 import type { TFn } from "../../core/i18n";
 import { cropName } from "../fieldwork";
 import type { Table } from "./files";
@@ -47,6 +47,7 @@ export function protectionTable(rows: readonly ProtectionRowDto[], t: TFn): Tabl
       t("rec.col.date"),
       t("rec.col.startTime"),
       t("rec.col.field"),
+      t("rec.col.lpis"),
       t("rec.col.parcels"),
       t("rec.col.crop"),
       t("rec.col.eppo"),
@@ -67,6 +68,7 @@ export function protectionTable(rows: readonly ProtectionRowDto[], t: TFn): Tabl
       r.date,
       r.startTime,
       r.fieldName,
+      r.lpis.join(", ") || null,
       r.parcels.map((p) => p.teryt).join(", ") || null,
       rowCrop(t, r) || null,
       r.eppoCode,
@@ -84,6 +86,9 @@ export function protectionTable(rows: readonly ProtectionRowDto[], t: TFn): Tabl
     ]),
   };
 }
+
+/** "działki rolne A, B (wniosek ARiMR 2027)": the location by the area-aid application's agricultural parcels. */
+export const lpisLabel = (t: TFn) => (list: string, year: number) => t("rec.lpis", { list, year });
 
 /** The farm and the period, for the second sheet of the spreadsheet. */
 export function protectionInfo(record: ProtectionRecordDto, farm: FarmInfo, t: TFn, generatedAt: Date): Table {
@@ -104,7 +109,8 @@ export function protectionInfo(record: ProtectionRecordDto, farm: FarmInfo, t: T
 
 /**
  * The record as JSON for other software: stable English keys (format `sierra.plant-protection-record/1`), days ISO,
- * the crop by EPPO code, the location by TERYT parcel identifiers.
+ * the crop by EPPO code, the location by the agricultural parcels of the season's application (when imported) and
+ * the TERYT cadastral parcel identifiers.
  */
 export function protectionJson(record: ProtectionRecordDto, farm: FarmInfo, t: TFn, generatedAt: Date) {
   return {
@@ -115,7 +121,14 @@ export function protectionJson(record: ProtectionRecordDto, farm: FarmInfo, t: T
     records: record.rows.map((r) => ({
       date: r.date,
       startTime: r.startTime,
-      field: { name: r.fieldName, deleted: r.fieldDeleted, cadastralParcels: r.parcels.map((p) => p.teryt), location: parcelText(r.parcels) || null },
+      field: {
+        name: r.fieldName,
+        deleted: r.fieldDeleted,
+        agriculturalParcels: r.lpis,
+        applicationYear: r.lpis.length ? r.season : null,
+        cadastralParcels: r.parcels.map((p) => p.teryt),
+        location: locationText(r, lpisLabel(t)) || null,
+      },
       crop: r.crop ? { eppoCode: r.eppoCode, name: rowCrop(t, r) } : null,
       bbch: r.bbch,
       product: r.productId ? { name: r.productName, authorisationNumber: r.registrationNo } : null,

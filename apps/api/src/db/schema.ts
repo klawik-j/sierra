@@ -218,6 +218,60 @@ export const fieldExclusions = pgTable(
   (t) => [index().on(t.orgId), index().on(t.fieldId)],
 );
 
+/**
+ * A season's area-aid application (wniosek o płatności obszarowe) as last imported from ARiMR's eWniosekPlus GML.
+ * The file itself is not kept.
+ */
+export const lpisImports = pgTable(
+  "lpis_imports",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    /** The application year, which is the harvest year. */
+    season: integer().notNull(),
+    /** "ewniosekplus-gml". */
+    source: text().notNull(),
+    fileName: text().notNull(),
+    farmNumber: text(),
+    parcelCount: integer().notNull(),
+    /** Designations left out, so a corrected file does not offer them as new. */
+    skipped: jsonb().$type<string[]>().notNull().default([]),
+    importedBy: userRef(),
+    importedAt: ts("imported_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.orgId, t.season)],
+);
+
+/**
+ * A declared agricultural parcel (działka rolna, the LPIS/GSA parcel) of a season's application, linked to the field it
+ * is. A field may hold several; a parcel belongs to one field.
+ */
+export const lpisParcels = pgTable(
+  "lpis_parcels",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    season: integer().notNull(),
+    designation: text().notNull(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    cropName: text(),
+    cropCode: text(),
+    /** The crop in Sierra's list, as confirmed on import. */
+    crop: text(),
+    declaredAreaHa: doublePrecision(),
+    /** GeoJSON Polygon or MultiPolygon, WGS84, from the file. */
+    geometry: jsonb().$type<AreaGeometry>(),
+    areaHa: doublePrecision(),
+    payments: jsonb().$type<string[]>().notNull().default([]),
+    ecoSchemes: jsonb().$type<string[]>().notNull().default([]),
+    importedAt: ts("imported_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.orgId, t.season, t.designation), index().on(t.fieldId)],
+);
+
 export const meterReadings = pgTable(
   "meter_readings",
   {

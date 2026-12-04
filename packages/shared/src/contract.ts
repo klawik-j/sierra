@@ -6,6 +6,7 @@ import type { NotificationsRoutes } from "./features/notifications";
 import type { AssetsRoutes } from "./features/assets";
 import type { FieldsRoutes } from "./features/fields";
 import type { FieldworkRoutes } from "./features/fieldwork";
+import type { LpisRoutes } from "./features/lpis";
 import type { ProductsRoutes } from "./features/products";
 import type { RecordsRoutes } from "./features/records";
 import type { RotationRoutes } from "./features/rotation";
@@ -36,4 +37,4 @@ export interface RootRoutes extends AuthRootRoutes, FarmsRootRoutes, TeamRootRou
 }
 
 /** Endpoints of one farm. Paths are relative to `/api/o/:orgId`. */
-export interface OrgRoutes extends FarmsRoutes, TeamRoutes, TicketsRoutes, NotificationsRoutes, AssetsRoutes, FieldsRoutes, SatelliteRoutes, FieldworkRoutes, RotationRoutes, ProductsRoutes, RecordsRoutes, EconomicsRoutes, StockRoutes, ContactsRoutes, NotesRoutes, WorktimeRoutes, FilesRoutes {}
+export interface OrgRoutes extends FarmsRoutes, TeamRoutes, TicketsRoutes, NotificationsRoutes, AssetsRoutes, FieldsRoutes, LpisRoutes, SatelliteRoutes, FieldworkRoutes, RotationRoutes, ProductsRoutes, RecordsRoutes, EconomicsRoutes, StockRoutes, ContactsRoutes, NotesRoutes, WorktimeRoutes, FilesRoutes {}

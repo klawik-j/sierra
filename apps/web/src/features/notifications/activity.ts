@@ -14,6 +14,7 @@ export function activityText(t: TFn, a: ActivityDto, memberName: (id: string) =>
     if (a.action === "boundaryDrawn" || a.action === "boundaryReset") return t(`activity.${a.action}`);
     if (a.action === "fieldSplit" || a.action === "fieldMerged") return t(`activity.${a.action}`, { names: ((d.names as string[] | undefined) ?? []).join(", ") });
     if (a.action === "splitFrom" || a.action === "mergedInto") return t(`activity.${a.action}`, { name: String(d.name ?? "") });
+    if (a.action === "lpisImported") return t("activity.lpisImported", { list: ((d.designations as string[] | undefined) ?? []).join(", "), year: String(d.season ?? "") });
     if (a.action === "exclusionAdded" || a.action === "exclusionRemoved") return t(`activity.${a.action}`, { name: String(d.name ?? "") });
     if (a.action === "treatmentRemoved") return t("activity.treatmentRemoved", { kind: label(t, "treatmentKind", String(d.kind)), date: day(String(d.date)) });
     if (a.action === "yieldAdded") return t("activity.yieldAdded", { quantity: `${d.quantity} ${label(t, "yieldUnit", String(d.unit))}` });

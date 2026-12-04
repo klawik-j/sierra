@@ -8,6 +8,7 @@ import { orgRoute } from "../../core/route.js";
 import { recordFields } from "../fields/index.js";
 import { cropDtos, seasonQuery, treatmentDtos, yieldDtos } from "../fieldwork/index.js";
 import { fileDto } from "../files/index.js";
+import { lpisByField } from "../lpis/index.js";
 import { listMembers } from "../team/index.js";
 
 const MAX_PHOTOS = 12;
@@ -43,8 +44,10 @@ export async function recordRoutes(app: FastifyInstance) {
     );
     const productIds = [...new Set(done.flatMap((t) => t.products.map((l) => l.productId)))];
     const cropIds = [...new Set(done.flatMap((t) => (t.cropId ? [t.cropId] : [])))];
-    const [fields, cropList, productList, people] = await Promise.all([
-      recordFields(orgId, [...new Set(done.map((t) => t.fieldId))]),
+    const fieldIds = [...new Set(done.map((t) => t.fieldId))];
+    const [fields, lpis, cropList, productList, people] = await Promise.all([
+      recordFields(orgId, fieldIds),
+      lpisByField(orgId, fieldIds),
       cropIds.length ? cropDtos(orgId, inArray(crops.id, cropIds)) : [],
       productIds.length
         ? db
@@ -58,7 +61,7 @@ export async function recordRoutes(app: FastifyInstance) {
     const rows = protectionRows({
       treatments: done,
       crops: cropList,
-      fields: [...fields].map(([id, f]) => ({ id, name: f.name, deleted: f.deleted, parcels: f.parcels })),
+      fields: [...fields].map(([id, f]) => ({ id, name: f.name, deleted: f.deleted, parcels: f.parcels, lpis: lpis.get(id) ?? [] })),
       products: productList.map((r) => ({ id: r.id, registrationNo: r.own || r.register })),
       people: people.map((m) => ({ id: m.userId, name: m.name })),
     });
@@ -73,7 +76,8 @@ export async function recordRoutes(app: FastifyInstance) {
     const field = (await recordFields(orgId, [id], season)).get(id);
     if (!field) throw notFound("Field");
     const window = seasonWindow(season);
-    const [cropList, done, got, photos] = await Promise.all([
+    const [lpis, cropList, done, got, photos] = await Promise.all([
+      lpisByField(orgId, [id], season),
       cropDtos(orgId, and(eq(crops.fieldId, id), eq(crops.season, season))),
       treatmentDtos(orgId, and(eq(treatments.fieldId, id), eq(treatments.season, season), eq(treatments.status, "done"))),
       yieldDtos(orgId, and(eq(yields.fieldId, id), eq(yields.season, season))),
@@ -101,6 +105,7 @@ export async function recordRoutes(app: FastifyInstance) {
       season,
       field: { ...land, name: field.name, type: field.type, notes: field.notes, usableAreaHa: field.usableAreaHa, deleted: field.deleted },
       parcels: field.parcels,
+      lpis: lpis.get(id) ?? [],
       crops: cropList,
       treatments: done.reverse(),
       yields: got.reverse(),

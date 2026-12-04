@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { calendarYear, parcelText, protectionRows, recordSummary, rowComplete, rowGaps, seasonWindow, type ProtectionSource, type TreatmentDto, type TreatmentLineDto } from "../src/index";
+import { calendarYear, locationText, parcelText, protectionRows, recordSummary, rowComplete, rowGaps, seasonWindow, type ProtectionSource, type TreatmentDto, type TreatmentLineDto } from "../src/index";
 
 const line = (productId: string, productKind: TreatmentLineDto["productKind"] = "plant_protection", dose = 1.5): TreatmentLineDto => ({ productId, productName: productId.toUpperCase(), productKind, unit: "l", dose, quantity: dose * 4 });
 
@@ -65,6 +65,7 @@ describe("protectionRows", () => {
         fieldId: "f1",
         fieldName: "Za lasem",
         fieldDeleted: false,
+        lpis: [],
         parcels: [{ teryt: "300303_2.0006.64", number: "64", precinct: "Goślinowo" }],
         cropId: "c1",
         crop: "winter_wheat",
@@ -133,6 +134,23 @@ describe("protectionRows", () => {
     const [row] = protectionRows(source([treatment({ cropId: null, startTime: null, bbch: null, reason: "  ", products: [line("p2")] })], { fields: [] }));
     assert.deepEqual(row!.gaps, ["registrationNo", "startTime", "crop", "bbch", "reason", "location"]);
     assert.equal(rowComplete(row!), false);
+  });
+
+  test("the location is the season's agricultural parcels when the application was imported, else the cadastral parcels", () => {
+    const lpis = [
+      { season: 2026, designation: "Z" },
+      { season: 2027, designation: "B" },
+      { season: 2027, designation: "A" },
+    ];
+    const fields = [{ id: "f2", name: "Bez działek", deleted: false, parcels: [], lpis }];
+    const [row] = protectionRows(source([treatment({ fieldId: "f2" })], { fields }));
+    assert.deepEqual([row!.lpis, row!.parcels, row!.gaps], [["B", "A"], [], []], "the season's only, as the application lists them");
+    const [other] = protectionRows(source([treatment({ fieldId: "f2", season: 2028 })], { fields }));
+    assert.deepEqual([other!.lpis, other!.gaps], [[], ["location"]], "another season's application is not this season's location");
+    const label = (list: string, year: number) => `działki rolne ${list} (wniosek ${year})`;
+    assert.equal(locationText(row!, label), "działki rolne B, A (wniosek 2027)");
+    const [cadastral] = protectionRows(source([treatment({})]));
+    assert.equal(locationText(cadastral!, label), "Goślinowo (300303_2.0006): 64");
   });
 
   test("a crop without an EPPO code is a note, not a missing item", () => {
