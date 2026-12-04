@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, type SQL } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { yieldInput, type YieldDto, type YieldOutput, type YieldUnit } from "@sierra/shared";
 import { db } from "../../db/client.js";
@@ -29,34 +29,39 @@ async function findYield(orgId: string, id: string) {
   return row;
 }
 
+/** Yields of the farm matching `where`, newest season and day first, with their field's name (a deleted field's too). */
+export async function yieldDtos(orgId: string, where: SQL | undefined): Promise<YieldDto[]> {
+  const rows = await db
+    .select({ y: yields, fieldName: assets.name })
+    .from(yields)
+    .innerJoin(assets, eq(assets.id, yields.fieldId))
+    .where(and(eq(yields.orgId, orgId), where))
+    .orderBy(desc(yields.season), desc(yields.date), desc(yields.createdAt));
+  return rows.map(
+    ({ y, fieldName }): YieldDto => ({
+      id: y.id,
+      fieldId: y.fieldId,
+      fieldName,
+      cropId: y.cropId,
+      season: y.season,
+      date: y.date,
+      areaHa: y.areaHa,
+      quantity: y.quantity,
+      unit: y.unit as YieldUnit,
+      output: y.output as YieldOutput,
+      moisturePct: y.moisturePct,
+      ticketId: y.ticketId,
+      notes: y.notes,
+      createdBy: y.createdBy,
+      createdAt: y.createdAt.toISOString(),
+    }),
+  );
+}
+
 export async function yieldRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /yields", async (req) => {
     const season = seasonQuery(req.query.season);
-    const rows = await db
-      .select({ y: yields, fieldName: assets.name })
-      .from(yields)
-      .innerJoin(assets, eq(assets.id, yields.fieldId))
-      .where(and(eq(yields.orgId, req.org.id), season === undefined ? undefined : eq(yields.season, season), req.query.fieldId ? eq(yields.fieldId, req.query.fieldId) : undefined))
-      .orderBy(desc(yields.season), desc(yields.date), desc(yields.createdAt));
-    return rows.map(
-      ({ y, fieldName }): YieldDto => ({
-        id: y.id,
-        fieldId: y.fieldId,
-        fieldName,
-        cropId: y.cropId,
-        season: y.season,
-        date: y.date,
-        areaHa: y.areaHa,
-        quantity: y.quantity,
-        unit: y.unit as YieldUnit,
-        output: y.output as YieldOutput,
-        moisturePct: y.moisturePct,
-        ticketId: y.ticketId,
-        notes: y.notes,
-        createdBy: y.createdBy,
-        createdAt: y.createdAt.toISOString(),
-      }),
-    );
+    return yieldDtos(req.org.id, and(season === undefined ? undefined : eq(yields.season, season), req.query.fieldId ? eq(yields.fieldId, req.query.fieldId) : undefined));
   });
 
   orgRoute(app, "POST /yields", async (req) => {

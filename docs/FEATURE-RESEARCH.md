@@ -219,7 +219,7 @@ Added after step 2 (seasons and crops per field, product list, treatment log, yi
 - **Poland (Docs, ustawa o środkach ochrony roślin, Dz.U. 2026 poz. 624; amendment Dz.U. 2025 poz. 1697):** art. 35 ust. 3 pkt 2 requires the **reason for the treatment** ("przyczyna wykonania zabiegu") in the record (integrated pest management); art. 37 makes the landholder keep a copy when a contractor sprays; art. 76 makes missing records a petty offence. New art. 78a uses both options: treatments before 1 January 2027 need not be electronic, and paper records may be converted by 31 January of the following year. In practice: electronic for the 2027 season, with conversion due by 31 January 2028 (my reading of the two together). Art. 67 of the Polish act is about training providers, not records.
 - **Government tool (Not checked):** the bill's memorandum says the delay is to build an IT tool for farmers; I found no live app or official format. Whether Sierra should export to it can only be decided once it exists.
 - **Fertilizers (Docs, nitrates programme, Dz.U. 2023 poz. 244):** holdings of 10 ha or more, or 10 livestock units or more, keep a nitrogen plan or calculation and a record of nitrogen fertilizing (date, crop and area, fertilizer, dose) for 3 years, paper or electronic.
-- **What Sierra holds:** a spraying stores all of the 2023/564 items except the EPPO code (crops are Sierra codes, mappable later; mapped in section 12) and the LPIS parcel (a field has its cadastral parcels with TERYT ids; the LPIS "działka rolna" from the area-aid application is a different unit and is not imported). The reason, who did it and the spray volume are stored too. No export is built.
+- **What Sierra holds:** a spraying stores all of the 2023/564 items except the EPPO code (crops are Sierra codes, mappable later; mapped in section 12) and the LPIS parcel (a field has its cadastral parcels with TERYT ids; the LPIS "działka rolna" from the area-aid application is a different unit and is not imported). The reason, who did it and the spray volume are stored too. The export is built: section 13.
 
 ### Seasons and crops
 
@@ -331,3 +331,22 @@ Checked one by one in the EPPO Global Database (`https://gd.eppo.int/taxon/<code
 Which code the government's record tool will expect for a mix or a group, once it exists, is **Not checked**.
 
 Details: [agents/farm-assets/crops-and-treatments.md](agents/farm-assets/crops-and-treatments.md).
+
+## 13. Findings from building records and printouts (4 Dec 2026)
+
+Added after Phase A feature 3 (the plant protection record with its completeness check and exports, the field card, the treatment list export) was built. Same labels as above.
+
+### The record's format (decision)
+
+- **No official electronic format (Not checked again since section 9):** the law asks for "machine-readable" electronic records (2023/564 art. 3) without a schema, and the government tool announced in the memorandum to the Polish amendment was not found. Sierra therefore writes the record in forms anyone can read by machine: **XLSX** and **CSV** (UTF-8 with a byte order mark, `;` and decimal commas as Polish Excel expects, Polish headers, one column per item of the Annex plus the Polish reason, who did it, spray liquid and what the line lacks) and **JSON** (`format: "sierra.plant-protection-record/1"`, English keys, days ISO, crop by EPPO code, location by TERYT parcel identifiers, `missing` per line) for software. The **PDF** is the printed copy for an inspection. When an official format appears, it is one more builder over the same lines (`protectionRows`).
+- **One line per product per treatment and field:** the Annex names a product with its dose; a tank mix is several lines. Fertilizers of a mix are not plant protection products and are left out.
+- **Location:** the field's cadastral parcels (TERYT identifiers). The Annex prefers the LPIS/GSAA parcel of the area-aid application or another identification the Member State sets; Poland has set none yet, and the LPIS parcel needs the ARiMR GML import (Phase B).
+- **Language:** the record's files are always in Polish (the reader is the Polish inspection, PIORiN); the screens follow the user's language.
+
+### Making the documents without the server (Tested on the built app, 4 Dec 2026)
+
+- **PDF:** jsPDF 4.2 with jspdf-autotable 5 in the browser. The chunk is 434 kB (141 kB gzipped) and is loaded only by the records screens, which start fetching it when they open; jsPDF's optional parts (html2canvas, canvg, DOMPurify) become separate chunks that are never requested. Text is in Figtree (the app's own font, SIL Open Font License), cut to Latin with Polish letters with fontTools: 27 kB per weight, fetched once; jsPDF embeds only the glyphs used and a ToUnicode map, so the text can be searched and copied (checked with pdftotext). A record of one line is about 20 kB; a field card with three treatments about 20 kB. The server only answers JSON, so the t4g.nano does no PDF work.
+- **XLSX without a library:** a ZIP of stored parts (no compression) with inline strings, a bold frozen header with filters and a second sheet with the farm and the legal basis. Read back without warnings by openpyxl 3.1 and converted by LibreOffice 26.8; SheetJS (about 900 kB, and its npm release is outdated) was not needed.
+- **eAgronom (from the earlier research):** its field cards and "Ewidencja zabiegów ŚOR" are listed on its reports page, each behind a padlock until the annual licence is paid. Sierra makes them for every farm and shows the record on screen first, with what each line lacks and a way to fix it.
+
+Details: [agents/farm-assets/records.md](agents/farm-assets/records.md).

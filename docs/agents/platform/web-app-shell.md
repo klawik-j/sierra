@@ -15,7 +15,7 @@ The web's `core/` and `app/` folders, and the `settings` feature.
 | `apps/web/src/features/tickets/drawer.tsx` | `useTicketDrawer()`, `TicketLink` |
 | `apps/web/src/core/ui/` | The UI kit, imported as `core/ui`: `buttons.tsx`, `fields.tsx`, `surfaces.tsx`, `layers.tsx` (`Modal`, `useLayer()`, `useFocusTrap()`), `confirm.tsx` (`useConfirm()`), `dictation.tsx` (`DictateButton`), `cx.ts` (`cx()`) |
 | `apps/web/src/core/` | `Pickers.tsx` (`PickerModal`, `MultiPick`, `useMemberItems()`), `AvatarStack.tsx`, `Brand.tsx`, `ContactActions.tsx`, `format.ts` (dates, durations, numbers), `validation.ts` (field errors for forms), `toast.tsx`, `theme.ts` |
-| `apps/web/src/core/i18n/` | `index.tsx` (`useT()`, `label()`), `pl.ts` and `en.ts` (the texts every screen shares, plus each feature's `pl.ts` and `en.ts` spread in) |
+| `apps/web/src/core/i18n/` | `index.tsx` (`useT()`, `label()`, `translator(locale)` for a document in a fixed language, such as the plant protection record in Polish), `pl.ts` and `en.ts` (the texts every screen shares, plus each feature's `pl.ts` and `en.ts` spread in) |
 | `apps/web/src/features/settings/` | `SettingsPage.tsx` with `ProfilePanels.tsx`, `FarmPanels.tsx`, `CategoriesPanel.tsx`, `Panel.tsx` |
 | `apps/web/src/index.css` | Design tokens (Tailwind 4 `@theme`), dark theme |
 | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | PWA shell |

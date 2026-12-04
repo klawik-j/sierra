@@ -18,6 +18,23 @@ function initialLocale(): Locale {
 
 const Ctx = createContext<{ locale: Locale; setLocale: (l: Locale) => void; t: TFn }>({ locale: "pl", setLocale: () => undefined, t: (k) => k });
 
+/** The texts of one language, whatever the user's: documents for a Polish authority are in Polish. */
+export function translator(locale: Locale): TFn {
+  const dict = dictionaries[locale];
+  return (key, vars) => {
+    let text: string = dict[key] ?? key;
+    // "one|few|many" (pl) or "one|other" (en), picked by the `n` variable.
+    if (typeof vars?.n === "number" && text.includes("|")) {
+      const forms = text.split("|");
+      const rule = plural[locale].select(vars.n);
+      const index = rule === "one" ? 0 : rule === "few" ? 1 : forms.length - 1;
+      text = forms[Math.min(index, forms.length - 1)]!;
+    }
+    if (vars) for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v));
+    return text;
+  };
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setState] = useState<Locale>(initialLocale);
   const setLocale = useCallback((l: Locale) => {
@@ -26,19 +43,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     setState(l);
   }, []);
   const value = useMemo(() => {
-    const dict = dictionaries[locale];
-    const t: TFn = (key, vars) => {
-      let text: string = dict[key] ?? key;
-      // "one|few|many" (pl) or "one|other" (en), picked by the `n` variable.
-      if (typeof vars?.n === "number" && text.includes("|")) {
-        const forms = text.split("|");
-        const rule = plural[locale].select(vars.n);
-        const index = rule === "one" ? 0 : rule === "few" ? 1 : forms.length - 1;
-        text = forms[Math.min(index, forms.length - 1)]!;
-      }
-      if (vars) for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v));
-      return text;
-    };
+    const t = translator(locale);
     return { locale, setLocale, t };
   }, [locale, setLocale]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

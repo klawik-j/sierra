@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { cropEppoCodes, cropInput, cropUpdate, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
 import { db } from "../../db/client.js";
@@ -20,33 +20,37 @@ async function findCrop(orgId: string, id: string) {
   return row;
 }
 
+/** Crops of the farm matching `where`, by season, field name and age, with their field's name (a deleted field's too). */
+export async function cropDtos(orgId: string, where: SQL | undefined): Promise<CropDto[]> {
+  const rows = await db
+    .select({ crop: crops, fieldName: assets.name, recordCount })
+    .from(crops)
+    .innerJoin(assets, eq(assets.id, crops.fieldId))
+    .where(and(eq(crops.orgId, orgId), where))
+    .orderBy(asc(crops.season), asc(assets.name), asc(crops.createdAt));
+  return rows.map(
+    ({ crop: c, fieldName, recordCount: n }): CropDto => ({
+      id: c.id,
+      fieldId: c.fieldId,
+      fieldName,
+      season: c.season,
+      crop: c.crop as CropCode,
+      eppoCode: cropEppoCodes[c.crop as CropCode] ?? null,
+      name: c.name,
+      variety: c.variety,
+      role: c.role as CropRole,
+      areaHa: c.areaHa,
+      notes: c.notes,
+      recordCount: n,
+      createdAt: c.createdAt.toISOString(),
+    }),
+  );
+}
+
 export async function cropRoutes(app: FastifyInstance) {
   orgRoute(app, "GET /crops", async (req) => {
-    const orgId = req.org.id;
     const season = seasonQuery(req.query.season);
-    const rows = await db
-      .select({ crop: crops, fieldName: assets.name, recordCount })
-      .from(crops)
-      .innerJoin(assets, eq(assets.id, crops.fieldId))
-      .where(and(eq(crops.orgId, orgId), season === undefined ? undefined : eq(crops.season, season), req.query.fieldId ? eq(crops.fieldId, req.query.fieldId) : undefined))
-      .orderBy(asc(crops.season), asc(assets.name), asc(crops.createdAt));
-    return rows.map(
-      ({ crop: c, fieldName, recordCount: n }): CropDto => ({
-        id: c.id,
-        fieldId: c.fieldId,
-        fieldName,
-        season: c.season,
-        crop: c.crop as CropCode,
-        eppoCode: cropEppoCodes[c.crop as CropCode] ?? null,
-        name: c.name,
-        variety: c.variety,
-        role: c.role as CropRole,
-        areaHa: c.areaHa,
-        notes: c.notes,
-        recordCount: n,
-        createdAt: c.createdAt.toISOString(),
-      }),
-    );
+    return cropDtos(req.org.id, and(season === undefined ? undefined : eq(crops.season, season), req.query.fieldId ? eq(crops.fieldId, req.query.fieldId) : undefined));
   });
 
   orgRoute(app, "POST /crops", async (req) => {

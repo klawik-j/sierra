@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
-import type { AreaGeometry, FieldBoundarySource, FieldDetailDto, FieldDto, ParcelAreaSource, ParcelDataDto, ParcelDto } from "@sierra/shared";
+import type { AreaGeometry, FieldBoundarySource, FieldDetailDto, FieldDto, ParcelAreaSource, ParcelDataDto, ParcelDto, RecordParcelDto } from "@sierra/shared";
 import { db, type DB, type Tx } from "../../db/client.js";
 import { assets, fieldParcels, fields, parcels } from "../../db/schema.js";
 import { areaHa, mergeGeometries } from "./geo.js";
@@ -114,6 +114,9 @@ async function loadFields(conn: Conn, orgId: string, { ids, withDeleted = false 
     conn
       .select({
         id: assets.id,
+        name: assets.name,
+        type: assets.type,
+        notes: assets.notes,
         details: assets.details,
         deletedAt: assets.deletedAt,
         boundary: fields.boundary,
@@ -212,4 +215,48 @@ export async function fieldDetailDto(orgId: string, assetId: string): Promise<Fi
       }),
     ),
   };
+}
+
+/**
+ * Fields as the records show them, deleted ones included: name, type, notes, usable area, land data (a deleted field's
+ * area is the one it had when it was deleted) and the parcels it lies on, which a deleted field keeps.
+ */
+export async function recordFields(orgId: string, ids: string[]) {
+  const [list, links] = await Promise.all([
+    loadFields(db, orgId, { ids, withDeleted: true }),
+    ids.length
+      ? db
+          .select({ fieldId: fieldParcels.fieldId, parcel: parcels })
+          .from(fieldParcels)
+          .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
+          .where(and(eq(fieldParcels.orgId, orgId), inArray(fieldParcels.fieldId, ids)))
+          .orderBy(asc(parcels.teryt))
+      : [],
+  ]);
+  return new Map(
+    list.map(({ row, dto }) => [
+      row.id,
+      {
+        name: row.name,
+        type: row.type,
+        notes: row.notes,
+        usableAreaHa: row.details.usableAreaHa ?? null,
+        deleted: !!row.deletedAt,
+        land: row.deletedAt ? { ...dto, areaHa: row.areaHaAtDeletion ?? dto.areaHa } : dto,
+        parcels: links
+          .filter((l) => l.fieldId === row.id)
+          .map(({ parcel: p }): RecordParcelDto => ({
+            teryt: p.teryt,
+            number: p.number,
+            precinct: p.precinct,
+            commune: p.commune,
+            county: p.county,
+            voivodeship: p.voivodeship,
+            areaHa: p.areaHa,
+            areaSource: p.areaSource as ParcelAreaSource,
+            soilClasses: p.soilClasses,
+          })),
+      },
+    ]),
+  );
 }

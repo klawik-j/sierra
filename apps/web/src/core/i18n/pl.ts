@@ -5,6 +5,7 @@ import { pl as assets } from "../../features/assets/pl";
 import { pl as fields } from "../../features/fields/pl";
 import { pl as fieldwork } from "../../features/fieldwork/pl";
 import { pl as products } from "../../features/products/pl";
+import { pl as records } from "../../features/records/pl";
 import { pl as satellite } from "../../features/satellite/pl";
 import { pl as economics } from "../../features/economics/pl";
 import { pl as files } from "../../features/files/pl";
@@ -157,6 +158,8 @@ export const pl = {
   "nav.products": "Środki",
   "nav.economics": "Ekonomika",
   "more.economics": "Koszty, przychody, wynik pól i upraw",
+  "nav.records": "Ewidencje",
+  "more.records": "Ewidencja zabiegów ŚOR, karta pola, lista zabiegów",
   "err.unit_mismatch": "Tej jednostki nie da się przeliczyć na jednostkę środka (np. litrów na kilogramy).",
   "more.crops": "Sezony, zabiegi, plony",
   "more.products": "Nawozy, środki ochrony, nasiona",
@@ -182,6 +185,7 @@ export const pl = {
   ...products,
   ...satellite,
   ...economics,
+  ...records,
   ...search,
   ...settings,
   ...team,

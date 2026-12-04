@@ -15,6 +15,7 @@ import { FieldsPage } from "./features/fields";
 import { CropsPage } from "./features/fieldwork";
 import { ProductPage, ProductsPage } from "./features/products";
 import { EconomicsPage } from "./features/economics";
+import { FieldCardPage, ProtectionRecordPage, RecordsPage, TreatmentListPage } from "./features/records";
 import { LoginPage, logout, RegisterPage } from "./features/auth";
 import { InvitePage, TeamPage } from "./features/team";
 import { ContactsPage } from "./features/contacts";
@@ -139,6 +140,10 @@ export function App() {
         <Route path="crops" element={<CropsPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:productId" element={<ProductPage />} />
+        <Route path="records" element={<RecordsPage />} />
+        <Route path="records/protection" element={<ProtectionRecordPage />} />
+        <Route path="records/fields/:fieldId" element={<FieldCardPage />} />
+        <Route path="records/treatments" element={<TreatmentListPage />} />
         <Route path="economics" element={<EconomicsPage />} />
         <Route path="assets/:assetId" element={<AssetPage />} />
         <Route path="notes" element={<NotesPage />} />

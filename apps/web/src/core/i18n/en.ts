@@ -6,6 +6,7 @@ import { en as assets } from "../../features/assets/en";
 import { en as fields } from "../../features/fields/en";
 import { en as fieldwork } from "../../features/fieldwork/en";
 import { en as products } from "../../features/products/en";
+import { en as records } from "../../features/records/en";
 import { en as satellite } from "../../features/satellite/en";
 import { en as economics } from "../../features/economics/en";
 import { en as files } from "../../features/files/en";
@@ -155,6 +156,8 @@ export const en: Record<keyof typeof pl, string> = {
   "nav.products": "Products",
   "nav.economics": "Economics",
   "more.economics": "Costs, revenue, results of fields and crops",
+  "nav.records": "Records",
+  "more.records": "Plant protection record, field card, treatment list",
   "err.unit_mismatch": "This unit does not convert to the product's unit (e.g. litres to kilograms).",
   "more.crops": "Seasons, treatments, yields",
   "more.products": "Fertilizers, plant protection, seed",
@@ -180,6 +183,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...products,
   ...satellite,
   ...economics,
+  ...records,
   ...search,
   ...settings,
   ...team,

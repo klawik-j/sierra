@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarPlus, FlaskConical, Plus, SprayCan, Sprout, Wheat } from "lucide-react";
+import { CalendarClock, CalendarPlus, FileSpreadsheet, FileText, FlaskConical, Plus, ShieldCheck, SprayCan, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { canPlanTreatment, type CropDto } from "@sierra/shared";
@@ -149,6 +149,10 @@ export function CropsPage() {
                           {t("treatment.new")}
                         </Button>
                       )}
+                      <Link to={`/records/fields/${f.id}?season=${season}`} className={buttonClass({ size: "sm", variant: "ghost", className: tapHeight })}>
+                        <FileText size={16} aria-hidden />
+                        {t("crops.fieldCard")}
+                      </Link>
                     </div>
                   </Card>
                 </li>
@@ -158,7 +162,19 @@ export function CropsPage() {
         )
       ) : view === "treatments" ? (
         treatments.data!.length ? (
-          <TreatmentLog treatments={treatments.data!} crops={crops.data!} showField />
+          <div className="grid grid-cols-1 gap-3">
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/records/treatments?season=${season}`} className={buttonClass({ size: "sm", className: tapHeight })}>
+                <FileSpreadsheet size={16} aria-hidden />
+                {t("crops.exportList")}
+              </Link>
+              <Link to={`/records/protection?season=${season}`} className={buttonClass({ size: "sm", className: tapHeight })}>
+                <ShieldCheck size={16} aria-hidden />
+                {t("crops.protectionRecord")}
+              </Link>
+            </div>
+            <TreatmentLog treatments={treatments.data!} crops={crops.data!} showField />
+          </div>
         ) : (
           <EmptyState
             icon={<SprayCan size={22} aria-hidden />}
