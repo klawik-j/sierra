@@ -47,6 +47,7 @@ export const en: Record<keyof typeof pl, string> = {
   "activity.fieldMerged": "merged in fields {names}",
   "activity.fieldSplit": "split the field, new fields: {names}",
   "activity.mergedInto": "merged into field {name}",
+  "activity.lpisImported": "linked agricultural parcels {list} of the {year} ARiMR application",
   "activity.splitFrom": "split off field {name}",
   "activity.treatmentAdded": "recorded a treatment: {kind}, {date}",
   "activity.treatmentDone": "did a planned treatment: {kind}, {date}",

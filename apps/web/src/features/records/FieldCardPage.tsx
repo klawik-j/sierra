@@ -118,6 +118,20 @@ function FieldCardView({ card, withPhotos }: { card: FieldCardDto; withPhotos: b
         ))}
       </dl>
 
+      {card.lpis.length > 0 && (
+        <Block title={t("card.lpis", { year: card.season })} count={card.lpis.length}>
+          <ul className="grid grid-cols-1 gap-1.5 text-sm">
+            {card.lpis.map((l) => (
+              <li key={l.designation} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-bold">{l.designation}</span>
+                <span className="text-muted">{l.cropName ?? "—"}</span>
+                <span className="ml-auto tabular-nums">{l.declaredAreaHa !== null ? fmt.ha(l.declaredAreaHa) : "—"}</span>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
       <Block title={t("card.parcels")} count={card.parcels.length}>
         {card.parcels.length ? (
           <ul className="grid grid-cols-1 gap-1.5 text-sm">

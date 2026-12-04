@@ -61,4 +61,4 @@ API: `apps/api/test/fields-drawing.test.ts` (drawn and edited outlines, their ch
 
 ## Not built
 
-An outline per season (decided against: one current outline, past seasons keep their area), importing shapes (Shapefile, KML, the ARiMR GML of eWniosekPlus), cutting a hole or a part off with a drawn shape (draw the outline again, or mark an excluded area), simplifying an outline, snapping to KIEG parcel lines of parcels the farm has not added, moving the season's records into the new pieces of a split, restoring a deleted or merged field.
+An outline per season (decided against: one current outline, past seasons keep their area), importing shapes (Shapefile, KML; the ARiMR GML of eWniosekPlus is imported as the application's agricultural parcels, whose outline can become a new field's drawn boundary: [arimr-import.md](arimr-import.md)), cutting a hole or a part off with a drawn shape (draw the outline again, or mark an excluded area), simplifying an outline, snapping to KIEG parcel lines of parcels the farm has not added, moving the season's records into the new pieces of a split, restoring a deleted or merged field.

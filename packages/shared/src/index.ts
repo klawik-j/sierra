@@ -6,6 +6,7 @@ export * from "./features/economics";
 export * from "./features/farms";
 export * from "./features/fields";
 export * from "./features/fieldwork";
+export * from "./features/lpis";
 export * from "./features/files";
 export * from "./features/notes";
 export * from "./features/notifications";

@@ -64,8 +64,8 @@ test.describe("records", () => {
     expect(csv.file.suggestedFilename()).toBe(`Ewidencja-zabiegow-SOR-${farm.name.replaceAll(" ", "-")}-${day().slice(0, 4)}.csv`);
     const lines = csv.bytes.toString("utf8").replace(/^\ufeff/, "").trim().split("\r\n");
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain('"Data zabiegu";"Godzina rozpoczęcia";"Pole";"Działki ewidencyjne (identyfikatory)";"Uprawa";"Kod EPPO uprawy";"Faza rozwojowa (BBCH)";"Środek ochrony roślin";"Numer zezwolenia"');
-    expect(lines[1]).toBe(`1;"${day()}";"06:30";"Za lasem";"300303_2.0006.64";"Pszenica ozima";"TRZAW";25;"Mustang Forte 195 SE";"R-47/2011";0,8;"l/ha";4;3,2;200;"Chwasty dwuliścienne";"Olga Owner";`);
+    expect(lines[0]).toContain('"Data zabiegu";"Godzina rozpoczęcia";"Pole";"Działki rolne (wniosek ARiMR)";"Działki ewidencyjne (identyfikatory)";"Uprawa";"Kod EPPO uprawy";"Faza rozwojowa (BBCH)";"Środek ochrony roślin";"Numer zezwolenia"');
+    expect(lines[1]).toBe(`1;"${day()}";"06:30";"Za lasem";;"300303_2.0006.64";"Pszenica ozima";"TRZAW";25;"Mustang Forte 195 SE";"R-47/2011";0,8;"l/ha";4;3,2;200;"Chwasty dwuliścienne";"Olga Owner";`);
     expect(lines[2]).toContain(';31;"Tebu Test 250 EW";;1;"l/ha";4;4;;"Septorioza";"Olga Owner";"brak numeru zezwolenia"');
 
     const xlsx = await download(page, "Download XLSX");

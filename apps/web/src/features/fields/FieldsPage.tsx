@@ -1,11 +1,11 @@
-import { ClipboardList, Download, Plus, Search, X } from "lucide-react";
+import { ClipboardList, Download, FileUp, Plus, Search, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { isOpenStatus, type AssetDto, type FieldDto } from "@sierra/shared";
 import { FieldsIcon } from "../assets";
 import { assetIcon, AssetKindTabs } from "../assets";
 import { BoundaryShape, LandMap, type MapShape } from "./LandMap";
-import { Badge, Button, cx, EmptyState, IconButton, Input, PageHeader, PageLoader, Segmented, tapHeightOptions } from "../../core/ui";
+import { Badge, Button, buttonClass, cx, EmptyState, IconButton, Input, PageHeader, PageLoader, Segmented, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { label, useT } from "../../core/i18n";
@@ -91,6 +91,12 @@ export function FieldsPage() {
                   <Download size={19} aria-hidden />
                 </IconButton>
               </>
+            )}
+            {(all.length > 0 || can("assets.manage")) && (
+              <Link to="/fields/arimr" className={buttonClass({ className: "max-sm:size-tap max-sm:px-0" })} aria-label={t("lpis.open")}>
+                <FileUp size={18} aria-hidden />
+                <span className="max-sm:hidden">{t("lpis.open")}</span>
+              </Link>
             )}
             {can("assets.manage") && (
               <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={add}>

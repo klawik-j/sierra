@@ -5,6 +5,7 @@ import { en as notes } from "../../features/notes/en";
 import { en as assets } from "../../features/assets/en";
 import { en as fields } from "../../features/fields/en";
 import { en as fieldwork } from "../../features/fieldwork/en";
+import { en as lpis } from "../../features/lpis/en";
 import { en as products } from "../../features/products/en";
 import { en as records } from "../../features/records/en";
 import { en as satellite } from "../../features/satellite/en";
@@ -198,6 +199,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...dashboard,
   ...fields,
   ...fieldwork,
+  ...lpis,
   ...files,
   ...notes,
   ...notifications,

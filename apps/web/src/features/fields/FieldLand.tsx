@@ -10,6 +10,7 @@ import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useAssets } from "../assets";
+import { FieldLpis, useLpisParcels } from "../lpis";
 import { SatelliteNoOutline, SatellitePanel, useSatellite } from "../satellite";
 import { useToast } from "../../core/toast";
 import { AddParcelDialog, ParcelFacts } from "./AddParcelDialog";
@@ -36,14 +37,18 @@ export function FieldLand({ asset, land }: { asset: AssetDto; land: FieldDetailD
   const orgApi = useOrgApi();
   const act = useAct();
   const confirm = useConfirm();
+  const lpis = useLpisParcels({ fieldId: asset.id });
 
   const shapes = useMemo(() => {
     if (!land) return [];
     const out: MapShape[] = land.parcels.map((p) => ({ id: p.id, geometry: p.geometry, tone: "parcel", label: land.parcels.length > 1 ? p.number : undefined }));
     if (land.boundary) out.push({ id: asset.id, geometry: land.boundary, tone: "field" });
     for (const e of land.exclusions) out.push({ id: e.id, geometry: e.geometry, tone: "exclusion" });
+    // The latest application's agricultural parcels, to compare with the field's outline.
+    const latest = Math.max(...(lpis.data ?? []).map((p) => p.season));
+    for (const p of lpis.data ?? []) if (p.season === latest && p.geometry) out.push({ id: p.id, geometry: p.geometry, tone: "lpis", label: p.designation });
     return out;
-  }, [land, asset.id]);
+  }, [land, asset.id, lpis.data]);
 
   const addButton = manage && land && (
     <Button size="sm" className={tapHeight} icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>
@@ -118,6 +123,7 @@ export function FieldLand({ asset, land }: { asset: AssetDto; land: FieldDetailD
               />
             )}
           </Card>
+          <FieldLpis fieldId={asset.id} land={land} />
           {land.boundary && <FieldExclusions fieldId={asset.id} land={land} manage={manage} />}
 
           {land.parcelCount > 0 && (

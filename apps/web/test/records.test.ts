@@ -74,14 +74,14 @@ const treatment = (over: Partial<TreatmentDto>): TreatmentDto => ({
 
 const crop = (over: Partial<CropDto> = {}): CropDto => ({ id: "c1", fieldId: "f1", fieldName: "Za lasem", season: 2027, crop: "winter_wheat", eppoCode: "TRZAW", name: null, variety: null, role: "main", areaHa: null, notes: null, plannedYield: null, plannedUnit: "t", recordCount: 1, createdAt: "", ...over });
 
-const record = (treatments: TreatmentDto[]): ProtectionRecordDto => ({
+const record = (treatments: TreatmentDto[], lpis: { season: number; designation: string }[] = []): ProtectionRecordDto => ({
   from: "2027-01-01",
   to: "2027-12-31",
   season: null,
   rows: protectionRows({
     treatments,
     crops: [crop()],
-    fields: [{ id: "f1", name: "Za lasem", deleted: false, parcels: [{ teryt: "300303_2.0006.64", number: "64", precinct: "Goślinowo" }] }],
+    fields: [{ id: "f1", name: "Za lasem", deleted: false, parcels: [{ teryt: "300303_2.0006.64", number: "64", precinct: "Goślinowo" }], lpis }],
     products: [{ id: "p1", registrationNo: "R-47/2011" }],
     people: [{ id: "u1", name: "Olga" }],
   }),
@@ -147,6 +147,7 @@ describe("the plant protection record's files", () => {
       "Data zabiegu",
       "Godzina rozpoczęcia",
       "Pole",
+      "Działki rolne (wniosek ARiMR)",
       "Działki ewidencyjne (identyfikatory)",
       "Uprawa",
       "Kod EPPO uprawy",
@@ -162,8 +163,8 @@ describe("the plant protection record's files", () => {
       "Wykonawca",
       "Braki w ewidencji",
     ]);
-    assert.deepEqual(table.rows[0], [1, "2027-04-20", "06:30", "Za lasem", "300303_2.0006.64", "Pszenica ozima", "TRZAW", 25, "Mustang Forte", "R-47/2011", 0.8, "l/ha", 4, 3.2, 200, "Chwasty", "Olga", null]);
-    assert.equal(table.rows[1]![17], "brak fazy BBCH, brak przyczyny zabiegu");
+    assert.deepEqual(table.rows[0], [1, "2027-04-20", "06:30", "Za lasem", null, "300303_2.0006.64", "Pszenica ozima", "TRZAW", 25, "Mustang Forte", "R-47/2011", 0.8, "l/ha", 4, 3.2, 200, "Chwasty", "Olga", null]);
+    assert.equal(table.rows[1]![18], "brak fazy BBCH, brak przyczyny zabiegu");
   });
 
   test("the spreadsheet's second sheet names the farm, the period and the law", () => {
@@ -182,11 +183,11 @@ describe("the plant protection record's files", () => {
     const rows = record([treatment({})]).rows;
     const parts = unzip(xlsx([{ name: pl("rec.sheet"), ...protectionTable(rows, pl) }]));
     const sheet = cells(parts.get("xl/worksheets/sheet1.xml")!);
-    assert.equal(sheet.I1, "Środek ochrony roślin");
-    assert.equal(sheet.J2, "R-47/2011");
-    assert.equal(sheet.K2, 0.8);
+    assert.equal(sheet.J1, "Środek ochrony roślin");
+    assert.equal(sheet.K2, "R-47/2011");
+    assert.equal(sheet.L2, 0.8);
     const text = csv(protectionTable(rows, pl), "pl").split("\r\n");
-    assert.equal(text[1], '1;"2027-04-20";"06:30";"Za lasem";"300303_2.0006.64";"Pszenica ozima";"TRZAW";25;"Mustang Forte";"R-47/2011";0,8;"l/ha";4;3,2;200;"Chwasty";"Olga";');
+    assert.equal(text[1], '1;"2027-04-20";"06:30";"Za lasem";;"300303_2.0006.64";"Pszenica ozima";"TRZAW";25;"Mustang Forte";"R-47/2011";0,8;"l/ha";4;3,2;200;"Chwasty";"Olga";');
   });
 
   test("JSON with stable English keys for other software", () => {
@@ -196,7 +197,7 @@ describe("the plant protection record's files", () => {
     assert.deepEqual(json.records[0], {
       date: "2027-04-20",
       startTime: "06:30",
-      field: { name: "Za lasem", deleted: false, cadastralParcels: ["300303_2.0006.64"], location: "Goślinowo (300303_2.0006): 64" },
+      field: { name: "Za lasem", deleted: false, agriculturalParcels: [], applicationYear: null, cadastralParcels: ["300303_2.0006.64"], location: "Goślinowo (300303_2.0006): 64" },
       crop: { eppoCode: "TRZAW", name: "Pszenica ozima" },
       bbch: 25,
       product: { name: "Mustang Forte", authorisationNumber: "R-47/2011" },
@@ -208,6 +209,19 @@ describe("the plant protection record's files", () => {
       operator: "Olga",
       missing: [],
     });
+  });
+
+  test("the agricultural parcels of the season's application are the location when imported; the cadastral ones stay listed", () => {
+    const rec = record([treatment({})], [
+      { season: 2027, designation: "A" },
+      { season: 2027, designation: "C" },
+    ]);
+    const table = protectionTable(rec.rows, pl);
+    assert.deepEqual(table.rows[0]!.slice(3, 6), ["Za lasem", "A, C", "300303_2.0006.64"]);
+    const json = protectionJson(rec, farm, pl, now);
+    assert.deepEqual(json.records[0]!.field, { name: "Za lasem", deleted: false, agriculturalParcels: ["A", "C"], applicationYear: 2027, cadastralParcels: ["300303_2.0006.64"], location: "działki rolne A, C (wniosek ARiMR 2027)" });
+    const pdf = protectionPdfModel(rec, farm, pl, now);
+    assert.equal(pdf.tables[0]!.body[0]![2]!.text, "Za lasem\ndziałki rolne A, C (wniosek ARiMR 2027)");
   });
 
   test("periods and gaps in words", () => {
@@ -248,6 +262,7 @@ describe("the field card's PDF", () => {
     season: 2027,
     field: { assetId: "f1", boundarySource: "parcels", boundaryAreaHa: 4.87, parcelCount: 1, parcelsAreaHa: 4.87, parcelsAreaOfficial: true, areaHa: 4.5, areaBasis: "usable", soilClasses: ["RIIIa"], parcelTeryts: ["300303_2.0006.64"], pastAreas: [], excludedAreaHa: 0, treatableAreaHa: 4.5, exclusionCount: 0, name: "Za lasem", type: "arable", notes: null, usableAreaHa: 4.5, deleted: false },
     parcels: [{ teryt: "300303_2.0006.64", number: "64", precinct: "Goślinowo", commune: "Gniezno", county: null, voivodeship: null, areaHa: 4.87, areaSource: "registry", soilClasses: ["RIIIa"] }],
+    lpis: [],
     crops: [crop({ variety: "RGT" })],
     treatments: [treatment({})],
     yields: [{ id: "y1", fieldId: "f1", fieldName: "Za lasem", cropId: "c1", season: 2027, date: "2027-07-30", areaHa: 4.5, quantity: 36, unit: "t", output: "main", moisturePct: 14.5, ticketId: null, notes: null, createdBy: null, createdAt: "" }],
@@ -268,6 +283,13 @@ describe("the field card's PDF", () => {
     assert.deepEqual(yields!.body[0]!.map((c) => c.text), ["07/30/2027", "Main crop", "36 t", "8 t/ha", "4.5", "14.5%"]);
     assert.deepEqual(model.photos, [{ fileId: "ph1", caption: "05/02/2027" }]);
     assert.deepEqual(fieldCardPdfModel(card, farm, en, "en", new Map(), now, false).photos, []);
+  });
+
+  test("the agricultural parcels of the season's application come first when it was imported", () => {
+    const model = fieldCardPdfModel({ ...card, lpis: [{ season: 2027, designation: "A", cropName: "pszenica zwyczajna ozima", cropCode: null, declaredAreaHa: 4.47 }] }, farm, pl, "pl", new Map(), now, false);
+    assert.equal(model.tables[0]!.title, "Działki rolne (wniosek ARiMR 2027)");
+    assert.deepEqual(model.tables[0]!.body[0]!.map((c) => c.text), ["A", "pszenica zwyczajna ozima", "4,47 ha"]);
+    assert.equal(model.tables[1]!.title, "Działki ewidencyjne");
   });
 
   test("an empty season says so in each part", () => {

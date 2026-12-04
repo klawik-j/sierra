@@ -1,12 +1,12 @@
 import { CircleCheck, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { parcelText, recordGaps, recordGapSeverity, recordSummary, rowComplete, type ProtectionRowDto } from "@sierra/shared";
+import { locationText, recordGaps, recordGapSeverity, recordSummary, rowComplete, type ProtectionRowDto } from "@sierra/shared";
 import { Card, Chip, cx, EmptyState, PageHeader, PageLoader, Toggle } from "../../core/ui";
 import { todayStr, useFmt } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
-import { decimal, rowCrop } from "./protection";
+import { decimal, lpisLabel, rowCrop } from "./protection";
 import { periodFromParams, periodParams, type RecordPeriod } from "./period";
 import { useProtectionRecord } from "./queries";
 import { BackLink, DownloadButtons, FixActions, GapBadge, PeriodPicker } from "./RecordParts";
@@ -147,7 +147,7 @@ function RecordPreview({ rows, numbers }: { rows: ProtectionRowDto[]; numbers: M
                 <td className={cx("px-2.5 py-2", miss(r, "location"))}>
                   <span className="font-semibold">{r.fieldName}</span>
                   {r.fieldDeleted && <span className="text-muted"> · {t("recUi.deleted")}</span>}
-                  <span className="block max-w-64 text-xs text-muted">{parcelText(r.parcels) || dash}</span>
+                  <span className="block max-w-64 text-xs text-muted">{locationText(r, lpisLabel(t)) || dash}</span>
                 </td>
                 <td className={cx("px-2.5 py-2", miss(r, "crop"))}>
                   {rowCrop(t, r) || dash}
@@ -198,7 +198,7 @@ function RecordPreview({ rows, numbers }: { rows: ProtectionRowDto[]; numbers: M
                 <dt className="text-muted">{t("rec.col.reason")}</dt>
                 <dd>{r.reason ?? "—"}</dd>
                 <dt className="text-muted">{t("rec.pdf.where")}</dt>
-                <dd className="break-words">{parcelText(r.parcels) || "—"}</dd>
+                <dd className="break-words">{locationText(r, lpisLabel(t)) || "—"}</dd>
                 {r.performedByName && (
                   <>
                     <dt className="text-muted">{t("rec.col.performer")}</dt>

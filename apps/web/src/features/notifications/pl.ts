@@ -45,6 +45,7 @@ export const pl = {
   "activity.fieldMerged": "· dołączono pola: {names}",
   "activity.fieldSplit": "· podzielono pole, nowe pola: {names}",
   "activity.mergedInto": "· połączono z polem {name}",
+  "activity.lpisImported": "· działki rolne {list} z wniosku ARiMR {year}",
   "activity.splitFrom": "· wydzielono z pola {name}",
   "activity.treatmentAdded": "· zapisano zabieg: {kind}, {date}",
   "activity.treatmentDone": "· wykonano zaplanowany zabieg: {kind}, {date}",
