@@ -1,7 +1,7 @@
 import { CalendarClock, CalendarPlus, FileSpreadsheet, FileText, FlaskConical, Plus, ShieldCheck, SprayCan, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { canPlanTreatment, type CropDto } from "@sierra/shared";
+import { canPlanTreatment, fieldAreaIn, type CropDto } from "@sierra/shared";
 import { Button, buttonClass, Card, EmptyState, PageHeader, PageLoader, Segmented, Select, tapHeight, tapHeightOptions } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
@@ -91,7 +91,8 @@ export function CropsPage() {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {fields.map((f) => {
               const own = cropsByField.get(f.id) ?? [];
-              const area = land.data?.find((l) => l.assetId === f.id)?.areaHa;
+              const fieldLand = land.data?.find((l) => l.assetId === f.id);
+              const area = fieldLand && fieldAreaIn(fieldLand, season);
               const done = (treatments.data ?? []).filter((x) => x.fieldId === f.id && x.status === "done");
               const planned = (treatments.data ?? []).filter((x) => x.fieldId === f.id && x.status === "planned").length;
               const last = done[0];

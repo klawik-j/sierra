@@ -35,3 +35,16 @@ export function onAssetDelete(kind: AssetKind, step: DeleteStep) {
 }
 
 export const assetDeleteStep = (kind: string) => deleteSteps.get(kind as AssetKind);
+
+type UpdateStep = (tx: Tx, orgId: string, assetId: string, patch: Record<string, unknown>) => Promise<void>;
+const updateSteps = new Map<AssetKind, UpdateStep>();
+
+/**
+ * Lets a feature act on an edit of an asset of this kind, in the transaction that saves it, before the asset changes
+ * (the fields feature keeps past seasons' areas when the usable area is edited). `patch` holds what the client sent.
+ */
+export function onAssetUpdate(kind: AssetKind, step: UpdateStep) {
+  updateSteps.set(kind, step);
+}
+
+export const assetUpdateStep = (kind: string) => updateSteps.get(kind as AssetKind);

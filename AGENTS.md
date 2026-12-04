@@ -1,6 +1,6 @@
 # Sierra: guide for AI agents
 
-Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, fields with their parcels on a map, crops, treatments and yields per field and season, crop rotation across seasons with planned yields and rotation hints, the plant protection record and field cards to print and export, farm economics (costs and revenues per field, crop and season), stock levels of products, satellite vegetation and moisture maps of fields, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
+Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, fields with their parcels on a map (drawn, split, merged and exported too), crops, treatments and yields per field and season, crop rotation across seasons with planned yields and rotation hints, the plant protection record and field cards to print and export, farm economics (costs and revenues per field, crop and season), stock levels of products, satellite vegetation and moisture maps of fields, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
 
 This file is the entry point. Read it, then open the context file for the feature you are about to change (index below). All paths in these files are relative to the repository root.
 
@@ -72,6 +72,7 @@ How requests, permissions, validation and the web data layer work, with a checkl
 | | Vacation and sick leave | `worktime` | [leave.md](docs/agents/workforce-time/leave.md) |
 | Farm assets | Machines and buildings: registry, deadlines, meter readings, linked contacts | `assets` | [machines-and-buildings.md](docs/agents/farm-assets/machines-and-buildings.md) |
 | | Fields: cadastral parcels from Geoportal, boundaries and areas, the map, soil classes | `fields` | [fields.md](docs/agents/farm-assets/fields.md) |
+| | Field geometry: boundaries drawn and edited by hand, split and merge, excluded areas and the treated area, GeoJSON/KML/Shapefile export, past seasons keeping their area | `fields` | [field-geometry.md](docs/agents/farm-assets/field-geometry.md) |
 | | Crops per field and season, treatment log (one treatment on many fields, planned treatments, copies), yields, the product list | `fieldwork`, `products` | [crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md) |
 | | The official plant protection product register (MRiRW, from dane.gov.pl): search, linking farm products, label checks in the treatment form, EPPO codes of crops | `products`, `fieldwork` | [product-register.md](docs/agents/farm-assets/product-register.md) |
 | | Crop rotation: fields × seasons grid, filling and copying seasons, the map by season, planned against harvested yield, rotation hints (breaks, GAEC 7, eco-scheme), XLSX/CSV | `rotation` | [rotation.md](docs/agents/farm-assets/rotation.md) |

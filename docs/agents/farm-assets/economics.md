@@ -34,7 +34,7 @@ Migration `apps/api/drizzle/0005_economics.sql`: new tables only.
 
 ## How the report calculates
 
-`economicsReport()` in `packages/shared/src/features/economics/rules.ts` takes the season's crops, priced treatments, yields, costs and revenues and the areas of the fields they name (`fieldAreas()` from `fields`: a live field's `FieldDto.areaHa` now, a deleted field's area when it was deleted, and which are deleted), and returns rows per field and per crop. All of it is unit-tested in `packages/shared/test/economics-rules.test.ts`.
+`economicsReport()` in `packages/shared/src/features/economics/rules.ts` takes the season's crops, priced treatments, yields, costs and revenues and the areas of the fields they name (`fieldAreas(orgId, ids, season)` from `fields`: the area the season kept when the field's land changed later, else a live field's `FieldDto.areaHa` now and a deleted field's area when it was deleted, and which are deleted; see [field-geometry.md](field-geometry.md)), and returns rows per field and per crop. All of it is unit-tested in `packages/shared/test/economics-rules.test.ts`.
 
 0. **Only work done counts.** Planned treatments are left out before anything is priced (`treatmentCosts` reads `status = done`), so a plan adds no cost, no missing price and no field to the season; once marked done it counts like any record.
 1. **The price rule** (`pickPrice`): a product used on a day costs what its latest purchase on or before that day cost; if it was only bought later, the first purchase after the day, marked `later` ("zakup po zabiegu"). Purchases in another kind of unit are skipped. The report shows, for every line, the purchase used: its amount, quantity, unit, date and seller.

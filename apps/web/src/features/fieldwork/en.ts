@@ -155,6 +155,8 @@ export const en: Record<keyof typeof pl, string> = {
   "treatment.addProduct": "Add a product",
   "treatment.area": "Treated area (ha)",
   "treatment.areaHint": "The whole field is {area}. Change it when only part was treated.",
+  "treatment.areaTreatable": "Treated area without the excluded areas (buffer strips, ponds): {area}. The whole field is {field}.",
+  "treatment.areaTreatableShort": "without excluded areas; whole field {field}",
   "treatment.bbch": "BBCH stage",
   "treatment.by": "Done by {name}",
   "treatment.crop": "Crop",

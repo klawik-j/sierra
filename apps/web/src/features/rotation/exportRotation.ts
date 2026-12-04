@@ -1,8 +1,8 @@
-import { cropAreaHa, cropPlans, type CropDto, type PlanYield } from "@sierra/shared";
+import { cropPlans, type CropDto, type PlanYield } from "@sierra/shared";
 import { label, type TFn } from "../../core/i18n";
 import { cropName } from "../fieldwork";
 import type { Table } from "../records";
-import type { RotationRow } from "./grid";
+import { rowArea, type RotationRow } from "./grid";
 
 const round = (n: number | null, digits = 2) => (n === null ? null : Math.round(n * 10 ** digits) / 10 ** digits);
 
@@ -31,9 +31,10 @@ export function rotationTable(t: TFn, locale: string, rows: readonly RotationRow
  * spreadsheet filters and adds up.
  */
 export function cropsTable(t: TFn, rows: readonly RotationRow[], seasons: readonly number[], yields: readonly PlanYield[]): Table {
-  const area = new Map(rows.map((r) => [r.fieldId, r.areaHa]));
+  const byId = new Map(rows.map((r) => [r.fieldId, r]));
   const crops = rows.flatMap((r) => seasons.flatMap((s) => r.cells.get(s) ?? []));
-  const plans = new Map(cropPlans(crops, yields, (id) => area.get(id) ?? null).map((p) => [p.cropId, p]));
+  // Each season with the areas it had.
+  const plans = new Map(seasons.flatMap((s) => cropPlans(rows.flatMap((r) => r.cells.get(s) ?? []), yields, (id) => (byId.has(id) ? rowArea(byId.get(id)!, s) : null))).map((p) => [p.cropId, p]));
   return {
     header: [
       t("rotation.export.season"),
@@ -56,7 +57,7 @@ export function cropsTable(t: TFn, rows: readonly RotationRow[], seasons: readon
         cropName(t, c),
         t(`cropRole.${c.role}`),
         c.variety,
-        round(cropAreaHa(c, crops, area.get(c.fieldId) ?? null), 4),
+        round(p.areaHa, 4),
         t(`yieldUnit.${p.unit}`),
         round(p.plannedPerHa),
         round(p.plannedTotal),

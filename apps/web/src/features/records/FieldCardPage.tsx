@@ -9,7 +9,7 @@ import { useOrg } from "../../core/org";
 import { useOrgApi } from "../../core/queries";
 import { useAssets } from "../assets";
 import { cropName, currentSeason, seasonChoices, treatmentIcons } from "../fieldwork";
-import { treatmentProductsText } from "./pdfModel";
+import { cardAreaBasis, treatmentProductsText } from "./pdfModel";
 import { decimal } from "./protection";
 import { useFieldCard } from "./queries";
 import { BackLink, DownloadButtons } from "./RecordParts";
@@ -105,7 +105,7 @@ function FieldCardView({ card, withPhotos }: { card: FieldCardDto; withPhotos: b
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         {[
-          [t("card.area"), f.areaHa === null ? "—" : fmt.ha(f.areaHa), f.areaBasis ? t(`fields.area.basis.${f.areaBasis}`) : null],
+          [t("card.area"), f.areaHa === null ? "—" : fmt.ha(f.areaHa), cardAreaBasis(t, card)],
           [t("card.type"), label(t, "assetType", f.type), null],
           [t("card.parcelsArea"), f.parcelsAreaHa === null ? "—" : fmt.ha(f.parcelsAreaHa), f.parcelsAreaHa === null ? null : f.parcelsAreaOfficial ? t("fields.area.official") : t("fields.area.partlyComputed")],
           [t("fields.soilClasses"), f.soilClasses.join(", ") || "—", null],

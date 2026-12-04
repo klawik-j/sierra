@@ -153,6 +153,8 @@ export const pl = {
   "treatment.addProduct": "Dodaj środek",
   "treatment.area": "Powierzchnia zabiegu (ha)",
   "treatment.areaHint": "Całe pole to {area}. Zmień, gdy zabieg objął tylko część.",
+  "treatment.areaTreatable": "Powierzchnia do zabiegu bez obszarów wyłączonych (pasy ochronne, oczka wodne): {area}. Całe pole to {field}.",
+  "treatment.areaTreatableShort": "bez obszarów wyłączonych; całe pole {field}",
   "treatment.bbch": "Faza BBCH",
   "treatment.by": "Wykonał(a): {name}",
   "treatment.crop": "Uprawa",

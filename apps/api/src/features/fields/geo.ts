@@ -1,6 +1,6 @@
 import { feature, featureCollection } from "@turf/helpers";
 import union from "@turf/union";
-import type { AreaGeometry } from "@sierra/shared";
+import { polygonsOf, type AreaGeometry } from "@sierra/shared";
 
 /*
  * Geometry helpers for land boundaries. Everything is GeoJSON in WGS84 with positions as [longitude, latitude],
@@ -9,11 +9,6 @@ import type { AreaGeometry } from "@sierra/shared";
 
 type Position = [number, number];
 type Ring = number[][];
-
-// WGS84 ellipsoid.
-const SEMI_MAJOR = 6378137;
-const E2 = 0.00669437999014;
-const RAD = Math.PI / 180;
 
 /** About 1 cm on the ground; cadastral data is not more precise than that. */
 const round7 = (n: number) => Math.round(n * 1e7) / 1e7;
@@ -53,40 +48,8 @@ export function parseWkt(wkt: string): AreaGeometry {
   return polygons.length === 1 ? { type: "Polygon", coordinates: polygons[0]! } : { type: "MultiPolygon", coordinates: polygons };
 }
 
-const polygonsOf = (g: AreaGeometry): Ring[][] => (g.type === "Polygon" ? [g.coordinates] : g.coordinates);
-
-/** ∮ (sin φ − sin φ0) dλ over one ring, in radians; its absolute value times M·N is the ring's area. */
-function ringIntegral(ring: Ring, sin0: number) {
-  let sum = 0;
-  for (let i = 0; i < ring.length - 1; i++) {
-    const a = ring[i]!;
-    const b = ring[i + 1]!;
-    sum += (b[0]! - a[0]!) * RAD * ((Math.sin(a[1]! * RAD) - sin0 + (Math.sin(b[1]! * RAD) - sin0)) / 2);
-  }
-  return Math.abs(sum);
-}
-
-/**
- * Ground area in square metres on the WGS84 ellipsoid.
- * Good to about 0.01% for anything the size of a field; a plain sphere formula is about 0.4% short in Poland.
- */
-export function areaM2(geometry: AreaGeometry): number {
-  let total = 0;
-  for (const rings of polygonsOf(geometry)) {
-    const outer = rings[0]!;
-    const lat0 = outer.reduce((s, p) => s + p[1]!, 0) / outer.length;
-    const sin0 = Math.sin(lat0 * RAD);
-    const w = 1 - E2 * sin0 * sin0;
-    // Product of the meridian and prime-vertical radii of curvature at the ring's latitude.
-    const mn = (SEMI_MAJOR * SEMI_MAJOR * (1 - E2)) / (w * w);
-    let area = ringIntegral(outer, sin0);
-    for (const hole of rings.slice(1)) area -= ringIntegral(hole, sin0);
-    total += Math.max(area, 0) * mn;
-  }
-  return total;
-}
-
-export const areaHa = (geometry: AreaGeometry) => Math.round(areaM2(geometry)) / 1e4;
+/** Area on the WGS84 ellipsoid lives in the shared package, which the web app measures drawn shapes with. */
+export { areaHa, areaM2 } from "@sierra/shared";
 
 /** Even-odd test of one polygon (outer ring and holes). */
 function inPolygon(rings: Ring[], [x, y]: Position) {

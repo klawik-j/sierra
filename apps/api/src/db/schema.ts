@@ -178,6 +178,46 @@ export const fieldParcels = pgTable(
   (t) => [primaryKey({ columns: [t.fieldId, t.parcelId] }), index().on(t.orgId), index().on(t.parcelId)],
 );
 
+/**
+ * The area to calculate with that a field had in a past season, saved when its land changed (outline redrawn, parcels
+ * added or removed, usable area edited, split, merged) so that the season's figures stay as they were.
+ */
+export const fieldSeasonAreas = pgTable(
+  "field_season_areas",
+  {
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    season: integer().notNull(),
+    areaHa: doublePrecision().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.fieldId, t.season] }), index().on(t.orgId)],
+);
+
+/** An area of a field that is not treated: drawn, or a strip of `widthM` metres along a drawn line. */
+export const fieldExclusions = pgTable(
+  "field_exclusions",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    fieldId: text()
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    /** "area" (drawn) or "buffer" (a strip along `line`). */
+    kind: text().notNull(),
+    /** GeoJSON Polygon or MultiPolygon, WGS84: the area as drawn, or the strip worked out from the line. */
+    geometry: jsonb().$type<AreaGeometry>().notNull(),
+    line: jsonb().$type<[number, number][]>(),
+    widthM: doublePrecision(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId), index().on(t.fieldId)],
+);
+
 export const meterReadings = pgTable(
   "meter_readings",
   {

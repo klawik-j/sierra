@@ -20,7 +20,7 @@ import { allowed, pickPresent, requireCap } from "../../core/context.js";
 import { badRequest, forbidden, notFound } from "../../core/errors.js";
 import { fileDto, type FileOwner, registerFileOwner } from "../files/index.js";
 import { orgRoute } from "../../core/route.js";
-import { assetDeleteStep, findAsset } from "./access.js";
+import { assetDeleteStep, assetUpdateStep, findAsset } from "./access.js";
 
 type AssetRow = typeof assets.$inferSelect;
 
@@ -155,7 +155,9 @@ export async function assetRoutes(app: FastifyInstance) {
       if (patch.parentId === row.id) throw badRequest("invalid_reference", "An asset cannot contain itself");
       await findAsset(orgId, patch.parentId);
     }
+    const before = assetUpdateStep(row.kind);
     await db.transaction(async (tx) => {
+      if (before) await before(tx, orgId, row.id, patch);
       await tx
         .update(assets)
         .set({ ...patch, updatedAt: new Date() })

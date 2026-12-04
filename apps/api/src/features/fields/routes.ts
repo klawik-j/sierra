@@ -7,17 +7,13 @@ import { logActivity } from "../../core/activity.js";
 import { requireCap } from "../../core/context.js";
 import { badRequest, notFound } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
-import { findAsset, onAssetDelete } from "../assets/index.js";
+import { onAssetDelete, onAssetUpdate } from "../assets/index.js";
+import { findField } from "./access.js";
+import { geometryRoutes } from "./geometry-routes.js";
 import { lookupParcel, lookupParcelAt, searchParcels } from "./geoportal.js";
-import { attachParcel, detachParcel, fieldDetailDto, fieldDtos, saveAreaAtDeletion } from "./land.js";
+import { attachParcel, detachParcel, fieldDetailDto, fieldDtos, fieldsOnParcel, freezeFields, saveAreaAtDeletion } from "./land.js";
 
 const MAX_PARCELS_PER_FIELD = 200;
-
-async function findField(orgId: string, id: string) {
-  const row = await findAsset(orgId, id);
-  if (row.kind !== "field") throw notFound("Field");
-  return row;
-}
 
 /** How close a parcel is to the ones the farm already has: 0 same precinct, then commune, county, voivodeship; 4 elsewhere. */
 function closeness(teryt: string, known: string[]) {
@@ -38,6 +34,10 @@ const linkedParcels = (orgId: string, fieldId: string) =>
 export async function fieldRoutes(app: FastifyInstance) {
   // A deleted field's past seasons keep the area it had.
   onAssetDelete("field", saveAreaAtDeletion);
+  // So do its past seasons when its usable area is edited.
+  onAssetUpdate("field", async (tx, orgId, id, patch) => {
+    if ("details" in patch) await freezeFields(tx, orgId, [id]);
+  });
 
   orgRoute(app, "GET /fields", async (req) => fieldDtos(req.org.id));
 
@@ -89,6 +89,8 @@ export async function fieldRoutes(app: FastifyInstance) {
     if (linked.length >= MAX_PARCELS_PER_FIELD) throw badRequest("too_many_parcels", `A field can have at most ${MAX_PARCELS_PER_FIELD} parcels`);
     const parcel = await lookupParcel(teryt);
     const id = await db.transaction(async (tx) => {
+      // A parcel already in the farm is refreshed for every field on it, so their past seasons keep their areas too.
+      await freezeFields(tx, orgId, [...new Set([field.id, ...(await fieldsOnParcel(tx, orgId, parcel.teryt))])]);
       const parcelId = await attachParcel(tx, orgId, field.id, parcel);
       if (!linked.some((l) => l.teryt === parcel.teryt)) {
         await logActivity(tx, { orgId, entityType: "asset", entityId: field.id, entityLabel: field.name, actorId: req.user.id, action: "parcelAdded", data: { teryt: parcel.teryt, number: parcel.number } });
@@ -107,7 +109,10 @@ export async function fieldRoutes(app: FastifyInstance) {
     if (!row) throw notFound("Parcel");
     const parcel = await lookupParcel(row.teryt, { fresh: true });
     // ULDK can answer with a fuller identifier than it was asked for; keep updating the row the field points at.
-    await db.transaction((tx) => attachParcel(tx, orgId, field.id, { ...parcel, teryt: row.teryt }));
+    await db.transaction(async (tx) => {
+      await freezeFields(tx, orgId, [...new Set([field.id, ...(await fieldsOnParcel(tx, orgId, row.teryt))])]);
+      await attachParcel(tx, orgId, field.id, { ...parcel, teryt: row.teryt });
+    });
     return { ok: true as const, registry: parcel.registry };
   });
 
@@ -118,9 +123,12 @@ export async function fieldRoutes(app: FastifyInstance) {
     const row = (await linkedParcels(orgId, field.id)).find((p) => p.id === req.params.parcelId);
     if (!row) throw notFound("Parcel");
     await db.transaction(async (tx) => {
+      await freezeFields(tx, orgId, [field.id]);
       await detachParcel(tx, orgId, field.id, row.id);
       await logActivity(tx, { orgId, entityType: "asset", entityId: field.id, entityLabel: field.name, actorId: req.user.id, action: "parcelRemoved", data: { teryt: row.teryt, number: row.number } });
     });
     return { ok: true as const };
   });
+
+  await geometryRoutes(app);
 }

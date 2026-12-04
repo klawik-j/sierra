@@ -1,4 +1,4 @@
-import type { FieldBoundarySource, ParcelAreaSource } from "./enums";
+import type { ExclusionKind, FieldBoundarySource, ParcelAreaSource } from "./enums";
 
 /** Boundary of a piece of land as GeoJSON in WGS84; positions are `[longitude, latitude]`. */
 export type AreaGeometry = { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
@@ -45,7 +45,7 @@ export interface ParcelDto extends ParcelDataDto {
 /** The land side of a field asset; the asset itself (name, type, tickets, photos) is an `AssetDto`. */
 export interface FieldDto {
   assetId: string;
-  /** The field's own outline. It may differ from the parcels it lies on. */
+  /** The field's own outline. It may differ from the parcels it lies on: drawn or edited by hand when `boundarySource` is `manual`. */
   boundary: AreaGeometry | null;
   boundarySource: FieldBoundarySource;
   /** Hectares, measured from `boundary`. */
@@ -55,13 +55,42 @@ export interface FieldDto {
   parcelsAreaHa: number | null;
   /** True when every parcel's area comes from the land register. */
   parcelsAreaOfficial: boolean;
-  /** Hectares to calculate with: the usable area if set, else the parcels' area, else the boundary area. */
+  /**
+   * Hectares to calculate with: the usable area if set; else, for an outline drawn by hand, its area; else the
+   * parcels' area, else the boundary area.
+   */
   areaHa: number | null;
   areaBasis: "usable" | "parcels" | "boundary" | null;
   /** Distinct class contours across the parcels. */
   soilClasses: string[];
+  /** Identifiers of the parcels, e.g. `022602_1.0003.59`. */
+  parcelTeryts: string[];
+  /**
+   * The area to calculate with that earlier seasons keep: saved for each past season with records when the field's land
+   * changed, so its figures stay as they were. Other seasons use `areaHa` (`fieldAreaIn`).
+   */
+  pastAreas: { season: number; areaHa: number }[];
+  /** Hectares of the outline in excluded areas (not treated); 0 without any. */
+  excludedAreaHa: number;
+  /** Hectares that are treated: `areaHa` less `excludedAreaHa`; null without an area. */
+  treatableAreaHa: number | null;
+  exclusionCount: number;
+}
+
+/** An area of a field that is not treated (a strip along water, a pond, a pole). */
+export interface FieldExclusionDto {
+  id: string;
+  name: string;
+  kind: ExclusionKind;
+  /** The area as drawn, or the strip worked out from `line` and `widthM`. */
+  geometry: AreaGeometry;
+  line: [number, number][] | null;
+  widthM: number | null;
+  /** Hectares of it inside the field's outline. */
+  areaHa: number;
 }
 
 export interface FieldDetailDto extends FieldDto {
   parcels: ParcelDto[];
+  exclusions: FieldExclusionDto[];
 }

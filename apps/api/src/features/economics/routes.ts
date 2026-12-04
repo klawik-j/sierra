@@ -95,7 +95,7 @@ export async function economicsRoutes(app: FastifyInstance) {
       costDtos(orgId, season),
       revenueDtos(orgId, season),
     ]);
-    // Every field the season's records mention, deleted ones included, with the area it has (or had when deleted).
+    // Every field the season's records mention, deleted ones included, with the area it has in the season (kept when its land changed later, or when it was deleted).
     const ids = new Set([...cropRows.map((c) => c.fieldId), ...treated.map((t) => t.fieldId), ...yieldRows.map((y) => y.fieldId), ...costList.flatMap((c) => (c.fieldId ? [c.fieldId] : [])), ...revenueList.flatMap((r) => (r.fieldId ? [r.fieldId] : []))]);
     const [names, land] = await Promise.all([
       ids.size
@@ -104,7 +104,7 @@ export async function economicsRoutes(app: FastifyInstance) {
             .from(assets)
             .where(and(eq(assets.orgId, orgId), inArray(assets.id, [...ids])))
         : [],
-      fieldAreas(orgId, [...ids]),
+      fieldAreas(orgId, [...ids], season),
     ]);
     return economicsReport(
       {

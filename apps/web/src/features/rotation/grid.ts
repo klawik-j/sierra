@@ -1,4 +1,4 @@
-import { cropKey, cropAreaHa, type AssetDto, type CropCode, type CropDto, type FieldDto } from "@sierra/shared";
+import { cropKey, cropAreaHa, fieldAreaIn, type AssetDto, type CropCode, type CropDto, type FieldDto } from "@sierra/shared";
 import type { TFn } from "../../core/i18n";
 import { cropColor, cropName } from "../fieldwork";
 
@@ -11,18 +11,24 @@ export interface RotationRow {
   name: string;
   /** The field's type: arable, meadow, ... */
   type: string;
+  /** Today's area to calculate with. */
   areaHa: number | null;
+  /** The areas past seasons keep (`FieldDto.pastAreas`); see `rowArea`. */
+  pastAreas: FieldDto["pastAreas"];
   cells: Map<number, CropDto[]>;
 }
+
+/** The field's area in a season: the one a past season kept when the field's land changed, else today's. */
+export const rowArea = (row: Pick<RotationRow, "areaHa" | "pastAreas">, season: number) => fieldAreaIn(row, season);
 
 const byRole = (a: CropDto, b: CropDto) => Number(a.role !== "main") - Number(b.role !== "main") || a.createdAt.localeCompare(b.createdAt);
 
 /** The farm's live fields in name order, each with its crops of every season (not only the shown ones). */
 export function buildRows(assets: readonly AssetDto[], land: readonly FieldDto[], crops: readonly CropDto[], locale: string): RotationRow[] {
-  const areas = new Map(land.map((l) => [l.assetId, l.areaHa]));
+  const lands = new Map(land.map((l) => [l.assetId, l]));
   const rows = assets
     .filter((a) => a.kind === "field")
-    .map((a): RotationRow => ({ fieldId: a.id, name: a.name, type: a.type, areaHa: areas.get(a.id) ?? null, cells: new Map() }))
+    .map((a): RotationRow => ({ fieldId: a.id, name: a.name, type: a.type, areaHa: lands.get(a.id)?.areaHa ?? null, pastAreas: lands.get(a.id)?.pastAreas ?? [], cells: new Map() }))
     .sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
   const index = new Map(rows.map((r) => [r.fieldId, r]));
   for (const c of crops) {
@@ -70,13 +76,13 @@ export interface CropArea {
  */
 export function seasonAreas(rows: readonly RotationRow[], season: number, t: TFn): CropArea[] {
   const crops = rows.flatMap((r) => r.cells.get(season) ?? []);
-  const areaOf = new Map(rows.map((r) => [r.fieldId, r.areaHa]));
+  const areaOf = new Map(rows.map((r) => [r.fieldId, rowArea(r, season)]));
   const groups = new Map<string, CropArea>();
   const empty: CropArea = { key: NO_CROP, crop: null, name: null, label: t("rotation.noCrop"), color: cropColor(null), areaHa: 0, fields: 0 };
   for (const r of rows) {
     const main = (r.cells.get(season) ?? []).filter((c) => c.role === "main");
     if (!main.length) {
-      empty.areaHa += r.areaHa ?? 0;
+      empty.areaHa += rowArea(r, season) ?? 0;
       empty.fields++;
     }
     for (const c of main) {

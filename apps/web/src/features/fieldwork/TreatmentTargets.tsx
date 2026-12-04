@@ -1,6 +1,6 @@
 import { AlertTriangle, MapPinned, Sprout, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { treatmentKinds, type AssetDto, type CropDto, type FieldDto, type TreatmentKind, type TreatmentLineDto } from "@sierra/shared";
+import { fieldAreaIn, treatmentKinds, type AssetDto, type CropDto, type FieldDto, type TreatmentKind, type TreatmentLineDto } from "@sierra/shared";
 import { Button, cx, Field, Group, IconButton, Input, Select } from "../../core/ui";
 import { useFmt } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
@@ -31,22 +31,36 @@ export interface Resolved {
   cropPick: CropPickValue;
   crop?: CropDto;
   defaultArea: number | null;
+  /** Where the default area comes from: the crop's own, the field's treated area (without excluded areas), or the field's. */
+  defaultBasis: "crop" | "treatable" | "field";
+  /** The field's area in the season, for the hint next to a treated area. */
+  fieldAreaHa: number | null;
   areaText: string;
   areaHa: number | null;
   /** The field has no crop for this work and nobody chose "no crop" on purpose. */
   unresolved: boolean;
 }
 
-/** Works out each field's crop (suggested, FR-C4) and area (the crop's, else the field's) from the day and the kind. */
+/** Work that is not done on the areas of a field marked as not treated (buffer strips by water, ponds). */
+const keepsOffExclusions: TreatmentKind[] = ["spraying", "fertilizing"];
+
+/**
+ * Works out each field's crop (suggested, FR-C4) and area from the day and the kind: the crop's area, else for a
+ * spraying or fertilizing the field's treated area (its area in the season less its excluded areas), else its area.
+ */
 export function resolveTargets(targets: Target[], ctx: { fields: AssetDto[]; land: FieldDto[]; crops: CropDto[]; date: string; kind: TreatmentKind; locale: string; fallbackNames?: Map<string, string> }): Resolved[] {
   return targets.map((target) => {
     const crops = target.fieldId ? ctx.crops.filter((c) => c.fieldId === target.fieldId) : [];
     const cropPick = target.pick ?? suggestedPick(crops, ctx.date, ctx.kind);
     const crop = crops.find((c) => c.id === cropPick.cropId);
-    const defaultArea = crop?.areaHa ?? ctx.land.find((l) => l.assetId === target.fieldId)?.areaHa ?? null;
+    const land = ctx.land.find((l) => l.assetId === target.fieldId);
+    const fieldAreaHa = land ? fieldAreaIn(land, cropPick.season) : null;
+    const treatable = land && fieldAreaHa !== null && land.excludedAreaHa > 0 && keepsOffExclusions.includes(ctx.kind) ? Math.round(Math.max(0, fieldAreaHa - land.excludedAreaHa) * 1e4) / 1e4 : null;
+    const defaultBasis = crop?.areaHa ? "crop" : treatable !== null ? "treatable" : "field";
+    const defaultArea = crop?.areaHa ?? treatable ?? fieldAreaHa;
     const areaText = target.area ?? inputNumber(defaultArea, ctx.locale);
     const name = ctx.fields.find((f) => f.id === target.fieldId)?.name ?? ctx.fallbackNames?.get(target.fieldId) ?? "";
-    return { target, name, crops, cropPick, crop, defaultArea, areaText, areaHa: parseNumber(areaText), unresolved: !!target.fieldId && !target.pick && !cropPick.cropId };
+    return { target, name, crops, cropPick, crop, defaultArea, defaultBasis, fieldAreaHa, areaText, areaHa: parseNumber(areaText), unresolved: !!target.fieldId && !target.pick && !cropPick.cropId };
   });
 }
 
@@ -120,7 +134,7 @@ export function SingleTarget({
         <CropPick crops={r.crops} date={date} value={r.cropPick} onChange={onPick} />
         {r.unresolved && <NoCrop r={r} />}
       </div>
-      <Field label={t("treatment.area")} hint={r.defaultArea ? t("treatment.areaHint", { area: fmt.ha(r.defaultArea) }) : undefined} error={errors.areaHa}>
+      <Field label={t("treatment.area")} hint={r.defaultArea ? (r.defaultBasis === "treatable" ? t("treatment.areaTreatable", { area: fmt.ha(r.defaultArea), field: fmt.ha(r.fieldAreaHa!) }) : t("treatment.areaHint", { area: fmt.ha(r.defaultArea) })) : undefined} error={errors.areaHa}>
         <Input inputMode="decimal" value={r.areaText} onChange={(e) => onArea(e.target.value)} />
       </Field>
     </>
@@ -180,6 +194,7 @@ export function MultiTargets({ resolved, date, lines, onPick, onArea, onRemove, 
                 <Input inputMode="decimal" value={r.areaText} aria-invalid={!!error && !(r.areaHa && r.areaHa > 0)} onChange={(e) => onArea(r.target.key, e.target.value)} />
               </Field>
             </div>
+            {r.defaultBasis === "treatable" && <p className="mt-1 text-xs text-muted">{t("treatment.areaTreatableShort", { field: fmt.ha(r.fieldAreaHa!) })}</p>}
             {r.unresolved && <NoCrop r={r} />}
             {lines.some((l) => l.quantities[i] !== null) && (
               <p className="mt-1.5 text-sm text-muted">

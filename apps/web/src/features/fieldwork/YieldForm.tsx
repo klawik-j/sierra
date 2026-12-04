@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { canEditFieldRecord, yieldOutputs, yieldUnits, type YieldDto, type YieldOutput, type YieldUnit } from "@sierra/shared";
+import { fieldAreaIn, canEditFieldRecord, yieldOutputs, yieldUnits, type YieldDto, type YieldOutput, type YieldUnit } from "@sierra/shared";
 import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
 import { todayStr, useFmt } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
@@ -55,7 +55,8 @@ export function YieldForm({ record, preset, onClose }: { record?: YieldDto; pres
   const fieldCrops = fieldId ? crops : [];
   const cropPick = pick ?? suggestedPick(fieldCrops, date, "harvest");
   const crop = fieldCrops.find((c) => c.id === cropPick.cropId);
-  const defaultArea = crop?.areaHa ?? land.data?.find((l) => l.assetId === fieldId)?.areaHa ?? null;
+  const fieldLand = land.data?.find((l) => l.assetId === fieldId);
+  const defaultArea = crop?.areaHa ?? (fieldLand ? fieldAreaIn(fieldLand, cropPick.season) : null);
   const areaText = area ?? inputNumber(defaultArea, locale);
   const areaHa = parseNumber(areaText);
   const amount = parseNumber(f.quantity);

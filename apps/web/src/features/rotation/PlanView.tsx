@@ -8,7 +8,7 @@ import { useAct, useOrgApi } from "../../core/queries";
 import { useFormErrors } from "../../core/validation";
 import { cropColor, cropName, inputNumber, parseNumber } from "../fieldwork";
 import { CropDot } from "./CropChip";
-import type { RotationRow } from "./grid";
+import { rowArea, type RotationRow } from "./grid";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -28,7 +28,7 @@ export function PlanView({ rows, season, yields, manage, onEdit }: { rows: reado
   const t = useT();
   const fmt = useFmt();
   const [editing, setEditing] = useState<CropPlanSummary | null>(null);
-  const area = new Map(rows.map((r) => [r.fieldId, r.areaHa]));
+  const area = new Map(rows.map((r) => [r.fieldId, rowArea(r, season)]));
   const crops = rows.flatMap((r) => (r.cells.get(season) ?? []).filter((c) => c.role === "main"));
   const plans = cropPlans(crops, yields, (id) => area.get(id) ?? null);
   const summary = summarizePlans(plans);

@@ -67,7 +67,7 @@ describe("a field is an asset", () => {
   test("a new field has no land yet", async () => {
     const id = await newField("Puste");
     const field = await detail(id);
-    assert.deepEqual(field, { assetId: id, boundary: null, boundarySource: "parcels", boundaryAreaHa: null, parcelCount: 0, parcelsAreaHa: null, parcelsAreaOfficial: false, areaHa: null, areaBasis: null, soilClasses: [], parcels: [] });
+    assert.deepEqual(field, { assetId: id, boundary: null, boundarySource: "parcels", boundaryAreaHa: null, parcelCount: 0, parcelsAreaHa: null, parcelsAreaOfficial: false, areaHa: null, areaBasis: null, soilClasses: [], parcelTeryts: [], pastAreas: [], excludedAreaHa: 0, treatableAreaHa: null, exclusionCount: 0, parcels: [], exclusions: [] });
   });
 });
 
@@ -118,7 +118,7 @@ describe("Geoportal import", () => {
     assert.equal(field.parcelsAreaOfficial, true);
     assert.ok(Math.abs(field.boundaryAreaHa! - (4.8752 + 1.3232)) < 0.001);
     const listed = (await owner.ok<FieldDto[]>("GET", `${a}/fields`)).find((f) => f.assetId === id)!;
-    const { parcels: _, ...summary } = field;
+    const { parcels: _, exclusions: __, ...summary } = field;
     assert.deepEqual(listed, summary, "the list carries the same summary without the parcels");
   });
 
