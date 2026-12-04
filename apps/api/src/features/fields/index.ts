@@ -1,2 +1,2 @@
-export { attachParcel, fieldAreas } from "./land.js";
+export { attachParcel, fieldAreas, recordFields } from "./land.js";
 export { fieldRoutes } from "./routes.js";

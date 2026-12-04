@@ -1,7 +1,8 @@
-import { CalendarPlus, Plus, Sprout, Wheat } from "lucide-react";
+import { CalendarPlus, FileText, Plus, Sprout, Wheat } from "lucide-react";
 import { useMemo } from "react";
+import { Link } from "react-router";
 import { canPlanTreatment, type AssetDto } from "@sierra/shared";
-import { Button, cx, EmptyState, Section, tapHeight } from "../../core/ui";
+import { Button, buttonClass, cx, EmptyState, Section, tapHeight } from "../../core/ui";
 import { useForms } from "../../core/forms";
 import { useFmt } from "../../core/format";
 import { useT } from "../../core/i18n";
@@ -82,6 +83,12 @@ export function FieldSeasons({ field }: { field: AssetDto }) {
                     <Button size="sm" className={tapHeight} variant="ghost" icon={<Plus size={15} aria-hidden />} onClick={() => forms.open({ kind: "crop", preset: { fieldId: field.id, season } })}>
                       {own.length ? t("crops.add") : t("crops.set")}
                     </Button>
+                  )}
+                  {(own.length > 0 || done.length > 0 || got.length > 0) && (
+                    <Link to={`/records/fields/${field.id}?season=${season}`} className={buttonClass({ size: "sm", variant: "ghost", className: cx(tapHeight, "ml-auto") })}>
+                      <FileText size={15} aria-hidden />
+                      {t("crops.fieldCard")}
+                    </Link>
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-2">

@@ -260,7 +260,7 @@ Decisions (2026-12-01): a season is the harvest year; crops come from a fixed, t
 - FR-C12 **The official product register**: Sierra holds the ministry's register of plant protection products (MRiRW, monthly on dane.gov.pl: products, authorisation numbers, active substances, dates, and every use on the label with crops, pests, dose, timing and method) and keeps it current by itself; its date is shown wherever its data is. A plant protection product is found in it by part of its name, active substance or authorisation number (matches marked, status shown) when it is added to the farm's list or in the treatment form's product picker, where picking it adds it to the list on the spot. Picking fills name, unit, number and substance and links the product to its entry; a product entered by hand is offered the entry with its number or name to link later. Fertilizers, seed and own mixes are entered as before.
 - FR-C13 **Label checks**: for a linked product the treatment form says, without blocking the save, when the label does not cover the crop (winter and spring forms told apart), when the dose per hectare is above the label's maximum for the crop (or above any on the label for a crop it does not cover), and when the treatment's day is past the use-up date or the product has left the register; within the sale-off or use-up period it says until when it may be used. The label's uses for the crop are one tap away. The product list and the product's page show its status (authorised, on sale until, use until, past the use-up date, withdrawn); the page shows the register's data and the label's uses by the farm's crops.
 - FR-C14 **EPPO codes**: every crop of the list has its EPPO code (winter and spring forms apart where EPPO has them), shown with the crop and carried by the crop's data for the plant protection record; a catch crop and an own crop have none.
-- *(Later)* KSeF purchases into the product list (step 4); an export of the plant protection record (mandatory in electronic form for treatments from 2027, see FEATURE-RESEARCH.md §9); recurring plans and reminders of a plan's day; label checks of products not linked to the register, of the number of applications per season and of the pre-harvest interval (the register's uses hold them only as text).
+- *(Later)* KSeF purchases into the product list (step 4); recurring plans and reminders of a plan's day; label checks of products not linked to the register, of the number of applications per season and of the pre-harvest interval (the register's uses hold them only as text).
 
 Decisions (2026-12-04, by the building agent; not yet confirmed with the client), for FR-C9 to FR-C11:
 
@@ -312,6 +312,28 @@ Decisions (2026-12-02, by the building agent; not yet confirmed with the client)
 - FR-S6 **Attribution**: "Contains modified Copernicus Sentinel data [year]" wherever a layer is shown.
 - FR-S7 **Values kept for later steps**: each layer is stored as numbers on the image's UTM grid, so combining layers into fertilizing zones (step 7) can read them.
 - *(Later)* a chart of the field's average through the season; a true-colour image of the date; layers on the map of all fields.
+
+### 4.16 Records and printouts
+
+The documents a farm must keep or likes to print, made from the records of §4.13: Phase A feature 3 of the roadmap; details in [agents/farm-assets/records.md](agents/farm-assets/records.md). The plant protection record must be kept electronically and machine-readable for treatments from 1 January 2027 ([FEATURE-RESEARCH.md](FEATURE-RESEARCH.md) §9 and §13).
+
+- FR-R1 **Plant protection record** (ewidencja zabiegów środkami ochrony roślin) for a calendar year (default: this one), a season or any days, for all fields or chosen ones: one line per plant protection product of each done treatment with every item of the Annex to Implementing Reg. (EU) 2023/564 and the Polish additions: product name and authorisation number, day and start time, dose per hectare and unit, treated area, crop with its EPPO code, BBCH, location (the field and its cadastral parcels), reason (art. 35 ust. 3 pkt 2), who did it, spray liquid. Planned treatments are never in it; a deleted field's lines stay.
+- FR-R2 **Completeness before export**: each line says what it lacks (no plant protection product on a spraying, no authorisation number, start time, crop, BBCH, reason, a field without parcels; a crop without an EPPO code is a note), the screen counts the lines to complete and each missing item, can show only those, and offers the way to fix each: the treatment form, the product's page, the field's page.
+- FR-R3 **Files of the record**: PDF to print and show (A4 landscape, farm name and address, period, page numbers, legal basis, a signature line, missing items marked), XLSX and CSV (UTF-8, Polish headers, a column per item and what the line lacks) and JSON for other software. Always in Polish. Made in the browser.
+- FR-R4 **Field card** (karta pola) per field and season: the field, its parcels with areas and soil classes, the area and its basis, the crops, every done treatment with products, doses and totals, BBCH, reason and who, the yields per hectare, photos of the season (optional); on screen and as an A4 PDF. Reachable from the field's page, the season view and the records screen; a deleted field's card too.
+- FR-R5 **Treatment list export**: the season's treatments filtered by field, crop, kind, product, who, status and days, as XLSX or CSV, one row per product line.
+- FR-R6 **Records screen** ("Ewidencje i raporty", in the navigation): the three documents as cards with a period or a field and season, and the record's completeness; phone and desktop.
+- FR-R7 **Who**: every member of the farm sees and downloads the records; they hold no prices.
+- *(Later)* the farm's producer number and NIP on the record; the LPIS agricultural parcel as the location (with the ARiMR GML import); nitrogen fertilizing records; an export to the government's record tool once it exists.
+
+Decisions (2026-12-04, by the building agent; not yet confirmed with the client):
+
+- No official electronic format exists yet, so the record is offered as XLSX and CSV (what farms and advisers open) and JSON (stable English keys, `sierra.plant-protection-record/1`, crop by EPPO code, location by TERYT parcel identifiers) for software; the PDF is the printed copy. Its files are always in Polish (the document is for the Polish inspection), whatever the user's language; the screen follows the user's.
+- One line per product, not per treatment: the Annex lists a product with its dose, and a tank mix is several products. Fertilizers of a tank mix are left out; a spraying with no plant protection product at all is kept as a line that asks for one.
+- The location is the field's cadastral parcels (identifiers grouped by precinct in the PDF); the LPIS parcel of the area-aid application is not imported yet.
+- The default period is the calendar year (paper records are converted by 31 January of the next year); a season and any days are offered too.
+- Everyone who can see fields may see and download the record and the field card: no prices are in them.
+- Documents are built in the browser (jsPDF, loaded only on the records screens; a small own XLSX writer), so the server only answers JSON and the t4g.nano carries no PDF work.
 
 ## 5. User experience (mobile + desktop)
 
@@ -401,6 +423,7 @@ treatment_products(treatment_id, product_id, dose, quantity)   -- per ha and tot
 treatment_machines(treatment_id, asset_id)
 yields(id, organization_id, field_id, crop_id, season, date, area_ha, quantity, unit, output, moisture_pct, ticket_id)
 economics_settings(organization_id, cost_basis[net|gross])
+   -- records (§4.16): no tables of their own; the plant protection record, field card and treatment list are built from the rows above
 satellite_images(id, organization_id, field_id, shape_key, scene_id, date, clear_pct, source, layers?)   -- one Sentinel-2 date per field outline; layers = NDVI and NDMI grids
 purchases(id, organization_id, date, counterparty, contact_id, document_no, source[manual|ksef], source_ref)
 purchase_lines(purchase_id, product_id?, description, quantity, unit, net_amount, vat_rate, gross_amount)   -- money in grosze
@@ -447,7 +470,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 
 **Fields and farm economics:** a separate track, planned in [FEATURE-RESEARCH.md](FEATURE-RESEARCH.md). Step 1 (fields registry, map, Geoportal import, soil classes to view) is built, see §4.12. Step 2 (seasons, crops, product list, treatments, yields) is built, see §4.13. Step 3 (economics: purchases, costs, revenues, the report) is built, see §4.14. Step 5 (satellite layers, view only) is built, see §4.15. Steps 4, 6 and 7 (KSeF import, soil test and yield maps, fertilizing maps and tractor export) are on hold.
 
-**Ideas for later:** fuel log, spare parts inventory, livestock, weather, reports export (PDF/Excel).
+**Ideas for later:** fuel log, spare parts inventory, livestock, weather, more reports export (PDF/Excel; the plant protection record, field card and treatment list are built, §4.16).
 
 ## 10. Open questions
 
@@ -494,6 +517,7 @@ notifications(id, user_id, organization_id, type, payload, read_at)
 - Machines and buildings: registry with photos and cover, details, deadlines (inspection, insurance, service), meter readings (engine hours, km), documents, linked contacts, related open and closed tickets.
 - Fields (§4.12): registry with list and map, parcels imported from Geoportal by precinct and number or by tapping the map, boundary and registered area per parcel, computed area as a marked fallback, usable area, soil class contours as an overlay and class codes per parcel; tickets, notes, photos, documents and contacts as for other assets.
 - Crops, treatments and yields (§4.13): crops per field and season (harvest year), the farm's product list, treatment log with products, doses and totals (spraying with the plant protection record fields), recorded from a finished field ticket or anywhere, yields; season view at `/crops`, history by season on each field. One treatment on several fields picked on the map or by crop, planned treatments (marked done in one tap, handed to a worker as a ticket, on the dashboard, left out of economics) and copies to next season or other fields (FR-C9 to FR-C11). The ministry's plant protection product register kept current from dane.gov.pl: products found and picked from it (also in the treatment form), status badges, the label's uses on the product's page, and label warnings in the treatment form (crop not covered, dose above the label, past the use-up date); EPPO codes for every crop (FR-C12 to FR-C14).
+- Records and printouts (§4.16): the plant protection record for a year, a season or any days, checked for completeness with a way to fix each gap, as PDF, XLSX, CSV and JSON (always in Polish); the field card per field and season on screen and as PDF; the season's treatment list filtered and exported to XLSX or CSV; at `/records`, for every member.
 - Economics (§4.14): purchases price the products, other costs and revenues per field, crop or farm, the report per field and crop with figures per hectare, the gaps listed, CSV export; at `/economics`, owner and admin only.
 - Satellite layers (§4.15): vegetation (NDVI) and crop moisture (NDMI) from Sentinel-2 on a field's map, the dates without cloud over the field newest first, legend, field or fixed scale, value under a tap; for everyone who can see the field.
 - Notes: quick capture, private or shared, photos, link to a machine or building, one-tap "turn into a ticket".
