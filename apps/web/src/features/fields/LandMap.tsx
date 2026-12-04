@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
-import type { AreaGeometry } from "@sierra/shared";
+import type { AreaGeometry, LonLat } from "@sierra/shared";
 import { cx, Skeleton } from "../../core/ui";
+import type { ShapeState } from "./shapeEditor";
 
 /*
  * The app's map of land. Screens use this component and plain GeoJSON only; the map library (Leaflet) and the
@@ -10,8 +11,11 @@ import { cx, Skeleton } from "../../core/ui";
 export interface MapShape {
   id: string;
   geometry: AreaGeometry;
-  /** `field`: a field's outline. `parcel`: a cadastral parcel inside it. `preview`: a parcel being looked at, not saved yet. */
-  tone: "field" | "parcel" | "preview";
+  /**
+   * `field`: a field's outline. `parcel`: a cadastral parcel inside it. `preview`: a parcel being looked at, not saved
+   * yet, or a shape being worked out. `exclusion`: an area of a field that is not treated.
+   */
+  tone: "field" | "parcel" | "preview" | "exclusion";
   /** Shown on the shape. */
   label?: string;
   /** A field filled with its own colour (what it grows) instead of the map's outline colour. */
@@ -50,6 +54,16 @@ export interface MapDataLayers {
   onChange: (id: string | null) => void;
 }
 
+/** A shape being drawn or edited on the map (see shapeEditor.ts). */
+export interface MapEditor {
+  shape: ShapeState;
+  /** Outlines a dropped corner snaps to: the parcels, the neighbouring fields. */
+  snapTo?: AreaGeometry[];
+  onChange: (next: ShapeState) => void;
+  /** The shape while a corner is being dragged, before it is dropped, for a live area. */
+  onPreview?: (parts: LonLat[][][]) => void;
+}
+
 export interface LandMapProps {
   shapes: MapShape[];
   dataLayers?: MapDataLayers;
@@ -61,8 +75,10 @@ export interface LandMapProps {
   /** Highlighted shape. */
   selectedId?: string | null;
   onShapeClick?: (id: string) => void;
-  /** Tap on the map outside clickable shapes; coordinates in WGS84. */
+  /** Tap on the map outside clickable shapes; coordinates in WGS84. Not called while `editor` is given. */
   onPick?: (point: { lon: number; lat: number }) => void;
+  /** A shape the user draws or edits: corners to drag, edges to add corners on, taps to draw. */
+  editor?: MapEditor;
   /** The user is here to find a parcel: say "zoom in" while the map is too far out for parcel lines to be drawn. */
   zoomHint?: boolean;
   /**

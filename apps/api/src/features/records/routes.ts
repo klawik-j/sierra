@@ -70,7 +70,7 @@ export async function recordRoutes(app: FastifyInstance) {
     const season = seasonQuery(req.query.season);
     if (season === undefined) throw badRequest("validation", "season: a harvest year is expected");
     const id = req.params.id;
-    const field = (await recordFields(orgId, [id])).get(id);
+    const field = (await recordFields(orgId, [id], season)).get(id);
     if (!field) throw notFound("Field");
     const window = seasonWindow(season);
     const [cropList, done, got, photos] = await Promise.all([

@@ -41,3 +41,47 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
+
+/* Corners of a shape being drawn: a dot in the middle of a target a finger can hit (LandMapEditor.ts). */
+.land-map .land-map-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  touch-action: none;
+}
+
+.land-map .land-map-handle span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #0ea5e9;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+
+.land-map .land-map-corner.is-selected span {
+  width: 22px;
+  height: 22px;
+  background: #0ea5e9;
+  border-color: #ffffff;
+}
+
+/* The first corner closes the outline while drawing. */
+.land-map .land-map-corner.is-first span {
+  width: 22px;
+  height: 22px;
+  border-color: #16a34a;
+  border-width: 4px;
+}
+
+/* The middle of an edge: tap or drag to add a corner. */
+.land-map .land-map-mid span {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: none;
+}

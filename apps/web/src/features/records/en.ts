@@ -121,6 +121,7 @@ export const en: Record<keyof typeof pl, string> = {
   "card.pdfHint": "An A4 PDF to print or send.",
   "card.deleted": "Field deleted – card from its kept history",
   "card.area": "Area to calculate with",
+  "card.areaKept": "of this season: the field's land changed later",
   "card.type": "Land use",
   "card.parcelsArea": "Area of the parcels",
   "card.parcels": "Cadastral parcels",

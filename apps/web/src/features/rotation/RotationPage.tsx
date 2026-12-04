@@ -14,7 +14,7 @@ import { CellSheet } from "./CellSheet";
 import { CopyDialog } from "./CopyDialog";
 import { cropsTable, rotationTable } from "./exportRotation";
 import { FillDialog } from "./FillDialog";
-import { buildRows, filterRows, groupRows, NO_CROP, seasonAreas, seasonWindow, type RotationRow } from "./grid";
+import { buildRows, filterRows, groupRows, NO_CROP, rowArea, seasonAreas, seasonWindow, type RotationRow } from "./grid";
 import { hintsByCell } from "./hints";
 import { PlanView } from "./PlanView";
 import { RotationList } from "./RotationList";
@@ -69,7 +69,8 @@ export function RotationPage() {
   const rows = useMemo(() => buildRows(assets.data ?? [], land.data ?? [], crops.data ?? [], locale), [assets.data, land.data, crops.data, locale]);
   const shown = useMemo(() => filterRows(rows, season, { type, crop: cropFilter }), [rows, season, type, cropFilter]);
   const groups = grouped ? groupRows(shown, season, t) : null;
-  const fieldInfo = useMemo(() => rows.map((r) => ({ fieldId: r.fieldId, type: r.type, areaHa: r.areaHa })), [rows]);
+  // The chosen season's areas: a past season keeps the area it had when a field's land changed later.
+  const fieldInfo = useMemo(() => rows.map((r) => ({ fieldId: r.fieldId, type: r.type, areaHa: rowArea(r, season) })), [rows, season]);
   const hints = useMemo(() => rotationHints(fieldInfo, crops.data ?? []), [fieldInfo, crops.data]);
   const cellHints = useMemo(() => hintsByCell(hints), [hints]);
   const types = [...new Set(rows.map((r) => r.type))];

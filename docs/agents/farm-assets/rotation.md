@@ -18,7 +18,7 @@ The web feature uses `fieldwork` (crops, yields, `cropName`, `cropColor`, the cr
 
 No table of its own. `crops` has `plannedYield` (per hectare, nullable) and `plannedUnit` (`t`, `dt`, `kg`, `pcs`; default `t`), migration `apps/api/drizzle/0011_planned_yields.sql`; they are part of `cropInput`, `cropUpdate` and `CropDto`. Everything else (grid, hectares, plans, hints) is worked out in the browser from `GET /assets`, `GET /fields`, `GET /crops` (every season) and `GET /yields`.
 
-- **Areas.** A crop's hectares are its own `areaHa`, else what the field's other crops of the same role in the season leave, shared equally (`cropAreaHa`). Field areas are today's (`FieldDto.areaHa`), also for past seasons.
+- **Areas.** A crop's hectares are its own `areaHa`, else what the field's other crops of the same role in the season leave, shared equally (`cropAreaHa`). Field areas are the season's: today's (`FieldDto.areaHa`), or for a past season the area it kept when the field's land changed later (`rowArea`, `fieldAreaIn` with `FieldDto.pastAreas`; see [field-geometry.md](field-geometry.md)). The GAEC 7 and eco-scheme checks of the chosen season use the same.
 - **Planned against harvested** (`cropPlans`): planned total = per hectare × the crop's area; harvested = the main output of the yields of the crop (a yield without a crop counts for the field's only main crop of the season), converted to the plan's unit (t, dt, kg convert; pieces do not and are counted apart), per hectare over the harvested area; ratio = harvested per hectare ÷ planned per hectare. `summarizePlans` adds them up per crop (`cropKey`) in the first plan's unit.
 
 ## Rotation hints (`rules.ts`)
@@ -61,4 +61,4 @@ API: `apps/api/test/rotation.test.ts` (planned yield on a crop; one plan for a c
 
 ## Not built
 
-Planned revenue (planned yield × price) in the economics report; budgets; the farm's own break rules or crop families; hints from catch crop species; checking GAEC 7 on ARiMR's LPIS parcels (needs the GML import); field areas as they were in past seasons; multi-year rotation templates.
+Planned revenue (planned yield × price) in the economics report; budgets; the farm's own break rules or crop families; hints from catch crop species; checking GAEC 7 on ARiMR's LPIS parcels (needs the GML import); multi-year rotation templates.

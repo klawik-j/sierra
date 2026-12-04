@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../../core/i18n";
 import { useToast } from "../../core/toast";
 import type { LandMapProps, MapShape } from "./LandMap";
+import { useMapEditor } from "./LandMapEditor";
 import { rasterLayer } from "./LandMapRaster";
 import { cx } from "../../core/ui";
 
@@ -21,6 +22,7 @@ import { cx } from "../../core/ui";
  *   - parcel boundaries and soil class contours: the KIEG WMS. It draws them only when zoomed in
  *     (scale 1:10 000 or closer, which is zoom 17 here), as thin lines without labels.
  * A screen's own data (a satellite index map) is drawn by LandMapRaster.ts in a pane between the tiles and the outlines.
+ * A shape being drawn or edited is shown by LandMapEditor.ts.
  */
 const ORTHO =
   "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}";
@@ -63,13 +65,14 @@ function loadPrefs(): Prefs {
 function styleOf(tone: MapShape["tone"], selected: boolean, base: Base | null, overData: boolean, fill?: string): L.PathOptions {
   if (tone === "field" && fill) return { color: selected ? (base === "street" ? "#1c2420" : "#ffffff") : fill, weight: selected ? 4 : 2, fillColor: fill, fillOpacity: overData ? 0 : selected ? 0.65 : 0.3 };
   if (tone === "preview") return { color: "#38bdf8", weight: 3, fillColor: "#38bdf8", fillOpacity: 0.3 };
+  if (tone === "exclusion") return { color: "#f97316", weight: 2, dashArray: "4 3", fillColor: "#f97316", fillOpacity: overData ? 0 : 0.35 };
   if (tone === "parcel") return { color: base === "street" ? "#1c2420" : "#ffffff", weight: 1.5, opacity: 0.9, dashArray: "5 4", fill: false };
   const color = base === "street" ? "#b3261e" : "#ffd84d";
   return { color, weight: selected ? 4 : 2.5, fillColor: color, fillOpacity: overData ? 0 : selected ? 0.32 : 0.12 };
 }
-const drawOrder: Record<MapShape["tone"], number> = { parcel: 0, field: 1, preview: 2 };
+const drawOrder: Record<MapShape["tone"], number> = { parcel: 0, field: 1, exclusion: 2, preview: 3 };
 
-export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fitIds, selectedId, onShapeClick, onPick, zoomHint, interaction = "page", className }: LandMapProps) {
+export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fitIds, selectedId, onShapeClick, onPick, editor, zoomHint, interaction = "page", className }: LandMapProps) {
   const t = useT();
   const toast = useToast();
   const container = useRef<HTMLDivElement>(null);
@@ -95,6 +98,7 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
   fitTo.current = fitIds;
   handlers.current = { onPick, onShapeClick, locateFailed: () => toast.push(t("map.locateFailed"), "error") };
   const clickable = !!onShapeClick;
+  const editorTap = useMapEditor(mapReady, editor);
   const base: Base | null = zoom === null ? null : zoom < AERIAL_MIN_ZOOM ? "street" : prefs.base;
 
   useEffect(() => {
@@ -142,7 +146,7 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
       }, 0);
     };
     m.on("moveend", () => tidyLabels.current());
-    m.on("click", (e) => handlers.current.onPick?.({ lon: e.latlng.lng, lat: e.latlng.lat }));
+    m.on("click", (e) => (editorTap.current ? editorTap.current(e.latlng) : handlers.current.onPick?.({ lon: e.latlng.lng, lat: e.latlng.lat })));
     let here: L.CircleMarker | null = null;
     m.on("locationfound", (e) => {
       here?.remove();
@@ -184,7 +188,8 @@ export default function LandMapLeaflet({ shapes, dataLayers, raster, fitKey, fit
       tiles.current = null;
       drawn.current = null;
     };
-  }, [interaction]);
+    // `editorTap` is a ref and never changes.
+  }, [interaction, editorTap]);
 
   useEffect(() => {
     const m = map.current;

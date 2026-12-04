@@ -120,6 +120,7 @@ export const pl = {
   "card.pdfHint": "PDF A4 do druku lub wysłania.",
   "card.deleted": "Pole usunięte – karta z zapisanej historii",
   "card.area": "Powierzchnia do obliczeń",
+  "card.areaKept": "z tego sezonu – granice pola zmieniono później",
   "card.type": "Rodzaj użytku",
   "card.parcelsArea": "Powierzchnia działek",
   "card.parcels": "Działki ewidencyjne",

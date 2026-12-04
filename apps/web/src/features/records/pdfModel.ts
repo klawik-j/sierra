@@ -101,6 +101,17 @@ export function treatmentProductsText(t: TFn, locale: string, treatment: Pick<Tr
 }
 
 /** A field's card for a season as a portrait A4 document, in the user's language. */
+/**
+ * Where the field card's area comes from: kept from the season when the field's land changed later, a boundary drawn
+ * by hand, or the usual basis.
+ */
+export function cardAreaBasis(t: TFn, card: Pick<FieldCardDto, "season" | "field">) {
+  const f = card.field;
+  if (f.pastAreas.some((p) => p.season === card.season)) return t("card.areaKept");
+  if (f.areaBasis === "boundary" && f.boundarySource === "manual") return t("fields.area.basis.drawn");
+  return f.areaBasis ? t(`fields.area.basis.${f.areaBasis}`) : null;
+}
+
 export function fieldCardPdfModel(card: FieldCardDto, farm: FarmInfo, t: TFn, locale: string, people: Map<string, string>, now: Date, withPhotos: boolean): PdfModel {
   const crops = new Map(card.crops.map((c) => [c.id, c]));
   const day = (d: string | null) => (d ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${d}T12:00:00`)) : dash);
@@ -113,7 +124,7 @@ export function fieldCardPdfModel(card: FieldCardDto, farm: FarmInfo, t: TFn, lo
     subtitle: farm.name,
     lines: [season, f.deleted ? t("card.deleted") : ""].filter(Boolean),
     facts: [
-      [t("card.area"), f.areaHa === null ? dash : `${ha(f.areaHa, locale)}${f.areaBasis ? ` (${t(`fields.area.basis.${f.areaBasis}`)})` : ""}`],
+      [t("card.area"), f.areaHa === null ? dash : `${ha(f.areaHa, locale)}${cardAreaBasis(t, card) ? ` (${cardAreaBasis(t, card)})` : ""}`],
       [t("card.type"), label(t, "assetType", f.type)],
       [t("card.parcelsArea"), ha(f.parcelsAreaHa, locale)],
       [t("fields.soilClasses"), f.soilClasses.join(", ") || dash],

@@ -11,7 +11,7 @@ import { useLocale, useT } from "./core/i18n";
 import { OrgProvider, useMe } from "./core/org";
 import { errorText } from "./core/queries";
 import { AssetPage, AssetsPage } from "./features/assets";
-import { FieldsPage } from "./features/fields";
+import { FieldGeometryPage, FieldsPage } from "./features/fields";
 import { CropsPage } from "./features/fieldwork";
 import { RotationPage } from "./features/rotation";
 import { ProductPage, ProductsPage } from "./features/products";
@@ -139,6 +139,7 @@ export function App() {
         <Route path="machines" element={<AssetsPage kind="machine" />} />
         <Route path="buildings" element={<AssetsPage kind="building" />} />
         <Route path="fields" element={<FieldsPage />} />
+        <Route path="fields/:fieldId/:tool" element={<FieldGeometryPage />} />
         <Route path="crops" element={<CropsPage />} />
         <Route path="rotation" element={<RotationPage />} />
         <Route path="products" element={<ProductsPage />} />

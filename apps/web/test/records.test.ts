@@ -246,7 +246,7 @@ describe("the plant protection record's files", () => {
 describe("the field card's PDF", () => {
   const card: FieldCardDto = {
     season: 2027,
-    field: { assetId: "f1", boundarySource: "parcels", boundaryAreaHa: 4.87, parcelCount: 1, parcelsAreaHa: 4.87, parcelsAreaOfficial: true, areaHa: 4.5, areaBasis: "usable", soilClasses: ["RIIIa"], name: "Za lasem", type: "arable", notes: null, usableAreaHa: 4.5, deleted: false },
+    field: { assetId: "f1", boundarySource: "parcels", boundaryAreaHa: 4.87, parcelCount: 1, parcelsAreaHa: 4.87, parcelsAreaOfficial: true, areaHa: 4.5, areaBasis: "usable", soilClasses: ["RIIIa"], parcelTeryts: ["300303_2.0006.64"], pastAreas: [], excludedAreaHa: 0, treatableAreaHa: 4.5, exclusionCount: 0, name: "Za lasem", type: "arable", notes: null, usableAreaHa: 4.5, deleted: false },
     parcels: [{ teryt: "300303_2.0006.64", number: "64", precinct: "Goślinowo", commune: "Gniezno", county: null, voivodeship: null, areaHa: 4.87, areaSource: "registry", soilClasses: ["RIIIa"] }],
     crops: [crop({ variety: "RGT" })],
     treatments: [treatment({})],

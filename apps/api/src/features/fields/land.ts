@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
-import type { AreaGeometry, FieldBoundarySource, FieldDetailDto, FieldDto, ParcelAreaSource, ParcelDataDto, ParcelDto, RecordParcelDto } from "@sierra/shared";
+import { excludedAreaHa, fieldAreaIn, type AreaGeometry, type ExclusionKind, type FieldBoundarySource, type FieldDetailDto, type FieldDto, type FieldExclusionDto, type ParcelAreaSource, type ParcelDataDto, type ParcelDto, type RecordParcelDto } from "@sierra/shared";
 import { db, type DB, type Tx } from "../../db/client.js";
-import { assets, fieldParcels, fields, parcels } from "../../db/schema.js";
+import { assets, fieldExclusions, fieldParcels, fields, parcels } from "../../db/schema.js";
 import { areaHa, mergeGeometries } from "./geo.js";
+import { freezePastAreas, pastAreasOf } from "./history.js";
 
 type Conn = DB | Tx;
 
@@ -31,6 +32,24 @@ export async function rebuildBoundary(conn: Conn, orgId: string, fieldId: string
     .insert(fields)
     .values({ assetId: fieldId, orgId, ...values })
     .onConflictDoUpdate({ target: fields.assetId, set: values });
+}
+
+/** Gives the field this outline; `manual` keeps it from being rebuilt from the parcels. */
+export async function setBoundary(conn: Conn, orgId: string, fieldId: string, boundary: AreaGeometry, source: FieldBoundarySource) {
+  const values = { boundary, boundarySource: source, boundaryAreaHa: areaHa(boundary), updatedAt: new Date() };
+  await conn
+    .insert(fields)
+    .values({ assetId: fieldId, orgId, ...values })
+    .onConflictDoUpdate({ target: fields.assetId, set: values });
+}
+
+/** Puts the field back on the merged outline of its parcels. */
+export async function resetBoundary(conn: Conn, orgId: string, fieldId: string) {
+  await conn
+    .update(fields)
+    .set({ boundarySource: "parcels", updatedAt: new Date() })
+    .where(and(eq(fields.assetId, fieldId), eq(fields.orgId, orgId)));
+  await rebuildBoundary(conn, orgId, fieldId);
 }
 
 /**
@@ -67,6 +86,23 @@ export async function attachParcel(conn: Conn, orgId: string, fieldId: string, d
   return row.id;
 }
 
+/** Saves the area past seasons of these fields keep, before their land changes (see `freezePastAreas`). */
+export async function freezeFields(conn: Conn, orgId: string, fieldIds: string[]) {
+  const now = new Map((await loadFields(conn, orgId, { ids: fieldIds, withDeleted: true })).map((f) => [f.row.id, areaIn(f.row, f.dto, undefined)]));
+  await freezePastAreas(conn, orgId, fieldIds, async (id) => now.get(id) ?? null);
+}
+
+/** Live fields lying on a parcel of the farm with this identifier, whose outline and area a change of it moves. */
+export async function fieldsOnParcel(conn: Conn, orgId: string, teryt: string) {
+  const rows = await conn
+    .select({ fieldId: fieldParcels.fieldId })
+    .from(fieldParcels)
+    .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
+    .innerJoin(assets, eq(assets.id, fieldParcels.fieldId))
+    .where(and(eq(fieldParcels.orgId, orgId), eq(parcels.teryt, teryt), isNull(assets.deletedAt)));
+  return rows.map((r) => r.fieldId);
+}
+
 /**
  * Takes the parcel off the field; a parcel no field uses any more leaves the farm. The caller checks that it is on the field.
  * A deleted field still holds its parcels, so one of those stays saved, out of sight, for that field's history.
@@ -88,11 +124,20 @@ interface LandRow {
   boundaryAreaHa: number | null;
 }
 
-function toFieldDto(assetId: string, usableAreaHa: number | null, land: LandRow | undefined, onField: { areaHa: number; areaSource: string; soilClasses: string[] }[]): FieldDto {
+interface FieldExtras {
+  pastAreas: { season: number; areaHa: number }[];
+  exclusions: AreaGeometry[];
+}
+
+function toFieldDto(assetId: string, usableAreaHa: number | null, land: LandRow | undefined, onField: { teryt: string; areaHa: number; areaSource: string; soilClasses: string[] }[], extras: FieldExtras): FieldDto {
   const parcelsAreaHa = onField.length ? round4(onField.reduce((sum, p) => sum + p.areaHa, 0)) : null;
   const boundaryAreaHa = land?.boundaryAreaHa ?? null;
-  // The area costs and yields are divided by: what the farmer says is cropped, else what the register says, else what we measured.
-  const basis = usableAreaHa ? "usable" : parcelsAreaHa ? "parcels" : boundaryAreaHa ? "boundary" : null;
+  const drawn = land?.boundarySource === "manual" && !!boundaryAreaHa;
+  // The area costs and yields are divided by: what the farmer says is cropped, else the outline they drew (the field's
+  // real edge), else what the register says, else what we measured.
+  const basis = usableAreaHa ? "usable" : drawn ? "boundary" : parcelsAreaHa ? "parcels" : boundaryAreaHa ? "boundary" : null;
+  const areaHa = basis === "usable" ? usableAreaHa : basis === "parcels" ? parcelsAreaHa : basis === "boundary" ? boundaryAreaHa : null;
+  const excluded = excludedAreaHa(land?.boundary ?? null, extras.exclusions);
   return {
     assetId,
     boundary: land?.boundary ?? null,
@@ -101,16 +146,21 @@ function toFieldDto(assetId: string, usableAreaHa: number | null, land: LandRow 
     parcelCount: onField.length,
     parcelsAreaHa,
     parcelsAreaOfficial: onField.length > 0 && onField.every((p) => p.areaSource === "registry"),
-    areaHa: basis === "usable" ? usableAreaHa : basis === "parcels" ? parcelsAreaHa : basis === "boundary" ? boundaryAreaHa : null,
+    areaHa,
     areaBasis: basis,
     soilClasses: [...new Set(onField.flatMap((p) => p.soilClasses))],
+    parcelTeryts: onField.map((p) => p.teryt),
+    pastAreas: extras.pastAreas,
+    excludedAreaHa: excluded,
+    treatableAreaHa: areaHa === null ? null : round4(Math.max(0, areaHa - excluded)),
+    exclusionCount: extras.exclusions.length,
   };
 }
 
 /** Field rows with their parcels' areas: the given ids (or all), live ones only unless `withDeleted`. */
 async function loadFields(conn: Conn, orgId: string, { ids, withDeleted = false }: { ids?: string[]; withDeleted?: boolean }) {
   if (ids && !ids.length) return [];
-  const [rows, links] = await Promise.all([
+  const [rows, links, past, cut] = await Promise.all([
     conn
       .select({
         id: assets.id,
@@ -129,11 +179,17 @@ async function loadFields(conn: Conn, orgId: string, { ids, withDeleted = false 
       .where(and(eq(assets.orgId, orgId), eq(assets.kind, "field"), withDeleted ? undefined : isNull(assets.deletedAt), ids ? inArray(assets.id, ids) : undefined))
       .orderBy(asc(assets.name)),
     conn
-      .select({ fieldId: fieldParcels.fieldId, areaHa: parcels.areaHa, areaSource: parcels.areaSource, soilClasses: parcels.soilClasses })
+      .select({ fieldId: fieldParcels.fieldId, teryt: parcels.teryt, areaHa: parcels.areaHa, areaSource: parcels.areaSource, soilClasses: parcels.soilClasses })
       .from(fieldParcels)
       .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
       .where(and(eq(fieldParcels.orgId, orgId), ids ? inArray(fieldParcels.fieldId, ids) : undefined))
       .orderBy(asc(parcels.teryt)),
+    pastAreasOf(conn, orgId, ids),
+    conn
+      .select({ fieldId: fieldExclusions.fieldId, geometry: fieldExclusions.geometry })
+      .from(fieldExclusions)
+      .where(and(eq(fieldExclusions.orgId, orgId), ids ? inArray(fieldExclusions.fieldId, ids) : undefined))
+      .orderBy(asc(fieldExclusions.createdAt)),
   ]);
   return rows.map((r) => ({
     row: r,
@@ -142,6 +198,7 @@ async function loadFields(conn: Conn, orgId: string, { ids, withDeleted = false 
       r.details.usableAreaHa ?? null,
       r.boundarySource ? { boundary: r.boundary, boundarySource: r.boundarySource, boundaryAreaHa: r.boundaryAreaHa } : undefined,
       links.filter((l) => l.fieldId === r.id),
+      { pastAreas: past.get(r.id) ?? [], exclusions: cut.filter((c) => c.fieldId === r.id).map((c) => c.geometry) },
     ),
   }));
 }
@@ -165,19 +222,26 @@ export async function saveAreaAtDeletion(conn: Conn, orgId: string, fieldId: str
     .onConflictDoUpdate({ target: fields.assetId, set: values });
 }
 
+/** The area to calculate with of a field in a season: the one the season kept, else its area now or when it was deleted. */
+function areaIn(row: { deletedAt: Date | null; areaHaAtDeletion: number | null }, dto: FieldDto, season: number | undefined) {
+  const now = row.deletedAt ? (row.areaHaAtDeletion ?? dto.areaHa) : dto.areaHa;
+  return season === undefined ? now : fieldAreaIn({ areaHa: now, pastAreas: dto.pastAreas }, season);
+}
+
 /**
- * The area to calculate with of these fields, deleted ones included, and which are deleted. A live field's is its
- * area now; a deleted field's is the one saved when it was deleted, else (deleted before it was saved, with no area
- * then) what its kept usable area, parcels and outline give.
+ * The area to calculate with of these fields in a season, deleted ones included, and which are deleted. A past season
+ * whose land changed since keeps the area it had then; otherwise a live field's is its area now, a deleted field's the
+ * one saved when it was deleted, else (deleted before it was saved, with no area then) what its kept usable area,
+ * parcels and outline give.
  */
-export async function fieldAreas(orgId: string, ids: string[]): Promise<Map<string, { areaHa: number | null; deleted: boolean }>> {
+export async function fieldAreas(orgId: string, ids: string[], season?: number): Promise<Map<string, { areaHa: number | null; deleted: boolean }>> {
   const list = await loadFields(db, orgId, { ids, withDeleted: true });
-  return new Map(list.map(({ row, dto }) => [row.id, row.deletedAt ? { areaHa: row.areaHaAtDeletion ?? dto.areaHa, deleted: true } : { areaHa: dto.areaHa, deleted: false }]));
+  return new Map(list.map(({ row, dto }) => [row.id, { areaHa: areaIn(row, dto, season), deleted: !!row.deletedAt }]));
 }
 
 /** One field with its parcels. The caller has checked that `assetId` is a live field of the farm. */
 export async function fieldDetailDto(orgId: string, assetId: string): Promise<FieldDetailDto> {
-  const [[summary], rows] = await Promise.all([
+  const [[summary], rows, exclusions] = await Promise.all([
     fieldDtos(orgId, assetId),
     db
       .select({ parcel: parcels })
@@ -185,6 +249,11 @@ export async function fieldDetailDto(orgId: string, assetId: string): Promise<Fi
       .innerJoin(parcels, eq(parcels.id, fieldParcels.parcelId))
       .where(and(eq(fieldParcels.orgId, orgId), eq(fieldParcels.fieldId, assetId)))
       .orderBy(asc(parcels.teryt)),
+    db
+      .select()
+      .from(fieldExclusions)
+      .where(and(eq(fieldExclusions.orgId, orgId), eq(fieldExclusions.fieldId, assetId)))
+      .orderBy(asc(fieldExclusions.createdAt)),
   ]);
   const ids = rows.map((r) => r.parcel.id);
   const shared = ids.length
@@ -196,6 +265,17 @@ export async function fieldDetailDto(orgId: string, assetId: string): Promise<Fi
     : [];
   return {
     ...summary,
+    exclusions: exclusions.map(
+      (e): FieldExclusionDto => ({
+        id: e.id,
+        name: e.name,
+        kind: e.kind as ExclusionKind,
+        geometry: e.geometry,
+        line: e.line ?? null,
+        widthM: e.widthM ?? null,
+        areaHa: excludedAreaHa(summary!.boundary, [e.geometry]),
+      }),
+    ),
     parcels: rows.map(
       ({ parcel: p }): ParcelDto => ({
         id: p.id,
@@ -218,10 +298,11 @@ export async function fieldDetailDto(orgId: string, assetId: string): Promise<Fi
 }
 
 /**
- * Fields as the records show them, deleted ones included: name, type, notes, usable area, land data (a deleted field's
- * area is the one it had when it was deleted) and the parcels it lies on, which a deleted field keeps.
+ * Fields as the records show them, deleted ones included: name, type, notes, usable area, land data (in `season`, the
+ * area the season kept; a deleted field's is the one it had when it was deleted) and the parcels it lies on, which a
+ * deleted field keeps.
  */
-export async function recordFields(orgId: string, ids: string[]) {
+export async function recordFields(orgId: string, ids: string[], season?: number) {
   const [list, links] = await Promise.all([
     loadFields(db, orgId, { ids, withDeleted: true }),
     ids.length
@@ -242,7 +323,7 @@ export async function recordFields(orgId: string, ids: string[]) {
         notes: row.notes,
         usableAreaHa: row.details.usableAreaHa ?? null,
         deleted: !!row.deletedAt,
-        land: row.deletedAt ? { ...dto, areaHa: row.areaHaAtDeletion ?? dto.areaHa } : dto,
+        land: { ...dto, areaHa: areaIn(row, dto, season) },
         parcels: links
           .filter((l) => l.fieldId === row.id)
           .map(({ parcel: p }): RecordParcelDto => ({

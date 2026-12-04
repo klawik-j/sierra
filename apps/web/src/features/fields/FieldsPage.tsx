@@ -1,5 +1,5 @@
-import { ClipboardList, Plus, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ClipboardList, Download, Plus, Search, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { isOpenStatus, type AssetDto, type FieldDto } from "@sierra/shared";
 import { FieldsIcon } from "../assets";
@@ -17,6 +17,8 @@ import { useTickets } from "../tickets";
 import { useFields } from "./queries";
 
 const DESKTOP = "(min-width: 1024px)";
+// The file writers load only when someone exports.
+const ExportFieldsDialog = lazy(() => import("./ExportFieldsDialog").then((m) => ({ default: m.ExportFieldsDialog })));
 
 function useIsDesktop() {
   const [matches, setMatches] = useState(() => window.matchMedia(DESKTOP).matches);
@@ -42,6 +44,7 @@ export function FieldsPage() {
   const [view, setView] = useState<"list" | "map">("list");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const coloring = useCropColoring();
 
   const land = useMemo(() => new Map((fields.data ?? []).map((f) => [f.assetId, f])), [fields.data]);
@@ -78,13 +81,30 @@ export function FieldsPage() {
         title={t("nav.fields")}
         subtitle={assets.data && fields.data ? [t("assets.countFields", { n: all.length }), total > 0 && t("fields.totalArea", { area: fmt.ha(total) })].filter(Boolean).join(" · ") : undefined}
         actions={
-          can("assets.manage") && (
-            <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={add}>
-              {t("assets.newField")}
-            </Button>
-          )
+          <>
+            {all.length > 0 && (
+              <>
+                <Button className="max-sm:hidden" icon={<Download size={18} aria-hidden />} onClick={() => setExporting(true)}>
+                  {t("geo.export.button")}
+                </Button>
+                <IconButton label={t("geo.export.button")} className="border border-line bg-surface sm:hidden" onClick={() => setExporting(true)}>
+                  <Download size={19} aria-hidden />
+                </IconButton>
+              </>
+            )}
+            {can("assets.manage") && (
+              <Button variant="primary" icon={<Plus size={19} strokeWidth={2.5} aria-hidden />} onClick={add}>
+                {t("assets.newField")}
+              </Button>
+            )}
+          </>
         }
       />
+      {exporting && (
+        <Suspense fallback={null}>
+          <ExportFieldsDialog fields={all} land={land} onClose={() => setExporting(false)} />
+        </Suspense>
+      )}
 
       <div className="mb-4 grid grid-cols-1 gap-2.5">
         <AssetKindTabs kind="field" />
