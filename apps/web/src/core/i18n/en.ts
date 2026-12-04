@@ -10,6 +10,7 @@ import { en as records } from "../../features/records/en";
 import { en as satellite } from "../../features/satellite/en";
 import { en as economics } from "../../features/economics/en";
 import { en as stock } from "../../features/stock/en";
+import { en as rotation } from "../../features/rotation/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
 import { en as team } from "../../features/team/en";
@@ -156,6 +157,8 @@ export const en: Record<keyof typeof pl, string> = {
   "nav.crops": "Crops",
   "nav.products": "Products",
   "nav.stock": "Stock",
+  "nav.rotation": "Crop rotation",
+  "more.rotation": "Each field's crops season by season, planned yield, crop map",
   "more.stock": "What is in store, shortages for planned work",
   "nav.economics": "Economics",
   "more.economics": "Costs, revenue, results of fields and crops",
@@ -187,6 +190,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...satellite,
   ...economics,
   ...stock,
+  ...rotation,
   ...records,
   ...search,
   ...settings,

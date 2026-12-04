@@ -1,6 +1,6 @@
 # Sierra: guide for AI agents
 
-Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, fields with their parcels on a map, crops, treatments and yields per field and season, the plant protection record and field cards to print and export, farm economics (costs and revenues per field, crop and season), stock levels of products, satellite vegetation and moisture maps of fields, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
+Sierra is a web app (PWA) for running a farm: tickets, working hours and leave, machines and buildings, fields with their parcels on a map, crops, treatments and yields per field and season, crop rotation across seasons with planned yields and rotation hints, the plant protection record and field cards to print and export, farm economics (costs and revenues per field, crop and season), stock levels of products, satellite vegetation and moisture maps of fields, notes, contacts. Every farm is a separate organization (tenant). The UI is Polish first, English second. Status: MVP.
 
 This file is the entry point. Read it, then open the context file for the feature you are about to change (index below). All paths in these files are relative to the repository root.
 
@@ -74,6 +74,7 @@ How requests, permissions, validation and the web data layer work, with a checkl
 | | Fields: cadastral parcels from Geoportal, boundaries and areas, the map, soil classes | `fields` | [fields.md](docs/agents/farm-assets/fields.md) |
 | | Crops per field and season, treatment log (one treatment on many fields, planned treatments, copies), yields, the product list | `fieldwork`, `products` | [crops-and-treatments.md](docs/agents/farm-assets/crops-and-treatments.md) |
 | | The official plant protection product register (MRiRW, from dane.gov.pl): search, linking farm products, label checks in the treatment form, EPPO codes of crops | `products`, `fieldwork` | [product-register.md](docs/agents/farm-assets/product-register.md) |
+| | Crop rotation: fields × seasons grid, filling and copying seasons, the map by season, planned against harvested yield, rotation hints (breaks, GAEC 7, eco-scheme), XLSX/CSV | `rotation` | [rotation.md](docs/agents/farm-assets/rotation.md) |
 | | Economics: purchases and prices, costs, revenues, the report per field and crop | `economics` | [economics.md](docs/agents/farm-assets/economics.md) |
 | | Stock levels (magazyn): stock per product from purchases, done treatments and counts, value, planned use, warnings, history | `stock` | [stock.md](docs/agents/farm-assets/stock.md) |
 | | Records and printouts: the plant protection record (completeness check, PDF, XLSX, CSV, JSON), the field card, the treatment list export | `records` | [records.md](docs/agents/farm-assets/records.md) |

@@ -64,7 +64,7 @@ Two free public services, no key. Only the API server calls them; the browser lo
 
 ## Web
 
-- `/fields` (in the sidebar, under More on a phone, and in the phone's asset tabs) lists fields with their outline, area and soil classes, next to a map of all fields on a desktop and as a list/map switch on a phone. Pointing at a field in the list or tapping it on the map selects it.
+- `/fields` (in the sidebar, under More on a phone, and in the phone's asset tabs) lists fields with their outline, area and soil classes, next to a map of all fields on a desktop and as a list/map switch on a phone. Pointing at a field in the list or tapping it on the map selects it. "Koloruj pola wg upraw" colours the map by each field's crop in a season, with a legend (`useCropColoring` of `rotation`, see [rotation.md](rotation.md)).
 - A field's asset page puts `FieldLand` first, then its crops and treatments by season (`FieldSeasons`, see [crops-and-treatments.md](crops-and-treatments.md)): map with the outline and parcels, the area to calculate with and the parcels' area (marked when any of it is computed), soil classes, and the parcel list with refresh and remove.
 - `AddParcelDialog` searches by precinct and number (a pick list when the name is ambiguous) or takes a tap on the map, previews the parcel and adds it. It stays open, because a field often lies on several parcels. The map opens on the field's parcels as they are when the map is shown (or on the farm's other fields). The answer to a tap is shown under the map, and on a phone over it with a close button, so it never hides the parcels beneath for good.
 - Fields have no condition: `AssetForm` hides the status and asks for the usable area instead.

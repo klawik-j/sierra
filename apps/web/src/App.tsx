@@ -13,6 +13,7 @@ import { errorText } from "./core/queries";
 import { AssetPage, AssetsPage } from "./features/assets";
 import { FieldsPage } from "./features/fields";
 import { CropsPage } from "./features/fieldwork";
+import { RotationPage } from "./features/rotation";
 import { ProductPage, ProductsPage } from "./features/products";
 import { EconomicsPage } from "./features/economics";
 import { StockPage } from "./features/stock";
@@ -139,6 +140,7 @@ export function App() {
         <Route path="buildings" element={<AssetsPage kind="building" />} />
         <Route path="fields" element={<FieldsPage />} />
         <Route path="crops" element={<CropsPage />} />
+        <Route path="rotation" element={<RotationPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:productId" element={<ProductPage />} />
         <Route path="stock" element={<StockPage />} />

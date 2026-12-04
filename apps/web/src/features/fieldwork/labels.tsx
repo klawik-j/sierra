@@ -82,4 +82,10 @@ export const cropColors: Record<CropCode, string> = {
 /** A field with no crop for the work in question. */
 export const noCropColor = "#94a3b8";
 
-export const cropColor = (crop: Pick<CropDto, "crop"> | null | undefined) => (crop ? cropColors[crop.crop] : noCropColor);
+/** The farm's own crops ("other") get one of these by their name, so each keeps its colour everywhere. */
+const otherColors = ["#4f8fd6", "#8e6bbf", "#d96c6c", "#3fa7c9", "#b07d48", "#6f9a3b"];
+
+const nameHash = (name: string) => [...name.trim().toLowerCase()].reduce((h, ch) => (h * 31 + ch.codePointAt(0)!) >>> 0, 7);
+
+export const cropColor = (crop: (Pick<CropDto, "crop"> & { name?: string | null }) | null | undefined) =>
+  !crop ? noCropColor : crop.crop === "other" && crop.name ? otherColors[nameHash(crop.name) % otherColors.length]! : cropColors[crop.crop];

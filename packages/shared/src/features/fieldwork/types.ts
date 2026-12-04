@@ -18,6 +18,9 @@ export interface CropDto {
   /** Null: the whole field. */
   areaHa: number | null;
   notes: string | null;
+  /** Planned yield of the main output per hectare, in `plannedUnit`; null: no plan. */
+  plannedYield: number | null;
+  plannedUnit: YieldUnit;
   /** Treatments and yields recorded for it; a crop with records cannot be deleted. */
   recordCount: number;
   createdAt: string;

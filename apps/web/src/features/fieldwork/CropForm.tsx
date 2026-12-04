@@ -1,12 +1,14 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { cropCodes, cropEppoCodes, cropRoles, type CropCode, type CropDto, type CropRole } from "@sierra/shared";
-import { Button, Field, Input, Modal, Segmented, Select, Textarea, useConfirm, tapHeightOptions } from "../../core/ui";
+import { cropCodes, cropEppoCodes, cropRoles, yieldUnits, type CropCode, type CropDto, type CropRole, type YieldUnit } from "@sierra/shared";
+import { Button, Field, Input, Modal, Segmented, Select, Textarea, Toggle, useConfirm, tapHeightOptions } from "../../core/ui";
+import { useFmt } from "../../core/format";
 import { useLocale, useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
 import { useFormErrors, type FieldErrors } from "../../core/validation";
 import { useAssets } from "../assets";
+import { useFields } from "../fields";
 import { cropName, currentSeason, inputNumber, parseNumber, seasonChoices } from "./labels";
 
 /** Set what a field grows in a season, or correct it. */
@@ -14,11 +16,13 @@ import { cropName, currentSeason, inputNumber, parseNumber, seasonChoices } from
 export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; preset?: { fieldId?: string; season?: number }; onClose: () => void; onTop?: boolean }) {
   const t = useT();
   const { locale } = useLocale();
+  const fmt = useFmt();
   const { can } = useOrg();
   const orgApi = useOrgApi();
   const act = useAct();
   const confirm = useConfirm();
   const assets = useAssets();
+  const land = useFields();
   const [busy, setBusy] = useState(false);
   const fields = useMemo(() => (assets.data ?? []).filter((a) => a.kind === "field"), [assets.data]);
   const [f, setF] = useState({
@@ -30,8 +34,11 @@ export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; pre
     role: (crop?.role ?? "main") as CropRole,
     areaHa: inputNumber(crop?.areaHa, locale),
     notes: crop?.notes ?? "",
+    plannedYield: inputNumber(crop?.plannedYield, locale),
+    plannedUnit: (crop?.plannedUnit ?? "t") as YieldUnit,
   });
-  const form = useFormErrors({ fieldId: t("treatment.field"), season: t("crops.season"), crop: t("crops.crop"), name: t("crops.name"), variety: t("crops.variety"), areaHa: t("crops.area"), notes: t("treatment.notes") });
+  const [sameForAll, setSameForAll] = useState(false);
+  const form = useFormErrors({ fieldId: t("treatment.field"), season: t("crops.season"), crop: t("crops.crop"), name: t("crops.name"), variety: t("crops.variety"), areaHa: t("crops.area"), notes: t("treatment.notes"), plannedYield: t("crops.plannedYield") });
   const bind = (key: keyof typeof f) => ({
     value: f[key],
     onChange: (e: { target: { value: string } }) => {
@@ -48,13 +55,24 @@ export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; pre
     if (f.crop === "other" && !f.name.trim()) found.name = t("invalid.required");
     const area = parseNumber(f.areaHa);
     if (f.areaHa.trim() && (area === null || area <= 0)) found.areaHa = t("invalid.area");
+    const planned = parseNumber(f.plannedYield);
+    if (f.plannedYield.trim() && (planned === null || planned <= 0)) found.plannedYield = t("invalid.number");
     if (!form.check(found)) return;
-    const body = { season: Number(f.season), crop: f.crop, name: f.name, variety: f.variety, role: f.role, areaHa: area, notes: f.notes };
+    const body = { season: Number(f.season), crop: f.crop, name: f.name, variety: f.variety, role: f.role, areaHa: area, notes: f.notes, plannedYield: planned, plannedUnit: f.plannedUnit };
     setBusy(true);
-    const result = crop ? await act(() => orgApi.put("/crops/:id", { id: crop.id }, body), t("common.saved"), form) : await act(() => orgApi.post("/crops", { ...body, fieldId: f.fieldId }), t("common.saved"), form);
+    let result: unknown = crop ? await act(() => orgApi.put("/crops/:id", { id: crop.id }, body), sameForAll ? undefined : t("common.saved"), form) : await act(() => orgApi.post("/crops", { ...body, fieldId: f.fieldId }), sameForAll ? undefined : t("common.saved"), form);
+    if (result && sameForAll) {
+      result = await act(() => orgApi.put("/rotation/planned-yield", { season: body.season, crop: body.crop, name: body.name, plannedYield: planned, plannedUnit: f.plannedUnit }), t("crops.plannedAllSaved"));
+    }
     setBusy(false);
     if (result) onClose();
   };
+
+  const fieldArea = land.data?.find((l) => l.assetId === f.fieldId)?.areaHa ?? null;
+  const cropArea = parseNumber(f.areaHa) ?? fieldArea;
+  const perHa = parseNumber(f.plannedYield);
+  const unitLabel = t(`yieldUnit.${f.plannedUnit}`);
+  const plannedHint = perHa !== null && perHa > 0 && cropArea ? t("crops.plannedTotal", { value: `${fmt.number(Math.round(perHa * cropArea * 100) / 100)} ${unitLabel}`, area: fmt.ha(cropArea) }) : t("crops.plannedHint");
 
   const remove = async () => {
     if (!crop) return;
@@ -128,6 +146,21 @@ export function CropForm({ crop, preset, onClose, onTop }: { crop?: CropDto; pre
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-sm font-semibold">{t("crops.role")}</p>
           <Segmented label={t("crops.role")} value={f.role} onChange={(role) => setF((p) => ({ ...p, role }))} options={cropRoles.map((r) => ({ value: r, label: t(`cropRole.${r}`) }))} className={`flex ${tapHeightOptions}`} />
+        </div>
+        <Field label={`${t("crops.plannedYield")} (${unitLabel}/ha)`} hint={plannedHint} error={form.of("plannedYield")}>
+          <Input {...bind("plannedYield")} inputMode="decimal" />
+        </Field>
+        <Field label={t("yield.unit")}>
+          <Select {...bind("plannedUnit")}>
+            {yieldUnits.map((u) => (
+              <option key={u} value={u}>
+                {t(`yieldUnit.${u}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="sm:col-span-2">
+          <Toggle checked={sameForAll} onChange={setSameForAll} label={t("crops.plannedAll", { crop: cropName(t, { crop: f.crop, name: f.name || null }), year: f.season })} hint={t("crops.plannedAllHint")} />
         </div>
         <Field label={t("treatment.notes")} className="sm:col-span-2" error={form.of("notes")}>
           <Textarea {...bind("notes")} rows={2} />

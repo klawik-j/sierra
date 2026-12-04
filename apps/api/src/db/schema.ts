@@ -541,6 +541,9 @@ export const crops = pgTable(
     /** Null: the whole field. */
     areaHa: doublePrecision(),
     notes: text(),
+    /** Planned yield of the main output per hectare, in `plannedUnit`. */
+    plannedYield: doublePrecision(),
+    plannedUnit: text().notNull().default("t"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
