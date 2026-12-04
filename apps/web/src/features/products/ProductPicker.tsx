@@ -5,6 +5,7 @@ import { Input, Modal } from "../../core/ui";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi } from "../../core/queries";
+import { StockHint } from "../stock";
 import type { PickItem } from "../../core/Pickers";
 import { fromRegister } from "./ProductForm";
 import { Highlight, RegisterNote } from "./RegisterParts";
@@ -54,9 +55,10 @@ export function ProductPicker({ items, products, onPick, onClose }: { items: Pic
             <li key={item.id}>
               {heading && <p className="px-2 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted">{heading}</p>}
               <button type="button" role="radio" aria-checked={false} aria-label={item.label} onClick={() => pick(item.id)} className="flex min-h-12 w-full items-center rounded-control px-2 py-1.5 text-left text-[0.9375rem] font-semibold transition-colors duration-150 hover:bg-surface-2">
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <Highlight text={item.label} query={query} />
                 </span>
+                <StockHint productId={item.id} className="ml-3 shrink-0" />
               </button>
             </li>
           );

@@ -350,3 +350,20 @@ Added after Phase A feature 3 (the plant protection record with its completeness
 - **eAgronom (from the earlier research):** its field cards and "Ewidencja zabiegów ŚOR" are listed on its reports page, each behind a padlock until the annual licence is paid. Sierra makes them for every farm and shows the record on screen first, with what each line lacks and a way to fix it.
 
 Details: [agents/farm-assets/records.md](agents/farm-assets/records.md).
+
+## 14. Findings from building stock levels (4 Dec 2026)
+
+Phase A feature 4: stock per product from purchases and treatments ([agents/farm-assets/stock.md](agents/farm-assets/stock.md), REQUIREMENTS §4.17).
+
+### Valuing stock (decision, not a legal requirement for most farms)
+
+- The Polish accounting act (ustawa o rachunkowości, art. 34 ust. 4) allows stock issued to be valued at the weighted average price, first in first out, last in first out or by specific identification. Most family farms keep no accounting books (they are flat-rate farmers or keep only the VAT and tax records), so Sierra's value is information for the farmer, not a book value. First in, first out was chosen because it is what is physically on the shelf and needs no running average to be kept; it equals the economics price rule (latest purchase) whenever the last purchase covers the stock.
+- Not checked: whether a farm keeping full books would want another method; a setting can be added then.
+
+### Expired plant protection products
+
+- A product past the register's use-up date (or withdrawn) may not be applied; the register's dates are already loaded (§12), so the stock screen flags such a product while any is in stock, and the fix is to hand it in and count the stock down to zero. Not checked: the disposal rules themselves (collection by the producers' take-back schemes or as hazardous waste); Sierra only says to hand it in for disposal.
+
+### Purchase units and pack sizes (for step 4)
+
+- Purchase lines are typed in a unit of the product's kind (t or kg for a product in kg), so stock converts them exactly. KSeF invoices often count packs ("2 szt." of a 20 l canister): the import has to ask for, or remember per product, a pack size before such a line can count; until then the stock shows the line and does not count it.

@@ -9,6 +9,7 @@ import { en as products } from "../../features/products/en";
 import { en as records } from "../../features/records/en";
 import { en as satellite } from "../../features/satellite/en";
 import { en as economics } from "../../features/economics/en";
+import { en as stock } from "../../features/stock/en";
 import { en as files } from "../../features/files/en";
 import { en as notifications } from "../../features/notifications/en";
 import { en as team } from "../../features/team/en";
@@ -154,6 +155,8 @@ export const en: Record<keyof typeof pl, string> = {
   "invalid.area": "Enter an area in hectares, e.g. 4.25.",
   "nav.crops": "Crops",
   "nav.products": "Products",
+  "nav.stock": "Stock",
+  "more.stock": "What is in store, shortages for planned work",
   "nav.economics": "Economics",
   "more.economics": "Costs, revenue, results of fields and crops",
   "nav.records": "Records",
@@ -164,7 +167,7 @@ export const en: Record<keyof typeof pl, string> = {
   "quick.treatment": "Treatment",
   "quick.treatmentHint": "Spraying, fertilizing, sowing – which field and with what",
   "err.crop_in_use": "Treatments or yields are recorded for this crop, so it cannot be deleted. It can be corrected.",
-  "err.product_unit_locked": "Treatments or purchases already use this product, so its unit cannot change.",
+  "err.product_unit_locked": "Treatments, purchases or stock entries already use this product, so its unit cannot change.",
   "err.treatment_done": "This treatment is already done. Refresh the view.",
   "err.treatment_has_ticket": "This treatment already has a ticket.",
   "err.satellite_busy": "The server is processing another satellite image. Try again in a moment.",
@@ -183,6 +186,7 @@ export const en: Record<keyof typeof pl, string> = {
   ...products,
   ...satellite,
   ...economics,
+  ...stock,
   ...records,
   ...search,
   ...settings,

@@ -12,7 +12,7 @@ Feature folder `economics` in all three workspaces. It builds on `fieldwork` (cr
 | `apps/api/src/features/economics/` | `routes.ts` (the plugin: settings, report, treatment costs), `purchases.ts`, `entries.ts` (costs and revenues), `access.ts` (`loadSettings`, `resolveTarget`, `assertContact`) |
 | `apps/web/src/features/economics/` | `EconomicsPage.tsx` (`/economics`), `ReportView.tsx` (totals, VAT basis, gaps, rows), `ReportRow.tsx` (a field or crop row, `BreakdownTable`, `TreatmentCostItem`), `Lists.tsx` (purchases, costs, revenues), `PurchaseForm.tsx`, `CostForm.tsx`, `RevenueForm.tsx`, `FormParts.tsx` (`AmountInput`, `ModeSwitch`, `TargetPick`, `CounterpartyInput`), `amounts.ts` (net/gross on forms), `labels.ts` (`useMoney`, `targetLabel`, `seasonCrops`), `exportCsv.ts`, `TreatmentCost.tsx` (the cost line in treatment lists), `queries.ts` |
 
-Dialog kinds `purchase`, `cost`, `revenue` in `core/forms.ts`. `fieldwork`'s `TreatmentList` shows `TreatmentCost` (a two-way feature dependency; nothing runs at module load). The API exports `fieldAreas` from `fields` and `cropFor`, `findField`, `seasonQuery`, `treatmentDtos` from `fieldwork` for this feature.
+Dialog kinds `purchase`, `cost`, `revenue` in `core/forms.ts`. `fieldwork`'s `TreatmentList` shows `TreatmentCost` (a two-way feature dependency; nothing runs at module load). The API exports `fieldAreas` from `fields` and `cropFor`, `findField`, `seasonQuery`, `treatmentDtos` from `fieldwork` for this feature, and its own `loadSettings` for `stock`; the web index exports `download` and `useMoney` for `stock`, whose value of stock on hand uses the purchases' prices and the farm's basis ([stock.md](stock.md)).
 
 ## Model
 
@@ -30,7 +30,7 @@ Migration `apps/api/drizzle/0005_economics.sql`: new tables only.
 - **Net and gross are both stored.** The form takes one (net or gross) with a VAT rate and works out the other; an untouched stored amount goes back unchanged. `vatRate` is text ("23", "8", "5", "0", "7rr", "zw", or a KSeF code). Which amount counts is the farm's `costBasis`: an active VAT payer counts net, a flat-rate farmer gross (he cannot reclaim VAT on purchases and keeps the 7% flat-rate refund on sales: VAT act art. 115 with the rate from art. 146ef; see FEATURE-RESEARCH.md §10).
 - **Target of a cost or revenue**: `fieldId` (+ optional `cropId` on that field; then the crop's season wins, as for treatments), or `crop` (+ `cropName` for `other`) for every field growing it in the season, or neither for the whole farm. `costs.cropId` and `revenues.cropId` are `on delete set null`: deleting a crop that has no treatments or yields leaves its costs on the field. Correcting a crop's season moves its costs and revenues along; creating a field's only crop of a season attaches that field's costs and revenues without a crop, like treatments and yields.
 - **A sale or valuation** names a crop (code, plus name for `other`), what was harvested (`output`), a quantity and a unit (t, dt, kg, pcs), never a field: its price values the whole season's harvest of that crop.
-- **Product unit**: a product with purchases can still move between units of the same kind (kg and t) when no treatment uses it, but not to another kind (409 `product_unit_locked`). A product with purchases is archived, not deleted.
+- **Product unit**: a product with purchases can still move between units of the same kind (kg and t) when no treatment uses it, but not to another kind (409 `product_unit_locked`). A product with purchases (or stock entries) is archived, not deleted.
 
 ## How the report calculates
 
@@ -67,7 +67,7 @@ All under `/api/o/:orgId`, all `economics.manage` (owner, admin); an employee ge
 
 ## Where step 4 (KSeF) attaches
 
-An imported invoice becomes a `purchases` row with `source = "ksef"`, `sourceRef` = the KSeF number, `counterparty` = the seller's name, `contactId` when the seller's NIP or name matches a contact, `documentNo` and `date`, and one `purchase_lines` row per invoice line: `description` = the line text ("Roundup 360 Plus 20L"), `quantity`, `unit`, `netAmount`, `vatRate` (KSeF code), `grossAmount`. `productId` stays null until the user matches the line; the report and the price rule only read lines with a product. Two things step 4 must add: a unit or pack size conversion for lines in pieces ("szt." of a 20 l canister), and a way to turn a line that is not a product (fuel, a service) into a `costs` row. A unique index on `(org_id, source, source_ref)` would stop double imports. Stock (purchases minus treatment quantities, per product) can be computed from these two tables without changes.
+An imported invoice becomes a `purchases` row with `source = "ksef"`, `sourceRef` = the KSeF number, `counterparty` = the seller's name, `contactId` when the seller's NIP or name matches a contact, `documentNo` and `date`, and one `purchase_lines` row per invoice line: `description` = the line text ("Roundup 360 Plus 20L"), `quantity`, `unit`, `netAmount`, `vatRate` (KSeF code), `grossAmount`. `productId` stays null until the user matches the line; the report and the price rule only read lines with a product. Two things step 4 must add: a unit or pack size conversion for lines in pieces ("szt." of a 20 l canister), and a way to turn a line that is not a product (fuel, a service) into a `costs` row. A unique index on `(org_id, source, source_ref)` would stop double imports. Stock levels ([stock.md](stock.md)) read these two tables as they are: lines without a product are left out, and a line in pieces will need its pack size to count.
 
 ## Web
 
@@ -85,4 +85,4 @@ API: `apps/api/test/economics.test.ts` (purchases and units, archived products, 
 
 ## Not built
 
-KSeF import (step 4); stock levels; labour and machine costs from time logs and machine hours (need hourly rates); a per-farm cost category list; budgets or plans; prices per field for sales (a sale always values the whole crop); currencies other than złoty; multi-season comparison beyond the previous season's result per hectare.
+KSeF import (step 4); labour and machine costs from time logs and machine hours (need hourly rates); a per-farm cost category list; budgets or plans; prices per field for sales (a sale always values the whole crop); currencies other than złoty; multi-season comparison beyond the previous season's result per hectare.

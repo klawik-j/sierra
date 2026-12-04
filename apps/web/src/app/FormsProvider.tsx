@@ -8,6 +8,7 @@ import { ContactForm } from "../features/contacts";
 import { CompleteTreatment, CropForm, TreatmentForm, YieldForm } from "../features/fieldwork";
 import { ProductForm } from "../features/products";
 import { CostForm, PurchaseForm, RevenueForm } from "../features/economics";
+import { StockEntryForm, StockMinimumForm } from "../features/stock";
 import { NoteForm } from "../features/notes";
 import { TicketForm } from "../features/tickets";
 import { WorkDayForm } from "../features/worktime";
@@ -40,6 +41,8 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {request?.kind === "yield" && <YieldForm record={request.record} preset={request.preset} onClose={close} />}
       {request?.kind === "product" && <ProductForm product={request.product} onClose={close} />}
       {request?.kind === "purchase" && <PurchaseForm purchase={request.purchase} productId={request.productId} onClose={close} />}
+      {request?.kind === "stockEntry" && <StockEntryForm productId={request.productId} entry={request.entry} kind={request.entryKind} onClose={close} />}
+      {request?.kind === "stockMinimum" && <StockMinimumForm productId={request.productId} onClose={close} />}
       {request?.kind === "cost" && <CostForm cost={request.cost} preset={request.preset} onClose={close} />}
       {request?.kind === "revenue" && <RevenueForm revenue={request.revenue} preset={request.preset} onClose={close} />}
       {request?.kind === "quick" && <QuickAdd onClose={close} onPick={open} />}

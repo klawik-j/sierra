@@ -149,7 +149,7 @@ export const test = base.extend<{ farm: Farm; coverage: void; visitor: () => Pro
 
 // ---- Moving around: the phone has a bottom bar and a "More" screen, the desktop a sidebar ----
 
-type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Fields" | "Crops" | "Products" | "Records" | "Economics" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
+type Screen = "Dashboard" | "Tickets" | "Work time" | "Machines" | "Buildings" | "Fields" | "Crops" | "Products" | "Stock" | "Records" | "Economics" | "Notes" | "Contacts" | "Team" | "Notifications" | "Settings";
 
 /** Screens whose heading says more than their name in the navigation. */
 const headings: Partial<Record<Screen, string>> = { Crops: "Crops and treatments", Records: "Records and reports" };

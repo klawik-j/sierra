@@ -8,6 +8,7 @@ import { pl as products } from "../../features/products/pl";
 import { pl as records } from "../../features/records/pl";
 import { pl as satellite } from "../../features/satellite/pl";
 import { pl as economics } from "../../features/economics/pl";
+import { pl as stock } from "../../features/stock/pl";
 import { pl as files } from "../../features/files/pl";
 import { pl as notifications } from "../../features/notifications/pl";
 import { pl as team } from "../../features/team/pl";
@@ -156,6 +157,8 @@ export const pl = {
   "invalid.area": "Podaj powierzchnię w hektarach, np. 4,25.",
   "nav.crops": "Uprawy",
   "nav.products": "Środki",
+  "nav.stock": "Magazyn",
+  "more.stock": "Stan środków, braki do zaplanowanych zabiegów",
   "nav.economics": "Ekonomika",
   "more.economics": "Koszty, przychody, wynik pól i upraw",
   "nav.records": "Ewidencje",
@@ -166,7 +169,7 @@ export const pl = {
   "quick.treatment": "Zabieg",
   "quick.treatmentHint": "Oprysk, nawożenie, siew – na którym polu i czym",
   "err.crop_in_use": "Do tej uprawy są zapisane zabiegi lub plony, więc nie można jej usunąć. Można ją poprawić.",
-  "err.product_unit_locked": "Środek był już użyty w zabiegach lub zakupach, więc nie można zmienić jego jednostki.",
+  "err.product_unit_locked": "Środek był już użyty w zabiegach, zakupach lub ma wpisany stan w magazynie, więc nie można zmienić jego jednostki.",
   "err.treatment_done": "Ten zabieg jest już wykonany. Odśwież widok.",
   "err.treatment_has_ticket": "Do tego zabiegu jest już zadanie.",
   "err.satellite_busy": "Serwer liczy teraz inne zdjęcie satelitarne. Spróbuj za chwilę.",
@@ -185,6 +188,7 @@ export const pl = {
   ...products,
   ...satellite,
   ...economics,
+  ...stock,
   ...records,
   ...search,
   ...settings,

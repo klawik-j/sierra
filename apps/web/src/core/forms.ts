@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AssetDto, AssetKind, ContactDto, CostDto, CropCode, CropDto, DayKind, NoteDto, ProductDto, PurchaseDto, RevenueDto, RevenueKind, TicketDetailDto, TreatmentDto, TreatmentKind, TreatmentStatus, YieldDto, YieldOutput } from "@sierra/shared";
+import type { AssetDto, AssetKind, ContactDto, CostDto, CropCode, CropDto, DayKind, NoteDto, ProductDto, PurchaseDto, RevenueDto, RevenueKind, StockEntryDto, StockEntryKind, TicketDetailDto, TreatmentDto, TreatmentKind, TreatmentStatus, YieldDto, YieldOutput } from "@sierra/shared";
 
 export type FormRequest =
   | { kind: "ticket"; ticket?: TicketDetailDto; preset?: TicketPreset }
@@ -15,6 +15,8 @@ export type FormRequest =
   | { kind: "purchase"; purchase?: PurchaseDto; productId?: string }
   | { kind: "cost"; cost?: CostDto; preset?: { season?: number; fieldId?: string; cropId?: string | null } }
   | { kind: "revenue"; revenue?: RevenueDto; preset?: { kind?: RevenueKind; season?: number; crop?: CropCode; cropName?: string | null; output?: YieldOutput } }
+  | { kind: "stockEntry"; productId: string; entry?: StockEntryDto; entryKind?: StockEntryKind }
+  | { kind: "stockMinimum"; productId: string }
   | { kind: "quick" };
 
 export interface TicketPreset {

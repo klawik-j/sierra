@@ -450,6 +450,8 @@ export const products = pgTable(
     notes: text(),
     /** The official register's entry (`register_products.id`) the product is. No foreign key: the register is reloaded every month and keeps its ids. */
     registerId: text(),
+    /** Stock below this (in the product's unit) is low; null: no minimum. Set through the stock feature, not the product form. */
+    stockMin: doublePrecision(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: ts("deleted_at"),
@@ -689,6 +691,31 @@ export const purchaseLines = pgTable(
     position: integer().notNull().default(0),
   },
   (t) => [index().on(t.purchaseId), index().on(t.orgId, t.productId)],
+);
+
+/**
+ * What the farm entered about a product's stock besides purchases and treatments: an opening stock (`kind` "opening",
+ * at the start of `date`) or a count ("count", at its end). Either sets the stock to `quantity` (in `unit`, any unit of the
+ * product's kind); the difference from the records is the correction. See `features/stock`.
+ */
+export const stockEntries = pgTable(
+  "stock_entries",
+  {
+    id: text().primaryKey(),
+    orgId: orgId(),
+    productId: text()
+      .notNull()
+      .references(() => products.id),
+    kind: text().notNull(),
+    date: text().notNull(),
+    quantity: doublePrecision().notNull(),
+    unit: text().notNull(),
+    note: text(),
+    createdBy: userRef(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.orgId, t.productId)],
 );
 
 /** Columns shared by costs and revenues: the document, the season, and what it belongs to (a field and crop, a crop across fields, or the farm). */

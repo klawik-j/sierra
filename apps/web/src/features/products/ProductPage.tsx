@@ -8,6 +8,7 @@ import { todayStr } from "../../core/format";
 import { useT } from "../../core/i18n";
 import { useOrg } from "../../core/org";
 import { useAct, useOrgApi, useOrgQuery } from "../../core/queries";
+import { ProductStock } from "../stock";
 import { fromRegister } from "./ProductForm";
 import { useProducts, useRegisterEntry } from "./queries";
 import { LabelUses, RegisterBadge, RegisterFacts, RegisterNote } from "./RegisterParts";
@@ -73,6 +74,7 @@ export function ProductPage() {
               ))}
           </dl>
         </Card>
+        <ProductStock productId={product.id} />
         {product.register ? <RegisterSection entry={product.register} /> : product.kind === "plant_protection" && <Unlinked product={product} manage={manage && !product.archived} />}
       </div>
     </div>

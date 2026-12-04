@@ -254,6 +254,12 @@ await buy(`${season - 1}-09-05`, [
   { productId: polifoska, description: "Polifoska 6 big bag 500 kg", quantity: 2, unit: "t", netAmount: 520000, vatRate: "8", grossAmount: 561600 },
   { productId: komplet, description: "Komplet 560 SC 5L", quantity: 10, unit: "l", netAmount: 98000, vatRate: "8", grossAmount: 105840 },
 ]);
+// Stock: the herbicide counted in the store room after the autumn spraying (a little less than the records say), with a
+// minimum it is now below. The saltpetre planned for spring is not bought yet (short for the plan), and the seed wheat's purchase
+// is not entered (used more than bought).
+const kompletLeft = Math.max(0, Math.round((10 - 0.5 * lasArea - 0.25) * 100) / 100);
+await api.ok("POST", `${o}/stock/${komplet}/entries`, { kind: "count", date: notAfterToday(`${season - 1}-11-20`), quantity: kompletLeft, unit: "l", note: "Inwentaryzacja jesienna" });
+await api.ok("PUT", `${o}/stock/${komplet}/minimum`, { minQuantity: 10 });
 const money = (body: object) => ({ vatRate: "23", ...body });
 await api.ok("POST", `${o}/costs`, money({ date: notAfterToday(`${season - 1}-07-24`), season: season - 1, category: "services", description: "Zbiór kombajnem – usługa", fieldId: zaLasem, cropId: rapeseed, netAmount: 220000, grossAmount: 270600 }));
 await api.ok("POST", `${o}/costs`, money({ date: notAfterToday(`${season - 1}-03-15`), season: season - 1, category: "tax", description: "Podatek rolny", vatRate: null, netAmount: 184000, grossAmount: 184000 }));

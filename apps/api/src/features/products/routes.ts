@@ -3,7 +3,7 @@ import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { productInput, registrationKey, sameUnitKind, type ProductDto, type ProductInput, type ProductKind, type ProductUnit } from "@sierra/shared";
 import { db } from "../../db/client.js";
-import { products, purchaseLines, registerProducts, treatmentProducts } from "../../db/schema.js";
+import { products, purchaseLines, registerProducts, stockEntries, treatmentProducts } from "../../db/schema.js";
 import { requireCap } from "../../core/context.js";
 import { badRequest, HttpError, notFound } from "../../core/errors.js";
 import { orgRoute } from "../../core/route.js";
@@ -19,6 +19,8 @@ async function findProduct(orgId: string, id: string) {
 }
 
 const purchaseCount = async (orgId: string, productId: string) => (await db.select({ n: count() }).from(purchaseLines).where(and(eq(purchaseLines.orgId, orgId), eq(purchaseLines.productId, productId))))[0]!.n;
+
+const entryCount = async (orgId: string, productId: string) => (await db.select({ n: count() }).from(stockEntries).where(and(eq(stockEntries.orgId, orgId), eq(stockEntries.productId, productId))))[0]!.n;
 
 const useCount = async (orgId: string, productId: string) => (await db.select({ n: count() }).from(treatmentProducts).where(and(eq(treatmentProducts.orgId, orgId), eq(treatmentProducts.productId, productId))))[0]!.n;
 
@@ -87,8 +89,8 @@ export async function productRoutes(app: FastifyInstance) {
     const body = await parseProduct(req.body);
     // Recorded quantities are in the product's unit; changing it would silently change what they mean.
     if (body.unit !== row.unit && (await useCount(orgId, row.id)) > 0) throw new HttpError(409, "product_unit_locked", "The product is used in treatments, so its unit cannot change");
-    // Purchases keep their own unit; they only need the product's to stay convertible (kg and t, not kg and l).
-    if (!sameUnitKind(body.unit, row.unit) && (await purchaseCount(orgId, row.id)) > 0) throw new HttpError(409, "product_unit_locked", "The product has purchases in another kind of unit");
+    // Purchases and stock entries keep their own unit; they only need the product's to stay convertible (kg and t, not kg and l).
+    if (!sameUnitKind(body.unit, row.unit) && ((await purchaseCount(orgId, row.id)) > 0 || (await entryCount(orgId, row.id)) > 0)) throw new HttpError(409, "product_unit_locked", "The product has purchases or stock entries in another kind of unit");
     await db
       .update(products)
       .set({ ...body, updatedAt: new Date() })
@@ -100,7 +102,7 @@ export async function productRoutes(app: FastifyInstance) {
     requireCap(req, "fieldwork.manage");
     const orgId = req.org.id;
     const row = await findProduct(orgId, req.params.id);
-    const archived = (await useCount(orgId, row.id)) > 0 || (await purchaseCount(orgId, row.id)) > 0;
+    const archived = (await useCount(orgId, row.id)) > 0 || (await purchaseCount(orgId, row.id)) > 0 || (await entryCount(orgId, row.id)) > 0;
     if (archived) {
       await db
         .update(products)

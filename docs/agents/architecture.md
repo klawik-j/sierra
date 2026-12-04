@@ -12,7 +12,7 @@ How the code is laid out, how a request travels through it, and the patterns eve
 | Feature | `features/<name>/` | One feature: its endpoints, screens, rules and texts | Core, its own files, and other features through their `index.ts` |
 | App | everything else in `src/` | Wiring: `app.ts` and `index.ts` (API), `App.tsx`, `main.tsx` and `app/` (web), `contract.ts` and `index.ts` (shared) | Core, and features through their `index.ts` |
 
-A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `fields`, `satellite`, `fieldwork`, `products`, `records`, `economics`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
+A feature has the same folder name in all three workspaces, so `**/tickets/**` finds all of it: `auth`, `farms`, `team`, `tickets`, `assets`, `fields`, `satellite`, `fieldwork`, `products`, `records`, `economics`, `stock`, `contacts`, `notes`, `worktime`, `files`, `notifications`. The web app also has `dashboard`, `search` and `settings`, which are screens over other features' data, and no `farms` folder: the current farm is part of its core. `apps/api/src/db/` (schema, client, seed, migrations runner) stays outside the layers; `schema.ts` and `client.ts` count as core.
 
 The rules are enforced by `npm run lint` (rule `sierra/boundaries`, in `scripts/eslint/boundaries.js`):
 
@@ -84,6 +84,7 @@ So a handler under `/api/o/:orgId/` can rely on `req.user` and `req.org`. Use `r
 | `attachParcel()`, `fieldAreas()`, `recordFields()` | `features/fields` | Save a parcel in the farm and put it on a field (the seed uses it); the area to calculate with of fields, deleted ones included; fields with their land and parcels as documents show them, deleted ones included |
 | `findField()`, `cropFor()`, `seasonQuery()`, `treatmentDtos()`, `cropDtos()`, `yieldDtos()` | `features/fieldwork` | A live field; a crop on that field; `season=` from a query; treatments with their products, crops and yields matching a condition (deleted fields' too) |
 | `assertProductIds()`, `syncRegister()`, `startRegisterSync()` | `features/products` | Verify products belong to the farm and are not archived; check dane.gov.pl for a newer plant protection register and load it |
+| `loadSettings()` | `features/economics` | How the farm counts money (net or gross, and whether it chose) |
 | `assertContactIds()` | `features/contacts` | Verify contacts belong to the farm |
 | `activeMemberIds()`, `listMembers()` | `features/team` | Members of the farm |
 | `fileDto()`, `removeOwnerFiles()`, `registerFileOwner()` | `features/files` | Files of a ticket, asset or note |
